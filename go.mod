@@ -47,7 +47,7 @@ require (
 	github.com/uptrace/bun/extra/bunslog v1.3.0
 	github.com/whilp/git-urls v1.0.0
 	go.uber.org/mock v0.6.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/oauth2 v0.38.0
 )
 
