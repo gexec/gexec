@@ -4,7 +4,7 @@ go 1.26.5
 
 require (
 	github.com/Machiel/slugify v1.0.1
-	github.com/adhocore/gronx v1.20.15
+	github.com/adhocore/gronx v1.20.17
 	github.com/aws/aws-sdk-go-v2 v1.49.1
 	github.com/aws/aws-sdk-go-v2/config v1.33.29
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.10
