@@ -14,7 +14,7 @@ import (
 
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/invopop/jsonschema"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // node is one section or setting of an example file.
