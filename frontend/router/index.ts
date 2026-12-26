@@ -34,11 +34,65 @@ const routes = [
     component: () => import('../feature/repositories/views/Repositories.vue'),
     meta: { auth: true },
   },
+  {
+    name: 'inventories',
+    path: '/:project_slug/inventories',
+    component: () => import('../feature/inventories/views/Inventories.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'environments',
+    path: '/:project_slug/environments',
+    component: () => import('../feature/environments/views/Environments.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'templates',
+    path: '/:project_slug/templates',
+    component: () => import('../feature/templates/views/Templates.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'schedules',
+    path: '/:project_slug/schedules',
+    component: () => import('../feature/schedules/views/Schedules.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'executions',
+    path: '/:project_slug/executions',
+    component: () => import('../feature/executions/views/Executions.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'execution-detail',
+    path: '/:project_slug/executions/:execution_id',
+    component: () => import('../feature/executions/views/ExecutionDetail.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'runners',
+    path: '/:project_slug/runners',
+    component: () => import('../feature/runners/views/Runners.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'events',
+    path: '/:project_slug/events',
+    component: () => import('../feature/events/views/Events.vue'),
+    meta: { auth: true },
+  },
 
   {
     name: 'projects',
     path: '/admin/projects',
     component: () => import('../feature/projects/views/Projects.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'project-detail',
+    path: '/admin/projects/:project_id',
+    component: () => import('../feature/projects/views/ProjectDetail.vue'),
     meta: { auth: true },
   },
   {
@@ -48,9 +102,33 @@ const routes = [
     meta: { auth: true },
   },
   {
+    name: 'user-detail',
+    path: '/admin/users/:user_id',
+    component: () => import('../feature/users/views/UserDetail.vue'),
+    meta: { auth: true },
+  },
+  {
     name: 'groups',
     path: '/admin/groups',
     component: () => import('../feature/groups/views/Groups.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'group-detail',
+    path: '/admin/groups/:group_id',
+    component: () => import('../feature/groups/views/GroupDetail.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'global-runners',
+    path: '/admin/runners',
+    component: () => import('../feature/runners/views/GlobalRunners.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'global-events',
+    path: '/admin/events',
+    component: () => import('../feature/events/views/GlobalEvents.vue'),
     meta: { auth: true },
   },
 
@@ -113,6 +191,14 @@ router.beforeEach(async (to) => {
     }
 
     projectsStore.selectProject(project)
+  }
+
+  if (
+    unref(authStore.isAuthenticated) &&
+    !unref(projectsStore.selectedProject) &&
+    unref(projectsStore.projects).length
+  ) {
+    projectsStore.selectProject(unref(projectsStore.projects)[0])
   }
 
   if (to.path === '/') {

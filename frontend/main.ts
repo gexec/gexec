@@ -7,6 +7,7 @@ import router from './router'
 
 import { createPinia } from 'pinia'
 import { useAuthStore } from './feature/auth/store/auth'
+import { handleUnauthorized } from './feature/auth/unauthorized'
 
 import { client } from './client/client.gen'
 client.setConfig({ baseUrl: '/api/v1' })
@@ -17,7 +18,8 @@ const pinia = createPinia()
 app.use(pinia)
 app.use(router)
 
-const { init: initAuth } = useAuthStore()
-initAuth()
+const authStore = useAuthStore()
+authStore.init()
+handleUnauthorized(authStore)
 
 app.mount('#app')
