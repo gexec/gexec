@@ -6,7 +6,7 @@
 # to be built and everything starts in seconds.
 
 x-server: &server
-  image: alpine:3.22
+  image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   entrypoint: ["/usr/bin/gexec-server"]
   command: ["start"]
   restart: "no"
@@ -113,7 +113,7 @@ services:
       - server-2
 
   runner:
-    image: alpine:3.22
+    image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     entrypoint: ["/bin/sh", "/runner-entrypoint.sh"]
     restart: "no"
     volumes:
