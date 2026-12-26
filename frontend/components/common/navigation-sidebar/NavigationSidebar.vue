@@ -27,7 +27,8 @@ import { useAuthStore } from '@/feature/auth/store/auth'
 import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { getInitials } from '@/lib/utils'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
+import { useProjectSwitch } from '@/composables/useProjectSwitch'
 import { useNavigationLinks } from '@/composables/useNavigationLinks'
 
 const authStore = useAuthStore()
@@ -36,7 +37,7 @@ const projectsStore = useProjectsStore()
 const { user } = storeToRefs(authStore)
 const { projects, selectedProject } = storeToRefs(projectsStore)
 
-const router = useRouter()
+const { switchProject } = useProjectSwitch()
 const { links } = useNavigationLinks()
 
 const usersInitials = computed(() => getInitials(unref(user).displayName))
@@ -83,17 +84,9 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
               </DropdownMenuLabel>
               <DropdownMenuItem
                 v-for="project in projects"
-                :key="project.name"
+                :key="project.id"
                 class="gap-2 p-2"
-                @click="
-                  router.push({
-                    name: unref(router.currentRoute).name,
-                    params: {
-                      ...unref(router.currentRoute).params,
-                      project_slug: project.slug,
-                    },
-                  })
-                "
+                @select="switchProject(project)"
               >
                 <div
                   class="flex size-6 items-center justify-center rounded-sm border"

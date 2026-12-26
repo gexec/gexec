@@ -84,14 +84,42 @@ export const useAuthStore = defineStore('auth', () => {
     signInUser(accessToken)
   }
 
-  async function signOutUser() {
+  function clearSession() {
     Object.assign(user, { displayName: '', email: '', isAdmin: false })
     Object.assign(token, { accessToken: '', expires: 0 })
 
     localStorage.removeItem(AUTH_STORAGE_KEYS.accessToken)
     client.setConfig({ headers: { Authorization: undefined } })
-    await router.push({ name: 'SignIn' })
   }
 
-  return { user, token, isAuthenticated, signInUser, init, signOutUser }
+  async function signOutUser() {
+    clearSession()
+    await router.push({ name: 'signin' })
+  }
+
+  // Used when the server stops accepting the token (expired, revoked, user
+  // gone): sign out and return to the page the user was on after signing in.
+  async function expireSession() {
+    const redirect = router.currentRoute.value.fullPath
+
+    clearSession()
+
+    await router.push({
+      name: 'signin',
+      query:
+        redirect && redirect !== '/' && !redirect.startsWith('/auth/')
+          ? { redirect }
+          : undefined,
+    })
+  }
+
+  return {
+    user,
+    token,
+    isAuthenticated,
+    signInUser,
+    init,
+    signOutUser,
+    expireSession,
+  }
 })

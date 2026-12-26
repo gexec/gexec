@@ -8,8 +8,9 @@ vi.mock('../../../client/client.gen', () => ({
 
 // Mock vue-router so the store can call useRouter() without a real app.
 const mockRouterPush = vi.fn()
+const mockCurrentRoute = { value: { fullPath: '/demo/templates' } }
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mockRouterPush }),
+  useRouter: () => ({ push: mockRouterPush, currentRoute: mockCurrentRoute }),
 }))
 
 // Import after mocks are registered.
@@ -129,7 +130,39 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       store.signInUser(makeTestJwt(TEST_PAYLOAD))
       await store.signOutUser()
-      expect(mockRouterPush).toHaveBeenCalledOnce()
+      expect(mockRouterPush).toHaveBeenCalledExactlyOnceWith({ name: 'signin' })
+    })
+  })
+
+  describe('expireSession', () => {
+    it('clears the session and remembers the current page', async () => {
+      const store = useAuthStore()
+      store.signInUser(makeTestJwt(TEST_PAYLOAD))
+
+      await store.expireSession()
+
+      expect(store.isAuthenticated).toBe(false)
+      expect(localStorage.getItem('gexec.auth.access_token')).toBeNull()
+      expect(mockRouterPush).toHaveBeenCalledExactlyOnceWith({
+        name: 'signin',
+        query: { redirect: '/demo/templates' },
+      })
+    })
+
+    it('does not remember the root or auth pages', async () => {
+      const store = useAuthStore()
+
+      for (const path of ['/', '/auth/signin']) {
+        mockRouterPush.mockClear()
+        mockCurrentRoute.value.fullPath = path
+
+        await store.expireSession()
+
+        expect(mockRouterPush).toHaveBeenCalledWith({
+          name: 'signin',
+          query: undefined,
+        })
+      }
     })
   })
 })

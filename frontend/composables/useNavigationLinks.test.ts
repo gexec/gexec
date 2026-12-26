@@ -64,4 +64,33 @@ describe('useNavigationLinks', () => {
       expect(l.icon).toBeDefined()
     })
   })
+
+  it('links every project subpage to a real route', () => {
+    const { links } = mountComposable('acme')
+
+    expect(links.value.project.map((l) => l.url)).toEqual([
+      '/acme',
+      '/acme/schedules',
+      '/acme/templates',
+      '/acme/inventories',
+      '/acme/environments',
+      '/acme/executions',
+      '/acme/credentials',
+      '/acme/repositories',
+      '/acme/runners',
+      '/acme/events',
+    ])
+  })
+
+  it('links the global admin pages', () => {
+    const { links } = mountComposable('acme')
+
+    expect(links.value.admin.map((l) => l.url)).toEqual([
+      '/admin/projects',
+      '/admin/users',
+      '/admin/groups',
+      '/admin/runners',
+      '/admin/events',
+    ])
+  })
 })

@@ -10,6 +10,9 @@ import {
   Users,
   Variable,
   Group,
+  History,
+  Play,
+  Server,
 } from 'lucide-vue-next'
 import { computed, unref } from 'vue'
 
@@ -28,23 +31,28 @@ export function useNavigationLinks() {
         },
         {
           name: 'Schedules',
-          url: '#',
+          url: `/${selectedProjectSlug}/schedules`,
           icon: CalendarSync,
         },
         {
           name: 'Templates',
-          url: '#',
+          url: `/${selectedProjectSlug}/templates`,
           icon: ListTodo,
         },
         {
           name: 'Inventories',
-          url: '#',
+          url: `/${selectedProjectSlug}/inventories`,
           icon: Archive,
         },
         {
           name: 'Environments',
-          url: '#',
+          url: `/${selectedProjectSlug}/environments`,
           icon: Variable,
+        },
+        {
+          name: 'Executions',
+          url: `/${selectedProjectSlug}/executions`,
+          icon: Play,
         },
         {
           name: 'Credentials',
@@ -55,6 +63,16 @@ export function useNavigationLinks() {
           name: 'Repositories',
           url: `/${selectedProjectSlug}/repositories`,
           icon: FolderGit2,
+        },
+        {
+          name: 'Runners',
+          url: `/${selectedProjectSlug}/runners`,
+          icon: Server,
+        },
+        {
+          name: 'Events',
+          url: `/${selectedProjectSlug}/events`,
+          icon: History,
         },
       ],
       admin: [
@@ -72,6 +90,16 @@ export function useNavigationLinks() {
           name: 'Groups',
           url: '/admin/groups',
           icon: Group,
+        },
+        {
+          name: 'Runners',
+          url: '/admin/runners',
+          icon: Server,
+        },
+        {
+          name: 'Events',
+          url: '/admin/events',
+          icon: History,
         },
       ],
     }

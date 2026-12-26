@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
-import { cn, formatSlug, getInitials, valueUpdater } from './utils'
+import {
+  cn,
+  formatDateTime,
+  formatSlug,
+  getInitials,
+  safeRedirect,
+  valueUpdater,
+} from './utils'
 
 describe('cn', () => {
   it('returns a single class unchanged', () => {
@@ -63,5 +70,47 @@ describe('valueUpdater', () => {
     const r = ref(10)
     valueUpdater((prev: number) => prev + 5, r)
     expect(r.value).toBe(15)
+  })
+})
+
+describe('safeRedirect', () => {
+  it('keeps paths within the app', () => {
+    expect(safeRedirect('/demo/templates?x=1')).toBe('/demo/templates?x=1')
+  })
+
+  it('falls back for anything else', () => {
+    for (const value of [
+      undefined,
+      '',
+      'demo',
+      'https://evil.example',
+      '//evil.example',
+      '/\\evil.example',
+      ['/a'],
+    ]) {
+      expect(safeRedirect(value)).toBe('/')
+    }
+
+    expect(safeRedirect('//evil.example', '/home')).toBe('/home')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('returns the fallback without a value', () => {
+    expect(formatDateTime(undefined)).toBe('—')
+    expect(formatDateTime('')).toBe('—')
+    expect(formatDateTime(undefined, 'Never')).toBe('Never')
+  })
+
+  it('returns the fallback for an invalid value', () => {
+    expect(formatDateTime('not a date')).toBe('—')
+  })
+
+  it('includes date and time', () => {
+    const value = new Date(2026, 9, 30, 14, 5).toISOString()
+    const result = formatDateTime(value)
+
+    expect(result).toContain('2026')
+    expect(result).toMatch(/\d{1,2}:05/)
   })
 })

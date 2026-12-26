@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input'
 import OauthProviders from '../components/oauth-providers'
 import { loginAuth } from '../../../client'
 import { useAuthStore } from '../store/auth'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { safeRedirect } from '@/lib/utils'
 import * as z from 'zod'
 import { useForm } from 'vee-validate'
 import {
@@ -19,6 +20,7 @@ import { computed, unref } from 'vue'
 import { toast } from '@/components/ui/toast'
 
 const { signInUser } = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 
 const formSchema = z.object({
@@ -67,7 +69,7 @@ const onSubmit = handleSubmit(async (values, actions) => {
     }
 
     signInUser(data.token)
-    await router.replace('/')
+    await router.replace(safeRedirect(route.query.redirect))
   } catch (error) {
     console.error(error)
     toast({
