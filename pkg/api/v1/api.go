@@ -40,6 +40,7 @@ func New(
 	identity *authn.Authn,
 	uploads upload.Upload,
 	storage *store.Store,
+	stream ExecutionStream,
 ) *API {
 	return &API{
 		config:   cfg,
@@ -47,6 +48,7 @@ func New(
 		identity: identity,
 		uploads:  uploads,
 		storage:  storage,
+		stream:   stream,
 	}
 }
 
@@ -57,6 +59,7 @@ type API struct {
 	identity *authn.Authn
 	uploads  upload.Upload
 	storage  *store.Store
+	stream   ExecutionStream
 }
 
 // RenderNotify is a helper to set a correct status for notifications.
@@ -100,6 +103,71 @@ func (a *API) AllowAdminAccessOnly(next http.Handler) http.Handler {
 	})
 }
 
+// allowObjectAccess defines a middleware that checks whether the current
+// principal has the given relation on an object of the given kind, via the
+// authz checker. Admins always bypass the check. id resolves the object's
+// identifier from the request context (e.g. the already-loaded project).
+func (a *API) allowObjectAccess(kind, relation string, id func(ctx context.Context) (string, bool)) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := r.Context()
+			principal := current.GetUser(ctx)
+
+			if principal == nil {
+				render.JSON(w, r, Notification{
+					Message: ToPtr("You are not allowd to access the resource"),
+					Status:  ToPtr(http.StatusForbidden),
+				})
+
+				return
+			}
+
+			if principal.Admin {
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
+			}
+
+			objectID, ok := id(ctx)
+
+			if !ok {
+				render.JSON(w, r, Notification{
+					Message: ToPtr("You are not allowd to access the resource"),
+					Status:  ToPtr(http.StatusForbidden),
+				})
+
+				return
+			}
+
+			allowed, err := a.storage.Authz().Check(
+				ctx,
+				"user:"+principal.ID,
+				relation,
+				kind+":"+objectID,
+			)
+
+			if err != nil {
+				render.JSON(w, r, Notification{
+					Message: ToPtr("Failed to check authorization"),
+					Status:  ToPtr(http.StatusInternalServerError),
+				})
+
+				return
+			}
+
+			if !allowed {
+				render.JSON(w, r, Notification{
+					Message: ToPtr("You are not allowd to access the resource"),
+					Status:  ToPtr(http.StatusForbidden),
+				})
+
+				return
+			}
+
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
 // Authentication provides the authentication for the OpenAPI filter.
 func (a *API) Authentication(ctx context.Context, input *openapi3filter.AuthenticationInput) error {
 	authenticating := &model.User{}
@@ -122,7 +190,7 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		}
 
 		t, err := token.Verify(
-			a.config.Token.Secret,
+			a.config.Auth.Session.Secret,
 			strings.TrimSpace(
 				header,
 			),
@@ -164,7 +232,7 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		}
 
 		t, err := token.Verify(
-			a.config.Token.Secret,
+			a.config.Auth.Session.Secret,
 			strings.TrimSpace(
 				strings.Replace(
 					header,

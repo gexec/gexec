@@ -37,14 +37,9 @@ app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
 app.kubernetes.io/component: server
 {{- end -}}
 
-{{- define "gexec.runner.labels" -}}
+{{- define "gexec.migrate.labels" -}}
 {{- include "gexec.labels" . }}
-app.kubernetes.io/component: runner
-{{- end -}}
-
-{{- define "gexec.cleanup.labels" -}}
-{{- include "gexec.labels" . }}
-app.kubernetes.io/component: cleanup
+app.kubernetes.io/component: migrate
 {{- end -}}
 
 {{- define "gexec.serviceAccountName" -}}
@@ -61,166 +56,150 @@ app.kubernetes.io/component: server
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{- define "gexec.runner.selectorLabels" -}}
-app.kubernetes.io/name: gexec
-app.kubernetes.io/component: runner
-app.kubernetes.io/instance: {{ .Release.Name }}
+{{- define "gexec.claimName" -}}
+{{- .Values.persistence.existingClaim | default (printf "%s-data" (include "gexec.fullname" .)) -}}
 {{- end -}}
 
-{{- define "gexec.database.secretName" -}}
-{{- .Values.config.database.existingSecret | default (printf "%s-database" (include "gexec.fullname" .)) -}}
+{{- define "gexec.persistent" -}}
+{{- if and (eq .Values.profile "standalone") .Values.persistence.enabled -}}true{{- end -}}
 {{- end -}}
 
-{{- define "gexec.token.secretName" -}}
-{{- .Values.config.token.existingSecret | default (printf "%s-token" (include "gexec.fullname" .)) -}}
+{{/*
+Refuses combinations the server would refuse or that cannot work. One message
+per problem, like the server does with server.strict.
+*/}}
+{{- define "gexec.validate" -}}
+{{- $problems := list -}}
+{{- $c := .Values.config -}}
+{{- if not (has .Values.profile (list "standalone" "ha")) -}}
+{{- $problems = append $problems (printf "profile must be standalone or ha, got %q" .Values.profile) -}}
+{{- end -}}
+{{- if and (eq .Values.profile "standalone") (gt (int .Values.server.replicas) 1) -}}
+{{- $problems = append $problems "profile standalone runs exactly one replica, use profile ha for more" -}}
+{{- end -}}
+{{- if or (eq .Values.profile "ha") (gt (int .Values.server.replicas) 1) -}}
+{{- if eq $c.database.driver "sqlite3" -}}
+{{- $problems = append $problems "config.database.driver sqlite3 cannot be shared by several replicas" -}}
+{{- end -}}
+{{- if and (eq $c.authz.mode "embedded") (eq $c.authz.driver "sqlite3") -}}
+{{- $problems = append $problems "config.authz embedded on sqlite3 cannot be shared by several replicas, use a networked driver or config.authz.mode external" -}}
+{{- end -}}
+{{- if eq $c.queue.driver "embedded" -}}
+{{- $problems = append $problems "config.queue.driver embedded cannot be shared by several replicas, use nats or redis" -}}
+{{- end -}}
+{{- if and (eq $c.upload.driver "file") (not .Values.persistence.existingClaim) -}}
+{{- $problems = append $problems "config.upload.driver file needs an object store (s3) or persistence.existingClaim on a shared volume" -}}
+{{- end -}}
+{{- if and (eq $c.ratelimit.enabled true) (eq $c.ratelimit.driver "memory") -}}
+{{- $problems = append $problems "config.ratelimit.driver memory is per replica, use redis" -}}
+{{- end -}}
+{{- end -}}
+{{- if and (eq $c.authz.mode "external") (not $c.authz.api) -}}
+{{- $problems = append $problems "config.authz.api is required for config.authz.mode external" -}}
+{{- end -}}
+{{- if and (has $c.queue.driver (list "nats" "redis")) (not $c.queue.address) -}}
+{{- $problems = append $problems "config.queue.address is required for an external queue" -}}
+{{- end -}}
+{{- if and $c.ratelimit.enabled (eq $c.ratelimit.driver "redis") (not $c.ratelimit.address) -}}
+{{- $problems = append $problems "config.ratelimit.address is required for the redis rate limiter" -}}
+{{- end -}}
+{{- $file := .Values.authFile -}}
+{{- $providers := concat (default (list) $c.auth.providers) (default (list) $file.providers) -}}
+{{- $connectors := concat (default (list) $c.auth.dex.connectors) (default (list) $file.connectors) -}}
+{{- if and (eq $c.auth.mode "external") (not $providers) -}}
+{{- $problems = append $problems "config.auth.mode external needs at least one provider in config.auth.providers or authFile.providers" -}}
+{{- end -}}
+{{- $names := list -}}
+{{- range $p := $providers -}}
+{{- if has $p.name $names -}}
+{{- $problems = append $problems (printf "provider name %q is used twice in config.auth.providers and authFile.providers" $p.name) -}}
+{{- end -}}
+{{- $names = append $names $p.name -}}
+{{- end -}}
+{{- $ids := list -}}
+{{- range $cn := $connectors -}}
+{{- if has $cn.id $ids -}}
+{{- $problems = append $problems (printf "connector id %q is used twice in config.auth.dex.connectors and authFile.connectors" $cn.id) -}}
+{{- end -}}
+{{- $ids = append $ids $cn.id -}}
+{{- end -}}
+{{- if and (eq $c.upload.driver "s3") (or (not $c.upload.endpoint) (not $c.upload.bucket)) -}}
+{{- $problems = append $problems "config.upload.endpoint and config.upload.bucket are required for s3" -}}
+{{- end -}}
+{{- $problems = concat $problems (include "gexec.project.validate" . | fromJsonArray) -}}
+{{- if $problems -}}
+{{- fail (printf "invalid values:\n - %s" (join "\n - " $problems)) -}}
+{{- end -}}
 {{- end -}}
 
-{{- define "gexec.admin.secretName" -}}
-{{- .Values.config.admin.existingSecret | default (printf "%s-admin" (include "gexec.fullname" .)) -}}
+{{/*
+Environment of the migrate hook job, the only place with environment
+variables: a pre-install hook runs before the ConfigMap and the Secrets of the
+release exist, so the job carries the little it needs itself, the database and
+the authorization datastore, and never mounts anything of the release.
+Passwords come from the Secret of the hook (see migrate-secret.yaml) or from
+an existing Secret that the user keeps.
+*/}}
+{{/* The migrate hook job runs with a networked database only. */}}
+{{- define "gexec.migrate.enabled" -}}
+{{- if and .Values.migrate.enabled (ne .Values.config.database.driver "sqlite3") -}}true{{- end -}}
 {{- end -}}
 
-{{- define "gexec.scim.secretName" -}}
-{{- .Values.config.scim.existingSecret | default (printf "%s-scim" (include "gexec.fullname" .)) -}}
+{{- define "gexec.migrate.secretName" -}}
+{{- printf "%s-migrate" (include "gexec.fullname" .) -}}
 {{- end -}}
 
-{{- define "gexec.runner.secretName" -}}
-{{- .Values.config.runner.existingSecret | default (printf "%s-runner" (include "gexec.fullname" .)) -}}
+{{- define "gexec.migrate.environment" -}}
+{{- $c := .Values.config -}}
+{{- $s := .Values.secrets -}}
+{{- $root := . -}}
+{{- $env := list -}}
+{{- $env = append $env (dict "name" "GEXEC_DATABASE_DRIVER" "value" $c.database.driver) -}}
+{{- if ne $c.database.driver "sqlite3" -}}
+{{- range $key, $val := dict "ADDRESS" $c.database.address "PORT" $c.database.port "USERNAME" $c.database.username -}}
+{{- if $val -}}{{- $env = append $env (dict "name" (printf "GEXEC_DATABASE_%s" $key) "value" (toString $val)) -}}{{- end -}}
 {{- end -}}
-
-{{- define "gexec.encrypt.secretName" -}}
-{{- .Values.config.encrypt.existingSecret | default (printf "%s-encrypt" (include "gexec.fullname" .)) -}}
 {{- end -}}
-
-{{- define "gexec.shared.environment" -}}
-- name: GEXEC_LOG_LEVEL
-  value: "{{ .Values.config.log.level }}"
-- name: GEXEC_LOG_PRETTY
-  value: "false"
-- name: GEXEC_LOG_COLOR
-  value: "false"
-{{- if eq .Values.config.database.driver "sqlite3" }}
-- name: GEXEC_DATABASE_DRIVER
-  value: "{{ .Values.config.database.driver }}"
-- name: GEXEC_DATABASE_NAME
-  value: "{{ .Values.config.database.name }}"
-{{- else }}
-- name: GEXEC_DATABASE_DRIVER
-  value: "{{ .Values.config.database.driver }}"
-- name: GEXEC_DATABASE_ADDRESS
-  value: "{{ .Values.config.database.address }}"
-- name: GEXEC_DATABASE_PORT
-  value: "{{ .Values.config.database.port }}"
-- name: GEXEC_DATABASE_NAME
-  value: "{{ .Values.config.database.name }}"
-- name: GEXEC_DATABASE_USERNAME
-  value: "{{ .Values.config.database.username }}"
-- name: GEXEC_DATABASE_PASSWORD
+{{- $env = append $env (dict "name" "GEXEC_DATABASE_NAME" "value" $c.database.name) -}}
+{{- if $c.database.options -}}
+{{- $opts := list -}}
+{{- range $key, $val := $c.database.options -}}{{- $opts = append $opts (printf "%s=%s" $key $val) -}}{{- end -}}
+{{- $env = append $env (dict "name" "GEXEC_DATABASE_OPTIONS" "value" (join "," $opts)) -}}
+{{- end -}}
+{{- $env = append $env (dict "name" "GEXEC_AUTHZ_MODE" "value" $c.authz.mode) -}}
+{{- if eq $c.authz.mode "external" -}}
+{{- range $key, $val := dict "API" $c.authz.api "STORE" $c.authz.store -}}
+{{- if $val -}}{{- $env = append $env (dict "name" (printf "GEXEC_AUTHZ_%s" $key) "value" (toString $val)) -}}{{- end -}}
+{{- end -}}
+{{- else -}}
+{{- $env = append $env (dict "name" "GEXEC_AUTHZ_DRIVER" "value" $c.authz.driver) -}}
+{{- range $key, $val := dict "ADDRESS" $c.authz.address "PORT" $c.authz.port "USERNAME" $c.authz.username -}}
+{{- if $val -}}{{- $env = append $env (dict "name" (printf "GEXEC_AUTHZ_%s" $key) "value" (toString $val)) -}}{{- end -}}
+{{- end -}}
+{{- if eq $c.authz.driver "sqlite3" -}}
+{{- $env = append $env (dict "name" "GEXEC_AUTHZ_NAME" "value" "/tmp/authz.sqlite3") -}}
+{{- else -}}
+{{- $env = append $env (dict "name" "GEXEC_AUTHZ_NAME" "value" $c.authz.name) -}}
+{{- end -}}
+{{- end -}}
+{{- $hook := include "gexec.migrate.secretName" . -}}
+{{- if ne $c.database.driver "sqlite3" -}}
+{{- $env = append $env (dict "name" "GEXEC_DATABASE_PASSWORD" "secret" (default $hook $s.database.existingSecret) "key" (ternary $s.database.passwordKey "database-password" (not (not $s.database.existingSecret)))) -}}
+{{- end -}}
+{{- if eq $c.authz.mode "external" -}}
+{{- $env = append $env (dict "name" "GEXEC_AUTHZ_TOKEN" "secret" (default $hook $s.authz.existingSecret) "key" (ternary $s.authz.tokenKey "authz-token" (not (not $s.authz.existingSecret)))) -}}
+{{- else if ne $c.authz.driver "sqlite3" -}}
+{{- $env = append $env (dict "name" "GEXEC_AUTHZ_PASSWORD" "secret" (default $hook $s.authz.existingSecret) "key" (ternary $s.authz.passwordKey "authz-password" (not (not $s.authz.existingSecret)))) -}}
+{{- end -}}
+{{- range $item := $env }}
+- name: {{ $item.name }}
+  {{- if hasKey $item "secret" }}
   valueFrom:
     secretKeyRef:
-      name: "{{ include "gexec.database.secretName" . }}"
-      key: "{{ .Values.config.database.passwordKey }}"
+      name: {{ $item.secret | quote }}
+      key: {{ $item.key | quote }}
+  {{- else }}
+  value: {{ $item.value | quote }}
+  {{- end }}
 {{- end }}
-{{- if eq .Values.config.upload.driver "file" }}
-- name: GEXEC_UPLOAD_DRIVER
-  value: "{{ .Values.config.upload.driver }}"
-- name: GEXEC_UPLOAD_PATH
-  value: "{{ .Values.config.upload.path }}"
-- name: GEXEC_UPLOAD_PERMS
-  value: "{{ .Values.config.upload.perms }}"
-{{- end }}
-{{- if eq .Values.config.upload.driver "s3" }}
-- name: GEXEC_UPLOAD_DRIVER
-  value: "{{ .Values.config.upload.driver }}"
-- name: GEXEC_UPLOAD_ENDPOINT
-  value: "{{ .Values.config.upload.endpoint }}"
-- name: GEXEC_UPLOAD_BUCKET
-  value: "{{ .Values.config.upload.bucket }}"
-- name: GEXEC_UPLOAD_REGION
-  value: "{{ .Values.config.upload.region }}"
-- name: GEXEC_UPLOAD_PATHSTYLE
-  value: "{{ .Values.config.upload.pathstyle }}"
-- name: GEXEC_UPLOAD_PATH
-  value: "{{ .Values.config.upload.path }}"
-- name: GEXEC_UPLOAD_ACCESS
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.upload.secretName" . }}"
-      key: "{{ .Values.config.upload.accessKey }}"
-- name: GEXEC_UPLOAD_SECRET
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.upload.secretName" . }}"
-      key: "{{ .Values.config.upload.secretKey }}"
-- name: GEXEC_UPLOAD_PROXY
-  value: "{{ .Values.config.upload.proxy }}"
-- name: GEXEC_UPLOAD_PERMS
-  value: "{{ .Values.config.upload.perms }}"
-{{- end }}
-- name: GEXEC_ENCRYPT_PASSPHRASE
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.encrypt.secretName" . }}"
-      key: "{{ .Values.config.encrypt.passphraseKey }}"
-{{- end -}}
-
-{{- define "gexec.server.environment" -}}
-{{- include "gexec.shared.environment" . }}
-- name: GEXEC_SERVER_HOST
-  value: "{{ .Values.config.server.host }}"
-- name: GEXEC_SERVER_ROOT
-  value: "{{ .Values.config.server.root }}"
-- name: GEXEC_SERVER_DOCS
-  value: "{{ .Values.config.server.docs }}"
-- name: GEXEC_TOKEN_EXPIRE
-  value: "{{ .Values.config.token.expire }}"
-- name: GEXEC_TOKEN_SECRET
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.token.secretName" . }}"
-      key: "{{ .Values.config.token.secretKey }}"
-- name: GEXEC_ADMIN_CREATE
-  value: "{{ .Values.config.admin.create }}"
-{{- if .Values.config.admin.create }}
-- name: GEXEC_ADMIN_USERNAME
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.admin.secretName" . }}"
-      key: "{{ .Values.config.admin.usernameKey }}"
-- name: GEXEC_ADMIN_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.admin.secretName" . }}"
-      key: "{{ .Values.config.admin.passwordKey }}"
-- name: GEXEC_ADMIN_EMAIL
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.admin.secretName" . }}"
-      key: "{{ .Values.config.admin.emailKey }}"
-{{- end }}
-- name: GEXEC_SCIM_ENABLED
-  value: "{{ .Values.config.scim.enabled }}"
-{{- if .Values.config.scim.enabled }}
-- name: GEXEC_SCIM_TOKEN
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.scim.secretName" . }}"
-      key: "{{ .Values.config.scim.tokenKey }}"
-{{- end }}
-- name: GEXEC_AUTH_CONFIG
-  value: "/etc/gexec/auth/config.yaml"
-{{- end -}}
-
-{{- define "gexec.runner.environment" -}}
-{{- include "gexec.shared.environment" . }}
-- name: GEXEC_RUNNER_SERVER
-  value: "{{ .Values.config.runner.server }}"
-- name: GEXEC_RUNNER_TOKEN
-  valueFrom:
-    secretKeyRef:
-      name: "{{ include "gexec.runner.secretName" . }}"
-      key: "{{ .Values.config.runner.tokenKey }}"
-{{- end -}}
-
-{{- define "gexec.cleanup.environment" -}}
-{{- include "gexec.shared.environment" . }}
 {{- end -}}

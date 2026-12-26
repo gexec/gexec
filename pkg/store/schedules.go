@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Machiel/slugify"
+	"github.com/adhocore/gronx"
 	"github.com/dchest/uniuri"
 	"github.com/gexec/gexec/pkg/model"
 	"github.com/gexec/gexec/pkg/validate"
@@ -101,6 +103,8 @@ func (s *Schedules) Create(ctx context.Context, project *model.Project, record *
 		return nil, err
 	}
 
+	record.NextRunAt = nextRun(record, time.Now())
+
 	if _, err := s.client.handle.NewInsert().
 		Model(record).
 		Exec(ctx); err != nil {
@@ -142,8 +146,13 @@ func (s *Schedules) Update(ctx context.Context, project *model.Project, record *
 		return nil, err
 	}
 
+	// A changed expression or an activation must not be judged by the old
+	// plan, so it starts over from now without catching up on anything.
+	record.NextRunAt = nextRun(record, time.Now())
+
 	q := s.client.handle.NewUpdate().
 		Model(record).
+		ExcludeColumn("last_run_at").
 		Where("project_id = ?", project.ID).
 		Where("id = ?", record.ID)
 
@@ -204,6 +213,140 @@ func (s *Schedules) Delete(ctx context.Context, project *model.Project, name str
 	}
 
 	return nil
+}
+
+// NextRun computes the first occurrence of the cron expression after the
+// given time, evaluated in UTC.
+func NextRun(expression string, after time.Time) (time.Time, error) {
+	next, err := gronx.NextTickAfter(expression, after.UTC(), false)
+
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	return next.UTC(), nil
+}
+
+// PreviousRun computes the latest occurrence of the cron expression at or
+// before the given time, evaluated in UTC.
+func PreviousRun(expression string, before time.Time) (time.Time, error) {
+	prev, err := gronx.PrevTickBefore(expression, before.UTC(), true)
+
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	return prev.UTC(), nil
+}
+
+func nextRun(record *model.Schedule, after time.Time) *time.Time {
+	if !record.Active {
+		return nil
+	}
+
+	next, err := NextRun(record.Cron, after)
+
+	if err != nil {
+		return nil
+	}
+
+	return &next
+}
+
+// Due lists the active schedules whose planned run is reached, including the
+// ones nothing has been planned for yet, oldest first.
+func (s *Schedules) Due(ctx context.Context, now time.Time, limit int) ([]*model.Schedule, error) {
+	records := make([]*model.Schedule, 0)
+
+	if err := s.client.handle.NewSelect().
+		Model(&records).
+		Relation("Project").
+		Where("schedule.active = ?", true).
+		Where("schedule.next_run_at IS NULL OR schedule.next_run_at <= ?", now.UTC()).
+		Order("schedule.next_run_at ASC").
+		Limit(int64(limit)).
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	return records, nil
+}
+
+// Claim moves the plan of a schedule from the run the caller has seen to the
+// next one, and records the run when ran is given. It is a compare-and-swap,
+// so with multiple servers exactly one of them wins a due run.
+func (s *Schedules) Claim(ctx context.Context, record *model.Schedule, next time.Time, ran *time.Time) (bool, error) {
+	q := s.client.handle.NewUpdate().
+		Model((*model.Schedule)(nil)).
+		Set("next_run_at = ?", next.UTC()).
+		Where("id = ?", record.ID).
+		Where("active = ?", true)
+
+	if ran != nil {
+		q = q.Set("last_run_at = ?", ran.UTC())
+	}
+
+	if record.NextRunAt == nil {
+		q = q.Where("next_run_at IS NULL")
+	} else {
+		q = q.Where("next_run_at = ?", record.NextRunAt.UTC())
+	}
+
+	res, err := q.Exec(ctx)
+
+	if err != nil {
+		return false, err
+	}
+
+	affected, err := res.RowsAffected()
+
+	if err != nil {
+		return false, err
+	}
+
+	return affected == 1, nil
+}
+
+// Trigger creates the execution for a schedule and hands it to the
+// dispatcher. It deliberately doesn't use the principal of the store, a
+// scheduled execution doesn't belong to any user.
+func (s *Schedules) Trigger(ctx context.Context, record *model.Schedule) (*model.Execution, error) {
+	execution := &model.Execution{
+		ProjectID:  record.ProjectID,
+		TemplateID: record.TemplateID,
+	}
+
+	if _, err := s.client.handle.NewInsert().
+		Model(execution).
+		Exec(ctx); err != nil {
+		return nil, err
+	}
+
+	event := &model.Event{
+		ProjectID:     record.ProjectID,
+		ObjectID:      execution.ID,
+		ObjectDisplay: execution.Name,
+		ObjectType:    model.EventTypeExecution,
+		Action:        model.EventActionCreate,
+	}
+
+	if record.Project != nil {
+		event.ProjectDisplay = record.Project.Name
+	}
+
+	if _, err := s.client.handle.NewInsert().
+		Model(event).
+		Exec(ctx); err != nil {
+		return execution, err
+	}
+
+	if s.client.dispatcher != nil {
+		if err := s.client.dispatcher.TryDispatch(ctx, record.ProjectID); err != nil {
+			return execution, err
+		}
+	}
+
+	return execution, nil
 }
 
 // ValidateExists simply provides a validator for this record type.

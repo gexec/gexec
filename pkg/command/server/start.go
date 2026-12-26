@@ -2,6 +2,8 @@ package command
 
 import (
 	"context"
+	"github.com/gexec/gexec/pkg/command/flags"
+	"github.com/gexec/gexec/pkg/secret"
 	"log/slog"
 	"net/http"
 	"os"
@@ -10,15 +12,21 @@ import (
 
 	"github.com/cenkalti/backoff/v7"
 	"github.com/gexec/gexec/pkg/authn"
+	"github.com/gexec/gexec/pkg/authz"
 	"github.com/gexec/gexec/pkg/config"
+	"github.com/gexec/gexec/pkg/dispatch"
+	"github.com/gexec/gexec/pkg/health"
 	"github.com/gexec/gexec/pkg/metrics"
+	"github.com/gexec/gexec/pkg/queue"
 	"github.com/gexec/gexec/pkg/router"
-	"github.com/gexec/gexec/pkg/secret"
+	"github.com/gexec/gexec/pkg/scheduler"
 	"github.com/gexec/gexec/pkg/store"
 	"github.com/oklog/run"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
+
+// cleanupInterval is how often the built-in worker removes what has expired.
+const cleanupInterval = 30 * time.Minute
 
 var (
 	serverCmd = &cobra.Command{
@@ -27,216 +35,34 @@ var (
 		Run:   serverAction,
 		Args:  cobra.NoArgs,
 	}
-
-	defaultMetricsAddr       = "0.0.0.0:8000"
-	defaultMetricsToken      = ""
-	defaultMetricsPprof      = false
-	defaultServerAddr        = "0.0.0.0:8080"
-	defaultServerHost        = "http://localhost:8080"
-	defaultServerRoot        = "/"
-	defaultServerCert        = ""
-	defaultServerKey         = ""
-	defaultServerTemplates   = ""
-	defaultServerFrontend    = ""
-	defaultServerDocs        = true
-	defaultDatabaseDriver    = "sqlite3"
-	defaultDatabaseAddress   = ""
-	defaultDatabasePort      = ""
-	defaultDatabaseUsername  = ""
-	defaultDatabasePassword  = ""
-	defaultDatabaseName      = "gexec.sqlite3"
-	defaultDatabaseOptions   = make(map[string]string, 0)
-	defaultUploadDriver      = "file"
-	defaultUploadEndpoint    = ""
-	defaultUploadPath        = ""
-	defaultUploadAccess      = ""
-	defaultUploadSecret      = ""
-	defaultUploadBucket      = ""
-	defaultUploadRegion      = "us-east-1"
-	defaultUploadPerms       = "0755"
-	defaultUploadPathstyle   = false
-	defaultUploadProxy       = true
-	defaultTokenSecret       = secret.Generate(32)
-	defaultTokenExpire       = time.Hour * 1
-	defaultScimEnabled       = false
-	defaultScimToken         = ""
-	defaultCleanupEnabled    = true
-	defaultCleanupInterval   = 30 * time.Minute
-	defaultAdminCreate       = true
-	defaultAdminUsername     = "admin"
-	defaultAdminPassword     = "admin"
-	defaultAdminEmail        = "admin@localhost"
-	defaultAuthConfig        = ""
-	defaultEncryptPassphrase = secret.Generate(32)
 )
 
 func init() {
 	rootCmd.AddCommand(serverCmd)
 
-	serverCmd.PersistentFlags().String("metrics-addr", defaultMetricsAddr, "Address to bind the metrics")
-	viper.SetDefault("metrics.addr", defaultMetricsAddr)
-	_ = viper.BindPFlag("metrics.addr", serverCmd.PersistentFlags().Lookup("metrics-addr"))
+	d := config.Defaults()
 
-	serverCmd.PersistentFlags().String("metrics-token", defaultMetricsToken, "Token to make metrics secure")
-	viper.SetDefault("metrics.token", defaultMetricsToken)
-	_ = viper.BindPFlag("metrics.token", serverCmd.PersistentFlags().Lookup("metrics-token"))
-
-	serverCmd.PersistentFlags().Bool("metrics-pprof", defaultMetricsPprof, "Enable pprof debugging")
-	viper.SetDefault("metrics.pprof", defaultMetricsPprof)
-	_ = viper.BindPFlag("metrics.pprof", serverCmd.PersistentFlags().Lookup("metrics-pprof"))
-
-	serverCmd.PersistentFlags().String("server-addr", defaultServerAddr, "Address to bind the server")
-	viper.SetDefault("server.addr", defaultServerAddr)
-	_ = viper.BindPFlag("server.addr", serverCmd.PersistentFlags().Lookup("server-addr"))
-
-	serverCmd.PersistentFlags().String("server-host", defaultServerHost, "External access to server")
-	viper.SetDefault("server.host", defaultServerHost)
-	_ = viper.BindPFlag("server.host", serverCmd.PersistentFlags().Lookup("server-host"))
-
-	serverCmd.PersistentFlags().String("server-root", defaultServerRoot, "Path to access the server")
-	viper.SetDefault("server.root", defaultServerRoot)
-	_ = viper.BindPFlag("server.root", serverCmd.PersistentFlags().Lookup("server-root"))
-
-	serverCmd.PersistentFlags().String("server-cert", defaultServerCert, "Path to SSL cert")
-	viper.SetDefault("server.cert", defaultServerCert)
-	_ = viper.BindPFlag("server.cert", serverCmd.PersistentFlags().Lookup("server-cert"))
-
-	serverCmd.PersistentFlags().String("server-key", defaultServerKey, "Path to SSL key")
-	viper.SetDefault("server.key", defaultServerKey)
-	_ = viper.BindPFlag("server.key", serverCmd.PersistentFlags().Lookup("server-key"))
-
-	serverCmd.PersistentFlags().String("server-templates", defaultServerTemplates, "Path to custom template filrs")
-	viper.SetDefault("server.templates", defaultServerTemplates)
-	_ = viper.BindPFlag("server.templates", serverCmd.PersistentFlags().Lookup("server-templates"))
-
-	serverCmd.PersistentFlags().String("server-frontend", defaultServerFrontend, "Path to custom frontend files")
-	viper.SetDefault("server.frontend", defaultServerFrontend)
-	_ = viper.BindPFlag("server.frontend", serverCmd.PersistentFlags().Lookup("server-frontend"))
-
-	serverCmd.PersistentFlags().Bool("server-docs", defaultServerDocs, "Enable OpenAPI docs")
-	viper.SetDefault("server.docs", defaultServerDocs)
-	_ = viper.BindPFlag("server.docs", serverCmd.PersistentFlags().Lookup("server-docs"))
-
-	serverCmd.PersistentFlags().String("database-driver", defaultDatabaseDriver, "Driver for the database")
-	viper.SetDefault("database.driver", defaultDatabaseDriver)
-	_ = viper.BindPFlag("database.driver", serverCmd.PersistentFlags().Lookup("database-driver"))
-
-	serverCmd.PersistentFlags().String("database-address", defaultDatabaseAddress, "Address for the database")
-	viper.SetDefault("database.address", defaultDatabaseAddress)
-	_ = viper.BindPFlag("database.address", serverCmd.PersistentFlags().Lookup("database-address"))
-
-	serverCmd.PersistentFlags().String("database-port", defaultDatabasePort, "Port for the database")
-	viper.SetDefault("database.port", defaultDatabasePort)
-	_ = viper.BindPFlag("database.port", serverCmd.PersistentFlags().Lookup("database-port"))
-
-	serverCmd.PersistentFlags().String("database-username", defaultDatabaseUsername, "Username for the database")
-	viper.SetDefault("database.username", defaultDatabaseUsername)
-	_ = viper.BindPFlag("database.username", serverCmd.PersistentFlags().Lookup("database-username"))
-
-	serverCmd.PersistentFlags().String("database-password", defaultDatabasePassword, "Password for the database")
-	viper.SetDefault("database.password", defaultDatabasePassword)
-	_ = viper.BindPFlag("database.password", serverCmd.PersistentFlags().Lookup("database-password"))
-
-	serverCmd.PersistentFlags().String("database-name", defaultDatabaseName, "Name of the database or path for local databases")
-	viper.SetDefault("database.name", defaultDatabaseName)
-	_ = viper.BindPFlag("database.name", serverCmd.PersistentFlags().Lookup("database-name"))
-
-	serverCmd.PersistentFlags().StringToString("database-options", defaultDatabaseOptions, "Options for the database connection")
-	viper.SetDefault("database.options", defaultDatabaseOptions)
-	_ = viper.BindPFlag("database.options", serverCmd.PersistentFlags().Lookup("database-options"))
-
-	serverCmd.PersistentFlags().String("upload-driver", defaultUploadDriver, "Driver for the uploads")
-	viper.SetDefault("upload.driver", defaultUploadDriver)
-	_ = viper.BindPFlag("upload.driver", serverCmd.PersistentFlags().Lookup("upload-driver"))
-
-	serverCmd.PersistentFlags().String("upload-endpoint", defaultUploadEndpoint, "Endpoint for uploads")
-	viper.SetDefault("upload.endpoint", defaultUploadEndpoint)
-	_ = viper.BindPFlag("upload.endpoint", serverCmd.PersistentFlags().Lookup("upload-endpoint"))
-
-	serverCmd.PersistentFlags().String("upload-path", defaultUploadPath, "Path to store uploads")
-	viper.SetDefault("upload.path", defaultUploadPath)
-	_ = viper.BindPFlag("upload.path", serverCmd.PersistentFlags().Lookup("upload-path"))
-
-	serverCmd.PersistentFlags().String("upload-access", defaultUploadAccess, "Access key for uploads")
-	viper.SetDefault("upload.access", defaultUploadAccess)
-	_ = viper.BindPFlag("upload.access", serverCmd.PersistentFlags().Lookup("upload-access"))
-
-	serverCmd.PersistentFlags().String("upload-secret", defaultUploadSecret, "Secret key for uploads")
-	viper.SetDefault("upload.secret", defaultUploadSecret)
-	_ = viper.BindPFlag("upload.secret", serverCmd.PersistentFlags().Lookup("upload-secret"))
-
-	serverCmd.PersistentFlags().String("upload-bucket", defaultUploadBucket, "Bucket to store uploads")
-	viper.SetDefault("upload.bucket", defaultUploadBucket)
-	_ = viper.BindPFlag("upload.bucket", serverCmd.PersistentFlags().Lookup("upload-bucket"))
-
-	serverCmd.PersistentFlags().String("upload-region", defaultUploadRegion, "Region to store uploads")
-	viper.SetDefault("upload.region", defaultUploadRegion)
-	_ = viper.BindPFlag("upload.region", serverCmd.PersistentFlags().Lookup("upload-region"))
-
-	serverCmd.PersistentFlags().String("upload-perms", defaultUploadPerms, "Chmod value for upload path")
-	viper.SetDefault("upload.perms", defaultUploadPerms)
-	_ = viper.BindPFlag("upload.perms", serverCmd.PersistentFlags().Lookup("upload-perms"))
-
-	serverCmd.PersistentFlags().Bool("upload-pathstyle", defaultUploadPathstyle, "Enable S3 pathstyle access")
-	viper.SetDefault("upload.pathstyle", defaultUploadPathstyle)
-	_ = viper.BindPFlag("upload.pathstyle", serverCmd.PersistentFlags().Lookup("upload-pathstyle"))
-
-	serverCmd.PersistentFlags().Bool("upload-proxy", defaultUploadProxy, "Proxy S3 access through server")
-	viper.SetDefault("upload.proxy", defaultUploadProxy)
-	_ = viper.BindPFlag("upload.proxy", serverCmd.PersistentFlags().Lookup("upload-proxy"))
-
-	serverCmd.PersistentFlags().String("token-secret", defaultTokenSecret, "Token encryption secret")
-	viper.SetDefault("token.secret", defaultTokenSecret)
-	_ = viper.BindPFlag("token.secret", serverCmd.PersistentFlags().Lookup("token-secret"))
-
-	serverCmd.PersistentFlags().Duration("token-expire", defaultTokenExpire, "Token expire duration")
-	viper.SetDefault("token.expire", defaultTokenExpire)
-	_ = viper.BindPFlag("token.expire", serverCmd.PersistentFlags().Lookup("token-expire"))
-
-	serverCmd.PersistentFlags().Bool("scim-enabled", defaultScimEnabled, "Enable SCIM provisioning integration")
-	viper.SetDefault("scim.enabled", defaultScimEnabled)
-	_ = viper.BindPFlag("scim.enabled", serverCmd.PersistentFlags().Lookup("scim-enabled"))
-
-	serverCmd.PersistentFlags().String("scim-token", defaultScimToken, "Bearer token for SCIM authentication")
-	viper.SetDefault("scim.token", defaultScimToken)
-	_ = viper.BindPFlag("scim.token", serverCmd.PersistentFlags().Lookup("scim-token"))
-
-	serverCmd.PersistentFlags().Bool("cleanup-enabled", defaultCleanupEnabled, "Enable periodic cleanup tasks")
-	viper.SetDefault("cleanup.enabled", defaultCleanupEnabled)
-	_ = viper.BindPFlag("cleanup.enabled", serverCmd.PersistentFlags().Lookup("cleanup-enabled"))
-
-	serverCmd.PersistentFlags().Duration("cleanup-interval", defaultCleanupInterval, "Interval for cleanup task")
-	viper.SetDefault("cleanup.interval", defaultCleanupInterval)
-	_ = viper.BindPFlag("cleanup.interval", serverCmd.PersistentFlags().Lookup("cleanup-interval"))
-
-	serverCmd.PersistentFlags().Bool("admin-create", defaultAdminCreate, "Create an initial admin user")
-	viper.SetDefault("admin.create", defaultAdminCreate)
-	_ = viper.BindPFlag("admin.create", serverCmd.PersistentFlags().Lookup("admin-create"))
-
-	serverCmd.PersistentFlags().String("admin-username", defaultAdminUsername, "Initial admin username")
-	viper.SetDefault("admin.username", defaultAdminUsername)
-	_ = viper.BindPFlag("admin.username", serverCmd.PersistentFlags().Lookup("admin-username"))
-
-	serverCmd.PersistentFlags().String("admin-password", defaultAdminPassword, "Initial admin password")
-	viper.SetDefault("admin.password", defaultAdminPassword)
-	_ = viper.BindPFlag("admin.password", serverCmd.PersistentFlags().Lookup("admin-password"))
-
-	serverCmd.PersistentFlags().String("admin-email", defaultAdminEmail, "Initial admin email")
-	viper.SetDefault("admin.email", defaultAdminEmail)
-	_ = viper.BindPFlag("admin.email", serverCmd.PersistentFlags().Lookup("admin-email"))
-
-	serverCmd.PersistentFlags().String("auth-config", defaultAuthConfig, "Path to authentication config for OAuth2/OIDC")
-	viper.SetDefault("auth.config", defaultAuthConfig)
-	_ = viper.BindPFlag("auth.config", serverCmd.PersistentFlags().Lookup("auth-config"))
-
-	serverCmd.PersistentFlags().String("encrypt-passphrase", defaultEncryptPassphrase, "Passphrase for secret encryption")
-	viper.SetDefault("encrypt.passphrase", defaultEncryptPassphrase)
-	_ = viper.BindPFlag("encrypt.driver", serverCmd.PersistentFlags().Lookup("encrypt-passphrase"))
+	flags.Server(serverCmd, d)
+	flags.Metrics(serverCmd, d)
+	flags.Database(serverCmd, d)
+	flags.Auth(serverCmd, d)
+	flags.Authz(serverCmd, d)
+	flags.Queue(serverCmd, d)
+	flags.Upload(serverCmd, d)
+	flags.RateLimit(serverCmd, d)
+	flags.Scim(serverCmd, d)
+	flags.Encrypt(serverCmd, d)
+	flags.Admin(serverCmd, d)
+	flags.I18n(serverCmd, d)
+	flags.Scheduler(serverCmd, d)
+	flags.State(serverCmd, d)
 }
 
 func serverAction(ccmd *cobra.Command, _ []string) {
+	checkConfig()
+
 	identity, err := authn.New(
-		authn.WithConfig(cfg.Auth.Config),
+		authn.WithProviders(cfg.Auth.Providers),
 	)
 
 	if err != nil {
@@ -266,11 +92,46 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 
 	defer func() { _ = uploads.Close() }()
 
+	checker, err := authz.New(cfg.Authz)
+
+	if err != nil {
+		slog.Error(
+			"Failed to setup authz",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	defer func() { _ = checker.Close() }()
+
+	broker, err := queue.New(cfg.Queue)
+
+	if err != nil {
+		slog.Error(
+			"Failed to setup queue",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	defer func() { _ = broker.Close() }()
+
+	registry := metrics.New(
+		metrics.WithNamespace("gexec_server"),
+		metrics.WithToken(cfg.Metrics.Token),
+	)
+
+	hub := dispatch.NewHub(broker, registry)
+
 	storage, err := store.NewStore(
 		cfg.Database,
 		cfg.Scim,
 		cfg.Encrypt,
 		uploads,
+		checker,
+		hub,
 	)
 
 	if err != nil {
@@ -281,6 +142,8 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 
 		os.Exit(1)
 	}
+
+	hub.SetStore(storage)
 
 	slog.Info(
 		"Preparing database",
@@ -359,6 +222,16 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 			os.Exit(1)
 		}
 
+		if password == "" {
+			password = secret.Generate(24)
+
+			slog.Warn(
+				"No admin password configured, generated a random one, it is shown only once",
+				slog.String("username", username),
+				slog.String("password", password),
+			)
+		}
+
 		email, err := config.Value(cfg.Admin.Email)
 
 		if err != nil {
@@ -390,23 +263,18 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		}
 	}
 
-	token, err := config.Value(cfg.Metrics.Token)
-
-	if err != nil {
-		slog.Error(
-			"Failed to parse metrics token secret",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+	if cfg.Admin.Demo {
+		if err := seedDemo(ccmd.Context(), storage); err != nil {
+			slog.Warn(
+				"Failed to bootstrap demo data",
+				slog.Any("error", err),
+			)
+		}
 	}
 
-	registry := metrics.New(
-		metrics.WithNamespace("gexec_server"),
-		metrics.WithToken(token),
-	)
-
 	gr := run.Group{}
+
+	setupReload(registry, &gr)
 
 	{
 		server := &http.Server{
@@ -417,6 +285,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 				identity,
 				uploads,
 				storage,
+				hub,
 			),
 			ReadTimeout:  5 * time.Second,
 			WriteTimeout: 10 * time.Second,
@@ -440,6 +309,8 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
 
+			hub.Close()
+
 			if err := server.Shutdown(ctx); err != nil {
 				slog.Error(
 					"Failed to shutdown application gracefully",
@@ -462,6 +333,22 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 			Handler: router.Metrics(
 				cfg,
 				registry,
+				health.Check{
+					Name: "database",
+					Fn:   storage.Handle().PingContext,
+				},
+				health.Check{
+					Name: "authz",
+					Fn:   checker.Ready,
+				},
+				health.Check{
+					Name: "queue",
+					Fn:   broker.Ready,
+				},
+				health.Check{
+					Name: "storage",
+					Fn:   uploads.Check,
+				},
 			),
 			ReadTimeout:  5 * time.Second,
 			WriteTimeout: 10 * time.Second,
@@ -494,36 +381,108 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		})
 	}
 
-	if cfg.Cleanup.Enabled {
-		ticker := time.NewTicker(cfg.Cleanup.Interval)
+	if cfg.Scheduler.Enabled {
+		interval := cfg.Scheduler.Interval
+
+		if interval <= 0 {
+			interval = config.Defaults().Scheduler.Interval
+		}
+
+		runner := scheduler.New(
+			storage.Schedules,
+			interval,
+			cfg.Scheduler.Catchup,
+		)
+
+		ctx, cancel := context.WithCancel(context.Background())
+
+		gr.Add(func() error {
+			slog.Info(
+				"Starting scheduler",
+				slog.Duration("interval", interval),
+				slog.Duration("catchup", cfg.Scheduler.Catchup),
+			)
+
+			runner.Run(ctx)
+
+			slog.Info(
+				"Shutdown scheduler",
+			)
+
+			return nil
+		}, func(_ error) {
+			cancel()
+		})
+	}
+
+	ticker := time.NewTicker(cleanupInterval)
+	stop := make(chan struct{})
+
+	gr.Add(func() error {
+		defer ticker.Stop()
+
+		slog.Info(
+			"Starting periodic cleanup",
+			slog.Duration("interval", cleanupInterval),
+		)
+
+		for {
+			select {
+			case <-ticker.C:
+				slog.Debug(
+					"Running periodic cleanup",
+				)
+
+				if err := storage.Users.CleanupRedirectTokens(
+					context.Background(),
+				); err != nil {
+					slog.Error(
+						"Failed to cleanup redirect tokens",
+						slog.Any("error", err),
+					)
+				}
+			case <-stop:
+				slog.Info(
+					"Shutdown periodic cleanup",
+				)
+
+				return nil
+			}
+		}
+	}, func(_ error) {
+		close(stop)
+	})
+
+	{
+		ticker := time.NewTicker(dispatch.WatchdogInterval)
 		stop := make(chan struct{})
 
 		gr.Add(func() error {
 			defer ticker.Stop()
 
 			slog.Info(
-				"Starting periodic cleanup",
-				slog.Duration("interval", cfg.Cleanup.Interval),
+				"Starting dispatch watchdog",
+				slog.Duration("interval", dispatch.WatchdogInterval),
+				slog.Duration("deadline", dispatch.WatchdogDeadline),
 			)
 
 			for {
 				select {
 				case <-ticker.C:
-					slog.Debug(
-						"Running periodic cleanup",
-					)
-
-					if err := storage.Users.CleanupRedirectTokens(
-						context.Background(),
-					); err != nil {
+					if reset, err := hub.Watchdog(context.Background()); err != nil {
 						slog.Error(
-							"Failed to cleanup redirect tokens",
+							"Failed to run dispatch watchdog",
 							slog.Any("error", err),
+						)
+					} else if reset > 0 {
+						slog.Info(
+							"Dispatch watchdog reset stale executions",
+							slog.Int("count", reset),
 						)
 					}
 				case <-stop:
 					slog.Info(
-						"Shutdown periodic cleanup",
+						"Shutdown dispatch watchdog",
 					)
 
 					return nil

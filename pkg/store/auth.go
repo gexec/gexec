@@ -197,17 +197,16 @@ func (s *Auth) ByID(ctx context.Context, userID string) (*model.User, error) {
 	if err := s.client.handle.NewSelect().
 		Model(record).
 		Relation("Auths").
-		Relation("Groups").
-		Relation("Groups.Group").
-		Relation("Groups.Group.Projects").
-		Relation("Projects").
-		Relation("Projects.Project").
 		Where("id = ?", userID).
 		Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return record, ErrUserNotFound
 		}
 
+		return record, err
+	}
+
+	if err := s.loadPrincipalAssignments(ctx, record); err != nil {
 		return record, err
 	}
 
@@ -221,11 +220,6 @@ func (s *Auth) ByCreds(ctx context.Context, username, password string) (*model.U
 	if err := s.client.handle.NewSelect().
 		Model(record).
 		Relation("Auths").
-		Relation("Groups").
-		Relation("Groups.Group").
-		Relation("Groups.Group.Projects").
-		Relation("Projects").
-		Relation("Projects.Project").
 		Where("username = ?", username).
 		Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -242,5 +236,35 @@ func (s *Auth) ByCreds(ctx context.Context, username, password string) (*model.U
 		return nil, ErrWrongCredentials
 	}
 
+	if err := s.loadPrincipalAssignments(ctx, record); err != nil {
+		return record, err
+	}
+
 	return record, nil
+}
+
+// loadPrincipalAssignments populates a loaded user's group and project
+// memberships from OpenFGA tuples, replacing what used to be a bun eager
+// load of the (now removed) user_group/user_project tables. Only direct
+// memberships are needed here (not groups' own project memberships) since
+// authorization checks now resolve group-based inheritance inside the
+// Checker itself rather than by walking this struct.
+func (s *Auth) loadPrincipalAssignments(ctx context.Context, record *model.User) error {
+	groups, _, err := s.client.Users.ListGroups(ctx, model.UserGroupParams{UserID: record.ID})
+
+	if err != nil {
+		return err
+	}
+
+	record.Groups = groups
+
+	projects, _, err := s.client.Users.ListProjects(ctx, model.UserProjectParams{UserID: record.ID})
+
+	if err != nil {
+		return err
+	}
+
+	record.Projects = projects
+
+	return nil
 }

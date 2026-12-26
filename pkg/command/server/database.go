@@ -2,15 +2,18 @@ package command
 
 import (
 	"context"
+	"errors"
+	"github.com/gexec/gexec/pkg/command/flags"
 	"log/slog"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/cenkalti/backoff/v7"
+	"github.com/gexec/gexec/pkg/authz"
+	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/store"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var (
@@ -62,6 +65,13 @@ var (
 		Args:  cobra.NoArgs,
 	}
 
+	dbDemoCmd = &cobra.Command{
+		Use:   "demo",
+		Short: "Bootstrap demo data",
+		Run:   dbDemoAction,
+		Args:  cobra.NoArgs,
+	}
+
 	dbCreateCmd = &cobra.Command{
 		Use:   "create",
 		Short: "Create new migration",
@@ -79,34 +89,9 @@ func init() {
 	dbCmd.AddCommand(dbUnlockCmd)
 	dbCmd.AddCommand(dbStatusCmd)
 	dbCmd.AddCommand(dbCreateCmd)
+	dbCmd.AddCommand(dbDemoCmd)
 
-	dbCmd.PersistentFlags().String("database-driver", defaultDatabaseDriver, "Driver for the database")
-	viper.SetDefault("database.driver", defaultDatabaseDriver)
-	_ = viper.BindPFlag("database.driver", serverCmd.PersistentFlags().Lookup("database-driver"))
-
-	dbCmd.PersistentFlags().String("database-address", defaultDatabaseAddress, "Address for the database")
-	viper.SetDefault("database.address", defaultDatabaseAddress)
-	_ = viper.BindPFlag("database.address", serverCmd.PersistentFlags().Lookup("database-address"))
-
-	dbCmd.PersistentFlags().String("database-port", defaultDatabasePort, "Port for the database")
-	viper.SetDefault("database.port", defaultDatabasePort)
-	_ = viper.BindPFlag("database.port", serverCmd.PersistentFlags().Lookup("database-port"))
-
-	dbCmd.PersistentFlags().String("database-username", defaultDatabaseUsername, "Username for the database")
-	viper.SetDefault("database.username", defaultDatabaseUsername)
-	_ = viper.BindPFlag("database.username", serverCmd.PersistentFlags().Lookup("database-username"))
-
-	dbCmd.PersistentFlags().String("database-password", defaultDatabasePassword, "Password for the database")
-	viper.SetDefault("database.password", defaultDatabasePassword)
-	_ = viper.BindPFlag("database.password", serverCmd.PersistentFlags().Lookup("database-password"))
-
-	dbCmd.PersistentFlags().String("database-name", defaultDatabaseName, "Name of the database or path for local databases")
-	viper.SetDefault("database.name", defaultDatabaseName)
-	_ = viper.BindPFlag("database.name", serverCmd.PersistentFlags().Lookup("database-name"))
-
-	dbCmd.PersistentFlags().StringToString("database-options", defaultDatabaseOptions, "Options for the database connection")
-	viper.SetDefault("database.options", defaultDatabaseOptions)
-	_ = viper.BindPFlag("database.options", serverCmd.PersistentFlags().Lookup("database-options"))
+	flags.Database(dbCmd, config.Defaults())
 }
 
 func dbCleanupAction(ccmd *cobra.Command, _ []string) {
@@ -127,6 +112,97 @@ func dbCleanupAction(ccmd *cobra.Command, _ []string) {
 	slog.Info(
 		"Finished cleanup task",
 	)
+}
+
+func dbDemoAction(ccmd *cobra.Command, _ []string) {
+	checker, err := authz.New(cfg.Authz)
+
+	if err != nil {
+		slog.Error(
+			"Failed to setup authz",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	defer func() { _ = checker.Close() }()
+
+	storage := prepareStorageWith(ccmd.Context(), checker)
+	defer func() { _, _ = storage.Close() }()
+
+	if _, err := storage.Migrate(ccmd.Context()); err != nil {
+		slog.Error(
+			"Failed to migrate database",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	if err := seedDemo(ccmd.Context(), storage); err != nil {
+		slog.Error(
+			"Failed to bootstrap demo data",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+}
+
+// seedDemo ensures the configured admin exists and bootstraps the demo data
+// on its behalf, leaving existing demo data untouched.
+func seedDemo(ctx context.Context, storage *store.Store) error {
+	username, err := config.Value(cfg.Admin.Username)
+
+	if err != nil {
+		return err
+	}
+
+	password, err := config.Value(cfg.Admin.Password)
+
+	if err != nil {
+		return err
+	}
+
+	email, err := config.Value(cfg.Admin.Email)
+
+	if err != nil {
+		return err
+	}
+
+	admin, err := storage.Users.Show(ctx, username)
+
+	if errors.Is(err, store.ErrUserNotFound) {
+		if err := storage.Admin(username, password, email); err != nil {
+			return err
+		}
+
+		admin, err = storage.Users.Show(ctx, username)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if err := storage.Demo(ctx, admin); err != nil {
+		if errors.Is(err, store.ErrDemoExists) {
+			slog.Info(
+				"Demo data already exists",
+			)
+
+			return nil
+		}
+
+		return err
+	}
+
+	slog.Info(
+		"Demo data successfully stored",
+		slog.String("password", store.DemoPassword),
+	)
+
+	return nil
 }
 
 func dbMigrateAction(ccmd *cobra.Command, _ []string) {
@@ -334,10 +410,20 @@ func dbCreateAction(ccmd *cobra.Command, args []string) {
 }
 
 func prepareStorage(ctx context.Context) *store.Store {
+	// These database maintenance subcommands (migrate/rollback/lock/unlock/
+	// status/cleanup) never touch authorization checks or dispatch a job, so
+	// a nil checker/dispatcher is safe here and avoids bootstrapping an authz
+	// or queue backend just for them.
+	return prepareStorageWith(ctx, nil)
+}
+
+func prepareStorageWith(ctx context.Context, checker authz.Checker) *store.Store {
 	storage, err := store.NewStore(
 		cfg.Database,
 		cfg.Scim,
 		cfg.Encrypt,
+		nil,
+		checker,
 		nil,
 	)
 

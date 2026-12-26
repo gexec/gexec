@@ -149,6 +149,15 @@ func (u *S3Upload) Close() error {
 	return nil
 }
 
+// Check verifies that the bucket is reachable with the configured credentials.
+func (u *S3Upload) Check(ctx context.Context) error {
+	_, err := u.client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(u.bucket),
+	})
+
+	return err
+}
+
 // Upload stores an attachment within the defined S3 bucket.
 func (u *S3Upload) Upload(ctx context.Context, key string, content *bytes.Buffer) error {
 	reader := bytes.NewReader(

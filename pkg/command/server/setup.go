@@ -1,62 +1,121 @@
 package command
 
 import (
+	"context"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/gexec/gexec/pkg/config"
+	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/upload"
 	"github.com/jeffry-luqman/zlog"
+	"github.com/oklog/run"
 	"github.com/spf13/viper"
 )
 
-func setupLogger() error {
-	var (
-		lvl slog.LevelVar
-	)
+// logLevel is the level of the logger, it is changed live when the
+// configuration file is reloaded.
+var logLevel slog.LevelVar
 
-	switch strings.ToLower(viper.GetString("log.level")) {
-	case "panic":
-		lvl.Set(slog.LevelError)
-	case "fatal":
-		lvl.Set(slog.LevelError)
-	case "error":
-		lvl.Set(slog.LevelError)
+func setupLogger() error {
+	applyLogging(config.Logs{
+		Level:  viper.GetString("log.level"),
+		Pretty: viper.GetBool("log.pretty"),
+	})
+
+	return nil
+}
+
+// applyLogging sets the level and the format of the logger, it is used at
+// start and again for every reload that changes log.*.
+func applyLogging(logs config.Logs) {
+	switch strings.ToLower(logs.Level) {
+	case "panic", "fatal", "error":
+		logLevel.Set(slog.LevelError)
 	case "warn":
-		lvl.Set(slog.LevelWarn)
-	case "info":
-		lvl.Set(slog.LevelInfo)
-	case "debug":
-		lvl.Set(slog.LevelDebug)
-	case "trace":
-		lvl.Set(slog.LevelDebug)
+		logLevel.Set(slog.LevelWarn)
+	case "debug", "trace":
+		logLevel.Set(slog.LevelDebug)
 	default:
-		lvl.Set(slog.LevelInfo)
+		logLevel.Set(slog.LevelInfo)
 	}
 
-	if viper.GetBool("log.pretty") {
+	if logs.Pretty {
 		zlog.HandlerOptions = &slog.HandlerOptions{
-			Level: &lvl,
+			Level: &logLevel,
 		}
 
 		slog.SetDefault(
 			zlog.New(),
 		)
-	} else {
-		slog.SetDefault(
-			slog.New(
-				slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-					Level: &lvl,
-				}),
-			),
-		)
+
+		return
 	}
 
-	return nil
+	slog.SetDefault(
+		slog.New(
+			slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+				Level: &logLevel,
+			}),
+		),
+	)
+}
+
+// setupReload makes the process apply the hot settings of the config file
+// (config.HotKeys) when it changes. It returns the watcher, whose Current
+// is the configuration in effect, and adds the watch loop to the group when
+// there is a file to watch.
+func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
+	watcher, err := config.NewWatcher(
+		config.ViperLoader,
+		config.WithRecorder(registry),
+	)
+
+	if err != nil {
+		slog.Error(
+			"Failed to set up the reload of the configuration",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	watcher.Subscribe(func(change config.Change) {
+		if slices.ContainsFunc(change.Keys, func(key string) bool {
+			return strings.HasPrefix(key, "log.")
+		}) {
+			applyLogging(change.New.Logs)
+		}
+	})
+
+	if !config.WatchFile(watcher) {
+		return watcher
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+
+	gr.Add(func() error {
+		watcher.Run(ctx)
+
+		return nil
+	}, func(_ error) {
+		cancel()
+	})
+
+	return watcher
 }
 
 func setupConfig() {
+	config.ApplyDefaults(config.Defaults())
+
+	// The environment is bound first, so that GEXEC_CONFIG_FILE finds
+	// the config file like the flag does; the chart passes the flag.
+	viper.SetEnvPrefix("gexec")
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	viper.AutomaticEnv()
+
 	if viper.GetString("config.file") != "" {
 		viper.SetConfigFile(viper.GetString("config.file"))
 	} else {
@@ -66,10 +125,6 @@ func setupConfig() {
 		viper.AddConfigPath(".")
 	}
 
-	viper.SetEnvPrefix("gexec")
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	viper.AutomaticEnv()
-
 	if err := readConfig(); err != nil {
 		slog.Error(
 			"Failed to read config file",
@@ -77,35 +132,62 @@ func setupConfig() {
 		)
 	}
 
-	if err := viper.Unmarshal(cfg); err != nil {
+	if err := viper.Unmarshal(cfg, config.DecodeOption()); err != nil {
 		slog.Error(
 			"Failed to parse config file",
 			slog.Any("error", err),
 		)
 	}
 
-	{
-		passphrase, err := config.Value(cfg.Encrypt.Passphrase)
+	if _, err := config.ResolveSecrets(cfg); err != nil {
+		slog.Error(
+			"Failed to resolve secrets",
+			slog.Any("error", err),
+		)
 
-		if err != nil {
-			slog.Error(
-				"Failed to parse encrypt passphrase secret",
-				slog.Any("error", err),
+		os.Exit(1)
+	}
+
+	cfg.Normalize()
+}
+
+// checkConfig stops the start of a process that serves requests when the
+// configuration is invalid, and logs the unsafe combinations for several
+// replicas as long as server.strict does not refuse them.
+func checkConfig() {
+	if len(cfg.Encrypt.Passphrase) != 32 {
+		slog.Error(
+			"Encryption passphrase got to be 32 chars",
+		)
+
+		os.Exit(1)
+	}
+
+	if !cfg.Server.Strict {
+		for _, warning := range cfg.ReplicaWarnings() {
+			slog.Warn(
+				"Unsafe combination for several replicas",
+				slog.String("problem", warning),
 			)
-
-			os.Exit(1)
 		}
+	}
 
-		if len(passphrase) != 32 {
-			slog.Error(
-				"Encryption passphrase got to be 32 chars",
-				slog.Any("error", err),
-			)
+	if err := cfg.MergeAuthFile(); err != nil {
+		slog.Error(
+			"Invalid configuration",
+			slog.Any("error", err),
+		)
 
-			os.Exit(1)
-		}
+		os.Exit(1)
+	}
 
-		cfg.Encrypt.Passphrase = passphrase
+	if err := cfg.Validate(); err != nil {
+		slog.Error(
+			"Invalid configuration",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"strings"
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -12,7 +13,9 @@ import (
 	v1 "github.com/gexec/gexec/pkg/api/v1"
 	"github.com/gexec/gexec/pkg/authn"
 	"github.com/gexec/gexec/pkg/config"
+	"github.com/gexec/gexec/pkg/dispatch"
 	"github.com/gexec/gexec/pkg/handler"
+	"github.com/gexec/gexec/pkg/health"
 	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/middleware/current"
 	"github.com/gexec/gexec/pkg/middleware/header"
@@ -33,10 +36,11 @@ func Server(
 	identity *authn.Authn,
 	uploads upload.Upload,
 	storage *store.Store,
+	hub *dispatch.Hub,
 ) *chi.Mux {
 	mux := chi.NewRouter()
 
-	mux.Use(middleware.Timeout(60 * time.Second))
+	mux.Use(timeoutExceptStreams(60 * time.Second))
 	mux.Use(middleware.RequestID)
 	mux.Use(middleware.ClientIPFromRemoteAddr)
 	mux.Use(middleware.Recoverer)
@@ -101,6 +105,14 @@ func Server(
 			root.Mount("/api/scim/v2", srv)
 		}
 
+		// Runner websocket connections are wired directly here rather than
+		// through the OpenAPI-generated v1 API below — websockets aren't
+		// expressible in openapi/v1.yaml the same way REST endpoints are.
+		// The connection is long-lived by design; its lifetime is governed
+		// by dispatch.Hub using its own context, not the request context
+		// mux.Use(middleware.Timeout(...)) above attaches to r.Context().
+		root.Get("/runners/connect", hub.ServeWS)
+
 		root.Route("/api/v1", func(r chi.Router) {
 			swagger, err := v1.GetSpec()
 
@@ -154,6 +166,7 @@ func Server(
 				identity,
 				uploads,
 				storage,
+				hub,
 			)
 
 			wrapper := v1.ServerInterfaceWrapper{
@@ -257,6 +270,7 @@ func Server(
 								r.With(apiv1.AllowManageProjectExecution).Delete("/", wrapper.DeleteProjectExecution)
 								r.With(apiv1.AllowManageProjectExecution).Get("/purge", wrapper.PurgeProjectExecution)
 								r.With(apiv1.AllowShowProjectExecution).Get("/output", wrapper.OutputProjectExecution)
+								r.With(apiv1.AllowShowProjectExecution).Get("/stream", wrapper.StreamProjectExecution)
 							})
 						})
 
@@ -513,10 +527,12 @@ func Server(
 	return mux
 }
 
-// Metrics initializes the routing of metrics and health.
+// Metrics initializes the routing of metrics and health. The readiness probe
+// reports unavailable as long as any of the given checks fails.
 func Metrics(
 	cfg *config.Config,
 	registry *metrics.Metrics,
+	checks ...health.Check,
 ) *chi.Mux {
 	mux := chi.NewRouter()
 
@@ -536,16 +552,28 @@ func Metrics(
 			root.Mount("/debug", middleware.Profiler())
 		}
 
-		root.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
-			render.Status(r, http.StatusOK)
-			render.PlainText(w, r, http.StatusText(http.StatusOK))
-		})
-
-		root.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
-			render.Status(r, http.StatusOK)
-			render.PlainText(w, r, http.StatusText(http.StatusOK))
-		})
+		root.Get("/healthz", health.Live())
+		root.Get("/readyz", health.Ready(checks...))
 	})
 
 	return mux
+}
+
+// timeoutExceptStreams applies the regular request timeout to everything but
+// the long-lived server-sent event streams, which end on their own once the
+// followed execution is done or the client goes away.
+func timeoutExceptStreams(timeout time.Duration) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		limited := middleware.Timeout(timeout)(next)
+
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/stream") {
+				next.ServeHTTP(w, r)
+
+				return
+			}
+
+			limited.ServeHTTP(w, r)
+		})
+	}
 }

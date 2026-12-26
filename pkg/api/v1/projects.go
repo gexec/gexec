@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -958,172 +959,41 @@ func (a *API) convertProjectUser(record *model.UserProject) UserProject {
 	return result
 }
 
+func (a *API) projectIDFromContext(ctx context.Context) (string, bool) {
+	project := a.ProjectFromContext(ctx)
+
+	if project == nil {
+		return "", false
+	}
+
+	return project.ID, true
+}
+
 // AllowShowProject defines a middleware to check permissions.
 func (a *API) AllowShowProject(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := r.Context()
-		principal := current.GetUser(ctx)
-
-		if principal == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("You are not allowd to access the resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		if principal.Admin {
-			next.ServeHTTP(w, r.WithContext(ctx))
-			return
-		}
-
-		project := a.ProjectFromContext(ctx)
-
-		if project == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("You are not allowd to access the resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		for _, p := range principal.Projects {
-			if p.ProjectID == project.ID {
-				next.ServeHTTP(w, r.WithContext(ctx))
-				return
-			}
-		}
-
-		for _, t := range principal.Groups {
-			for _, p := range t.Group.Projects {
-				if p.ProjectID == project.ID {
-					next.ServeHTTP(w, r.WithContext(ctx))
-					return
-				}
-			}
-		}
-
-		render.JSON(w, r, Notification{
-			Message: ToPtr("You are not allowd to access the resource"),
-			Status:  ToPtr(http.StatusForbidden),
-		})
-	})
+	return a.allowObjectAccess(
+		"project",
+		model.UserPerm,
+		a.projectIDFromContext,
+	)(next)
 }
 
 // AllowOwnerProject defines a middleware to check permissions.
 func (a *API) AllowOwnerProject(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := r.Context()
-		principal := current.GetUser(ctx)
-
-		if principal == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("You are not allowd to access the resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		if principal.Admin {
-			next.ServeHTTP(w, r.WithContext(ctx))
-			return
-		}
-
-		project := a.ProjectFromContext(ctx)
-
-		if project == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("You are not allowd to access the resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		for _, p := range principal.Projects {
-			if p.ProjectID == project.ID &&
-				p.Perm == model.UserProjectOwnerPerm {
-				next.ServeHTTP(w, r.WithContext(ctx))
-				return
-			}
-		}
-
-		for _, t := range principal.Groups {
-			for _, p := range t.Group.Projects {
-				if p.ProjectID == project.ID &&
-					p.Perm == model.GroupProjectOwnerPerm {
-					next.ServeHTTP(w, r.WithContext(ctx))
-					return
-				}
-			}
-		}
-
-		render.JSON(w, r, Notification{
-			Message: ToPtr("You are not allowd to access the resource"),
-			Status:  ToPtr(http.StatusForbidden),
-		})
-	})
+	return a.allowObjectAccess(
+		"project",
+		model.OwnerPerm,
+		a.projectIDFromContext,
+	)(next)
 }
 
 // AllowManageProject defines a middleware to check permissions.
 func (a *API) AllowManageProject(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := r.Context()
-		principal := current.GetUser(ctx)
-
-		if principal == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("You are not allowd to access the resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		if principal.Admin {
-			next.ServeHTTP(w, r.WithContext(ctx))
-			return
-		}
-
-		project := a.ProjectFromContext(ctx)
-
-		if project == nil {
-			render.JSON(w, r, Notification{
-				Message: ToPtr("You are not allowd to access the resource"),
-				Status:  ToPtr(http.StatusForbidden),
-			})
-
-			return
-		}
-
-		for _, p := range principal.Projects {
-			if p.ProjectID == project.ID &&
-				(p.Perm == model.UserProjectAdminPerm ||
-					p.Perm == model.UserProjectOwnerPerm) {
-				next.ServeHTTP(w, r.WithContext(ctx))
-				return
-			}
-		}
-
-		for _, t := range principal.Groups {
-			for _, p := range t.Group.Projects {
-				if p.ProjectID == project.ID &&
-					(p.Perm == model.GroupProjectAdminPerm ||
-						p.Perm == model.GroupProjectOwnerPerm) {
-					next.ServeHTTP(w, r.WithContext(ctx))
-					return
-				}
-			}
-		}
-
-		render.JSON(w, r, Notification{
-			Message: ToPtr("You are not allowd to access the resource"),
-			Status:  ToPtr(http.StatusForbidden),
-		})
-	})
+	return a.allowObjectAccess(
+		"project",
+		model.AdminPerm,
+		a.projectIDFromContext,
+	)(next)
 }
 
 func listProjectsSorting(request ListProjectsParams) (string, string, int64, int64, string) {

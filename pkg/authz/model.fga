@@ -1,0 +1,16 @@
+model
+  schema 1.1
+
+type user
+
+type group
+  relations
+    define owner: [user]
+    define admin: [user] or owner
+    define user: [user] or admin
+
+type project
+  relations
+    define owner: [user, group#user]
+    define admin: [user, group#user] or owner
+    define user: [user, group#user] or admin

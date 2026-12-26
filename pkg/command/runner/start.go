@@ -2,18 +2,20 @@ package command
 
 import (
 	"context"
+	"github.com/gexec/gexec/pkg/command/flags"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/router"
+	"github.com/gexec/gexec/pkg/sandbox"
 	"github.com/oklog/run"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var (
@@ -23,44 +25,37 @@ var (
 		Run:   serverAction,
 		Args:  cobra.NoArgs,
 	}
-
-	defaultMetricsAddr  = "0.0.0.0:8001"
-	defaultMetricsToken = ""
-	defaultMetricsPprof = false
-	defaultRunnerServer = "http://localhost:8080"
-	defaultRunnerToken  = ""
 )
 
 func init() {
 	rootCmd.AddCommand(serverCmd)
 
-	serverCmd.PersistentFlags().String("metrics-addr", defaultMetricsAddr, "Address to bind the metrics")
-	viper.SetDefault("metrics.addr", defaultMetricsAddr)
-	_ = viper.BindPFlag("metrics.addr", serverCmd.PersistentFlags().Lookup("metrics-addr"))
+	d := config.RunnerDefaults()
 
-	serverCmd.PersistentFlags().String("metrics-token", defaultMetricsToken, "Token to make metrics secure")
-	viper.SetDefault("metrics.token", defaultMetricsToken)
-	_ = viper.BindPFlag("metrics.token", serverCmd.PersistentFlags().Lookup("metrics-token"))
-
-	serverCmd.PersistentFlags().Bool("metrics-pprof", defaultMetricsPprof, "Enable pprof debugging")
-	viper.SetDefault("metrics.pprof", defaultMetricsPprof)
-	_ = viper.BindPFlag("metrics.pprof", serverCmd.PersistentFlags().Lookup("metrics-pprof"))
-
-	serverCmd.PersistentFlags().String("runner-server", defaultRunnerServer, "Access to the server instance")
-	viper.SetDefault("runner.server", defaultRunnerServer)
-	_ = viper.BindPFlag("runner.server", serverCmd.PersistentFlags().Lookup("runner-server"))
-
-	serverCmd.PersistentFlags().String("runner-token", defaultRunnerToken, "Access token for runner on server")
-	viper.SetDefault("runner.token", defaultRunnerToken)
-	_ = viper.BindPFlag("runner.token", serverCmd.PersistentFlags().Lookup("runner-token"))
+	flags.Metrics(serverCmd, d)
+	flags.Runner(serverCmd, d)
+	flags.Sandbox(serverCmd, d)
 }
 
 func serverAction(_ *cobra.Command, _ []string) {
-	token, err := config.Value(cfg.Metrics.Token)
+	token := cfg.Metrics.Token
+	runnerToken := cfg.Runner.Token
+
+	if runnerToken == "" {
+		slog.Error(
+			"Missing runner token, create a runner on the server and pass its token via --runner-token or GEXEC_RUNNER_TOKEN",
+		)
+
+		os.Exit(1)
+	}
+
+	cfg.Runner.Token = runnerToken
+
+	box, err := sandbox.New(cfg.Sandbox)
 
 	if err != nil {
 		slog.Error(
-			"Failed to parse metrics token secret",
+			"Failed to setup sandbox",
 			slog.Any("error", err),
 		)
 
@@ -73,6 +68,8 @@ func serverAction(_ *cobra.Command, _ []string) {
 	)
 
 	gr := run.Group{}
+
+	setupReload(registry, &gr)
 
 	{
 		server := &http.Server{
@@ -113,10 +110,29 @@ func serverAction(_ *cobra.Command, _ []string) {
 	}
 
 	{
+		runnerCtx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+
+		gr.Add(func() error {
+			defer close(done)
+
+			newClient(cfg.Runner.Server, cfg.Runner.Token, box).run(runnerCtx)
+
+			return nil
+		}, func(_ error) {
+			cancel()
+
+			// Give the runner the time to report its jobs before the
+			// process ends.
+			<-done
+		})
+	}
+
+	{
 		stop := make(chan os.Signal, 1)
 
 		gr.Add(func() error {
-			signal.Notify(stop, os.Interrupt)
+			signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
 			<-stop
 

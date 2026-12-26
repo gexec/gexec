@@ -1,16 +1,41 @@
 ---
+# yaml-language-server: $schema=https://dl.gexec.eu/schema/config.schema.json
+
 metrics:
   addr: 0.0.0.0:8001
   token: ~
   pprof: false
 
-logs:
-  level: info
+log:
+  level: info # panic|fatal|error|warn|info|debug|trace
   pretty: true
   color: true
 
 runner:
   server: http://localhost:8080
   token: ~
+  ca: ~
+  lease: 2m
+  concurrency: 1
+  tags: ~
+
+sandbox:
+  driver: host # host|bubblewrap|container|kubernetes
+  images:
+    default: ~
+    ansible: ~
+    terraform: ~
+    opentofu: ~
+    asdf: ~
+  bubblewrap:
+    binary: bwrap
+    network: true
+  container:
+    runtime: docker # docker|podman
+    network: true
+  kubernetes:
+    namespace: default
+    kubeconfig: ~
+    pod_template: ~
 
 ...

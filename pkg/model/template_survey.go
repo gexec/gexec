@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,8 +15,8 @@ var (
 type TemplateSurvey struct {
 	bun.BaseModel `bun:"table:template_surveys"`
 
-	ID          string           `bun:",pk,type:varchar(20)"`
-	TemplateID  string           `bun:"type:varchar(20)"`
+	ID          string           `bun:",pk,type:varchar(26)"`
+	TemplateID  string           `bun:"type:varchar(26)"`
 	Name        string           `bun:"type:varchar(255)"`
 	Title       string           `bun:"type:varchar(255)"`
 	Description string           `bun:"type:text"`
@@ -34,14 +32,14 @@ func (m *TemplateSurvey) BeforeAppendModel(_ context.Context, query bun.Query) e
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

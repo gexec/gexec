@@ -1,0 +1,133 @@
+# A highly available Gexec for trying out failures: two servers behind a load
+# balancer on one Postgres and a three node NATS cluster, plus a runner. See
+# the README for the test script that breaks things on purpose.
+#
+# The binaries are mounted from bin/linux, test.sh builds them, so no image has
+# to be built and everything starts in seconds.
+
+x-server: &server
+  image: alpine:3.22
+  entrypoint: ["/usr/bin/gexec-server"]
+  command: ["start"]
+  restart: "no"
+  volumes:
+    - ../../bin/linux/gexec-server:/usr/bin/gexec-server:ro
+    - uploads:/uploads
+  environment: &server-env
+    GEXEC_LOG_LEVEL: debug
+    GEXEC_SERVER_ADDR: 0.0.0.0:8080
+    GEXEC_METRICS_ADDR: 0.0.0.0:8000
+    GEXEC_SERVER_HOST: http://localhost:${HA_PORT:-18080}
+    GEXEC_AUTH_SESSION_SECRET: ha-token-secret-ha-token-secret-1
+    GEXEC_ENCRYPT_PASSPHRASE: ha-encrypt-passphrase-0123456789
+    GEXEC_DATABASE_DRIVER: postgres
+    GEXEC_DATABASE_ADDRESS: postgres
+    GEXEC_DATABASE_USERNAME: gexec
+    GEXEC_DATABASE_PASSWORD: gexec
+    GEXEC_DATABASE_NAME: gexec
+    # The embedded authz keeps its tuples in a database of its own, which is
+    # shared that way. A sqlite file would be private to each server.
+    GEXEC_AUTHZ_DRIVER: postgres
+    GEXEC_AUTHZ_ADDRESS: postgres
+    GEXEC_AUTHZ_USERNAME: gexec
+    GEXEC_AUTHZ_PASSWORD: gexec
+    GEXEC_AUTHZ_NAME: authz
+    GEXEC_QUEUE_DRIVER: external
+    GEXEC_QUEUE_ADDRESS: nats://nats-1:4222,nats://nats-2:4222,nats://nats-3:4222
+    GEXEC_UPLOAD_DRIVER: file
+    GEXEC_UPLOAD_PATH: /uploads
+    GEXEC_ADMIN_CREATE: "true"
+    GEXEC_ADMIN_USERNAME: admin
+    GEXEC_ADMIN_PASSWORD: admin
+    GEXEC_ADMIN_EMAIL: admin@localhost
+    GEXEC_ADMIN_DEMO: "true"
+    GEXEC_SCHEDULER_INTERVAL: 5s
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8000/readyz"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+  depends_on:
+    postgres:
+      condition: service_healthy
+    nats-1:
+      condition: service_started
+    nats-2:
+      condition: service_started
+    nats-3:
+      condition: service_started
+
+x-nats: &nats
+  image: nats:2-alpine
+  restart: "no"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gexec
+      POSTGRES_PASSWORD: gexec
+      POSTGRES_DB: gexec
+    volumes:
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gexec -d authz"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  nats-1:
+    <<: *nats
+    command: ["-n", "nats-1", "--cluster_name", "gexec", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://nats-2:6222,nats://nats-3:6222"]
+  nats-2:
+    <<: *nats
+    command: ["-n", "nats-2", "--cluster_name", "gexec", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://nats-1:6222,nats://nats-3:6222"]
+  nats-3:
+    <<: *nats
+    command: ["-n", "nats-3", "--cluster_name", "gexec", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://nats-1:6222,nats://nats-2:6222"]
+
+  server-1:
+    <<: *server
+    ports:
+      - "${HA_PORT_1:-18081}:8080"
+      - "${HA_METRICS_1:-18091}:8000"
+
+  server-2:
+    <<: *server
+    environment:
+      <<: *server-env
+      # Demo data is seeded once, by server-1.
+      GEXEC_ADMIN_DEMO: "false"
+    ports:
+      - "${HA_PORT_2:-18082}:8080"
+      - "${HA_METRICS_2:-18092}:8000"
+
+  lb:
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${HA_PORT:-18080}:8080"
+    depends_on:
+      - server-1
+      - server-2
+
+  runner:
+    image: alpine:3.22
+    entrypoint: ["/bin/sh", "/runner-entrypoint.sh"]
+    restart: "no"
+    volumes:
+      - ../../bin/linux/gexec-runner:/usr/bin/gexec-runner:ro
+      - ./runner-entrypoint.sh:/runner-entrypoint.sh:ro
+      - ./fake-ansible-playbook:/usr/local/bin/ansible-playbook:ro
+      - ./state:/flags
+    environment:
+      GEXEC_LOG_LEVEL: debug
+      GEXEC_RUNNER_SERVER: http://lb:8080
+      # The token of the runner of the demo project.
+      GEXEC_RUNNER_TOKEN: d3m0-runn3r-t0k3n-d3m0-runn3r-t0k3n
+    depends_on:
+      - lb
+
+volumes:
+  uploads:

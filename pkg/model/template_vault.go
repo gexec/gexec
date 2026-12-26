@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,9 +15,9 @@ var (
 type TemplateVault struct {
 	bun.BaseModel `bun:"table:template_vaults"`
 
-	ID           string      `bun:",pk,type:varchar(20)"`
-	TemplateID   string      `bun:"type:varchar(20)"`
-	CredentialID string      `bun:",nullzero,type:varchar(20)"`
+	ID           string      `bun:",pk,type:varchar(26)"`
+	TemplateID   string      `bun:"type:varchar(26)"`
+	CredentialID string      `bun:",nullzero,type:varchar(26)"`
 	Credential   *Credential `bun:"rel:belongs-to,join:credential_id=id"`
 	Name         string      `bun:"type:varchar(255)"`
 	Kind         string      `bun:"type:varchar(255)"`
@@ -33,14 +31,14 @@ func (m *TemplateVault) BeforeAppendModel(_ context.Context, query bun.Query) er
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

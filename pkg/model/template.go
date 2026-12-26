@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,14 +15,14 @@ var (
 type Template struct {
 	bun.BaseModel `bun:"table:templates"`
 
-	ID            string            `bun:",pk,type:varchar(20)"`
-	ProjectID     string            `bun:"type:varchar(20)"`
+	ID            string            `bun:",pk,type:varchar(26)"`
+	ProjectID     string            `bun:"type:varchar(26)"`
 	Project       *Project          `bun:"rel:belongs-to,join:project_id=id"`
-	RepositoryID  string            `bun:",nullzero,type:varchar(20)"`
+	RepositoryID  string            `bun:",nullzero,type:varchar(26)"`
 	Repository    *Repository       `bun:"rel:belongs-to,join:repository_id=id"`
-	InventoryID   string            `bun:",nullzero,type:varchar(20)"`
+	InventoryID   string            `bun:",nullzero,type:varchar(26)"`
 	Inventory     *Inventory        `bun:"rel:belongs-to,join:inventory_id=id"`
-	EnvironmentID string            `bun:",nullzero,type:varchar(20)"`
+	EnvironmentID string            `bun:",nullzero,type:varchar(26)"`
 	Environment   *Environment      `bun:"rel:belongs-to,join:environment_id=id"`
 	Slug          string            `bun:"type:varchar(255)"`
 	Name          string            `bun:"type:varchar(255)"`
@@ -46,14 +44,14 @@ func (m *Template) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

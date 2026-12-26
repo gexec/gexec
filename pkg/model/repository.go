@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,10 +15,10 @@ var (
 type Repository struct {
 	bun.BaseModel `bun:"table:repositories"`
 
-	ID           string      `bun:",pk,type:varchar(20)"`
-	ProjectID    string      `bun:"type:varchar(20)"`
+	ID           string      `bun:",pk,type:varchar(26)"`
+	ProjectID    string      `bun:"type:varchar(26)"`
 	Project      *Project    `bun:"rel:belongs-to,join:project_id=id"`
-	CredentialID string      `bun:",nullzero,type:varchar(20)"`
+	CredentialID string      `bun:",nullzero,type:varchar(26)"`
 	Credential   *Credential `bun:"rel:belongs-to,join:credential_id=id"`
 	Slug         string      `bun:"type:varchar(255)"`
 	Name         string      `bun:"type:varchar(255)"`
@@ -35,14 +33,14 @@ func (m *Repository) BeforeAppendModel(_ context.Context, query bun.Query) error
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

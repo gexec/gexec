@@ -12,11 +12,11 @@ func init() {
 		type Template struct {
 			bun.BaseModel `bun:"table:templates"`
 
-			ID            string    `bun:",pk,type:varchar(20)"`
-			ProjectID     string    `bun:"type:varchar(20)"`
-			RepositoryID  string    `bun:",nullzero,type:varchar(20)"`
-			InventoryID   string    `bun:",nullzero,type:varchar(20)"`
-			EnvironmentID string    `bun:",nullzero,type:varchar(20)"`
+			ID            string    `bun:",pk,type:varchar(26)"`
+			ProjectID     string    `bun:"type:varchar(26)"`
+			RepositoryID  string    `bun:",nullzero,type:varchar(26)"`
+			InventoryID   string    `bun:",nullzero,type:varchar(26)"`
+			EnvironmentID string    `bun:",nullzero,type:varchar(26)"`
 			Slug          string    `bun:"type:varchar(255)"`
 			Name          string    `bun:"type:varchar(255)"`
 			Description   string    `bun:"type:text"`

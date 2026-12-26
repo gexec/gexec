@@ -12,19 +12,30 @@ func init() {
 		type Runner struct {
 			bun.BaseModel `bun:"table:runners"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
-			ProjectID string    `bun:",nullzero,type:varchar(20)"`
-			Slug      string    `bun:"type:varchar(255)"`
-			Name      string    `bun:"type:varchar(255)"`
-			Token     string    `bun:"type:varchar(255)"`
-			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
-			UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
+			ID         string     `bun:",pk,type:varchar(26)"`
+			ProjectID  string     `bun:",nullzero,type:varchar(26)"`
+			Slug       string     `bun:"type:varchar(255)"`
+			Name       string     `bun:"type:varchar(255)"`
+			Token      string     `bun:"type:varchar(255)"`
+			TokenHash  string     `bun:"type:varchar(64)"`
+			Status     string     `bun:"type:varchar(32),default:'offline'"`
+			LastSeenAt *time.Time `bun:",nullzero"`
+			CreatedAt  time.Time  `bun:",nullzero,notnull,default:current_timestamp"`
+			UpdatedAt  time.Time  `bun:",nullzero,notnull,default:current_timestamp"`
 		}
 
-		_, err := db.NewCreateTable().
+		if _, err := db.NewCreateTable().
 			Model((*Runner)(nil)).
 			WithForeignKeys().
 			ForeignKey(`(project_id) REFERENCES projects (id) ON DELETE CASCADE`).
+			Exec(ctx); err != nil {
+			return err
+		}
+
+		_, err := db.NewCreateIndex().
+			Model((*Runner)(nil)).
+			Index("runners_token_hash_idx").
+			Column("token_hash").
 			Exec(ctx)
 
 		return err

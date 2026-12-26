@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,8 +15,8 @@ var (
 type EnvironmentValue struct {
 	bun.BaseModel `bun:"table:environment_values"`
 
-	ID            string    `bun:",pk,type:varchar(20)"`
-	EnvironmentID string    `bun:"type:varchar(20)"`
+	ID            string    `bun:",pk,type:varchar(26)"`
+	EnvironmentID string    `bun:"type:varchar(26)"`
 	Kind          string    `bun:"type:varchar(255)"`
 	Name          string    `bun:"type:varchar(255)"`
 	Content       string    `bun:"type:text"`
@@ -31,14 +29,14 @@ func (m *EnvironmentValue) BeforeAppendModel(_ context.Context, query bun.Query)
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

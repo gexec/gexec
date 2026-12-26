@@ -1,55 +1,78 @@
 ---
+# yaml-language-server: $schema=https://dl.gexec.eu/schema/config.schema.json
+
 server:
   addr: 0.0.0.0:8080
   host: http://localhost:8080
-  root: "/"
+  root: /
   cert: ~
   key: ~
   templates: ~
   frontend: ~
   docs: true
+  trusted_proxies: ~
+  replicas: 1
+  strict: true
 
 metrics:
   addr: 0.0.0.0:8000
   token: ~
   pprof: false
 
-logs:
-  level: info
+log:
+  level: info # panic|fatal|error|warn|info|debug|trace
   pretty: true
   color: true
 
-cleanup:
-  enabled: true
-  interval: 30m
-
 auth:
-  config: /etc/gexec/auth.yaml
+  mode: embedded # embedded|external
+  provision: allow # allow|require-preprovisioned
+  link_by: ~ # sub|email|username|upn
+  config: ~
+  providers: ~
+  session:
+    secret: ~
+    expire: 12h
+  dex:
+    connectors: ~
+    storage:
+      driver: ~
+      address: ~
+      port: ~
+      username: ~
+      password: ~
+      name: ~
+      options: ~
+    static_users: ~
+    local_users: true
+    development: false
+    theme:
+      name: ~
+      logo: ~
+      favicon: ~
+    client:
+      secret: ~
 
 database:
-  driver: sqlite3
+  driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql
   address: ~
   port: ~
   username: ~
   password: ~
   name: /var/lib/gexec/gexec.sqlite3
-  options: {}
+  options: ~
 
 upload:
-  driver: file
+  driver: file # file|s3
   endpoint: ~
+  pathstyle: false
   path: /var/lib/gexec/uploads/
   access: ~
   secret: ~
   bucket: ~
   region: us-east-1
   perms: "0755"
-  pathstyle: false
   proxy: true
-
-token:
-  secret: ~
-  expire: 1h0m0s
 
 scim:
   enabled: false
@@ -58,11 +81,95 @@ scim:
 admin:
   create: true
   username: admin
-  password: admin
+  password: ~
+  password_policy: initial # initial|enforce
   email: admin@localhost
-  users: []
+  subjects: ~
+  emails: ~
+  groups: ~
+  demo: false
+
+authz:
+  mode: embedded # embedded|external
+  driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql
+  address: ~
+  port: ~
+  username: ~
+  password: ~
+  name: /var/lib/gexec/authz.sqlite3
+  options: ~
+  api: ~
+  store: ~
+  token: ~
+  tls:
+    enabled: false
+    ca: ~
+    cert: ~
+    key: ~
+    skip_verify: false
+
+queue:
+  driver: embedded # embedded|nats|redis
+  address: ~
+  username: ~
+  password: ~
+  token: ~
+  tls:
+    enabled: false
+    ca: ~
+    cert: ~
+    key: ~
+    skip_verify: false
+  embedded:
+    store: file # file|memory
+    path: /var/lib/gexec/queue
+
+ratelimit:
+  enabled: false
+  driver: memory # memory|redis
+  address: ~
+  username: ~
+  password: ~
+  fail: open # open|closed
+  auth:
+    rate: 0.5
+    burst: 10
+  read:
+    rate: 50
+    burst: 100
+  write:
+    rate: 20
+    burst: 40
+  upload:
+    rate: 5
+    burst: 10
+  scim:
+    rate: 20
+    burst: 40
+  state:
+    rate: 10
+    burst: 20
+  execute:
+    rate: 5
+    burst: 10
+
+i18n:
+  default: en
+  locales:
+    - en
+    - de
 
 encrypt:
   passphrase: ~
+
+state:
+  enabled: false
+  inline_max: 65536
+  retain: 10
+
+scheduler:
+  enabled: true
+  interval: 15s
+  catchup: 10m
 
 ...

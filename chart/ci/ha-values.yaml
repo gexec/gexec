@@ -1,0 +1,77 @@
+# Values of the ha profile for chart tests, with Secrets the user keeps.
+profile: ha
+
+server:
+  replicas: 2
+
+persistence:
+  enabled: false
+
+config:
+  database:
+    driver: postgres
+    address: postgres.example.svc
+    port: "5432"
+    name: gexec
+    username: gexec
+
+  auth:
+    mode: external
+    providers:
+      - name: inline
+        driver: oidc
+        client_id: gexec
+        client_secret: file:///etc/secrets/providers/inline
+        endpoints:
+          issuer: https://issuer.example.com
+    dex:
+      connectors:
+        - type: github
+          id: github
+          name: GitHub
+
+  authz:
+    mode: external
+    api: http://openfga.example.svc:8080
+
+  queue:
+    driver: nats
+    address: nats://nats.example.svc:4222
+
+  upload:
+    driver: s3
+    endpoint: https://s3.example.com
+    bucket: gexec
+
+  ratelimit:
+    enabled: true
+    driver: redis
+    address: redis.example.svc:6379
+
+secrets:
+  database:
+    existingSecret: gexec-database
+
+  authz:
+    existingSecret: gexec-authz
+
+  upload:
+    existingSecret: gexec-upload
+
+  providers:
+    existingSecret: gexec-providers
+
+authFile:
+  providers:
+    - name: example
+      driver: oidc
+      client_id: gexec
+      client_secret: file:///etc/secrets/providers/example
+      endpoints:
+        issuer: https://issuer.example.com
+
+runner:
+  replicas: 2
+
+  podDisruptionBudget:
+    enabled: true

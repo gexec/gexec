@@ -5,10 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/Machiel/slugify"
 	"github.com/dchest/uniuri"
+	"github.com/gexec/gexec/pkg/authz"
 	"github.com/gexec/gexec/pkg/model"
 	"github.com/gexec/gexec/pkg/validate"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -20,22 +22,25 @@ type Projects struct {
 	client *Store
 }
 
-// AllowedIDs returns a list of project IDs the user is allowed to access.
-func (s *Projects) AllowedIDs() []string {
+// AllowedIDs returns a list of project IDs the user is allowed to access,
+// at any permission tier, whether assigned directly or inherited via group
+// membership — both resolved by the authz checker in a single call since
+// the "user" relation already unions admin/owner and group membership.
+func (s *Projects) AllowedIDs(ctx context.Context) []string {
 	result := []string{}
 
 	if s.client.principal == nil {
 		return result
 	}
 
-	for _, p := range s.client.principal.Projects {
-		result = append(result, p.ProjectID)
+	objects, err := s.client.authz.ListObjects(ctx, authzUserSubject(s.client.principal.ID), model.UserPerm, "project")
+
+	if err != nil {
+		return result
 	}
 
-	for _, t := range s.client.principal.Groups {
-		for _, p := range t.Group.Projects {
-			result = append(result, p.ProjectID)
-		}
+	for _, object := range objects {
+		result = append(result, parseID(object))
 	}
 
 	return result
@@ -51,7 +56,7 @@ func (s *Projects) List(ctx context.Context, params model.ListParams) ([]*model.
 	if !s.client.principal.Admin {
 		q = q.Where(
 			"project.id IN (?)",
-			bun.List(s.AllowedIDs()),
+			bun.List(s.AllowedIDs(ctx)),
 		)
 	}
 
@@ -131,16 +136,6 @@ func (s *Projects) Create(ctx context.Context, record *model.Project) (*model.Pr
 			return err
 		}
 
-		if _, err := tx.NewInsert().
-			Model(&model.UserProject{
-				ProjectID: record.ID,
-				UserID:    s.client.principal.ID,
-				Perm:      model.UserProjectAdminPerm,
-			}).
-			Exec(ctx); err != nil {
-			return err
-		}
-
 		if record.Demo {
 			credential1 := &model.Credential{
 				ProjectID: record.ID,
@@ -206,7 +201,7 @@ func (s *Projects) Create(ctx context.Context, record *model.Project) (*model.Pr
 				Slug:         "customized",
 				Name:         "Customized",
 				Kind:         "static",
-				Content:      `[customized]\nlocalhost ansible_connection=local`,
+				Content:      "[customized]\nlocalhost ansible_connection=local\n",
 			}
 
 			if err := inventory1.SerializeSecret(s.client.encrypt.Passphrase); err != nil {
@@ -619,6 +614,14 @@ func (s *Projects) Create(ctx context.Context, record *model.Project) (*model.Pr
 		return nil, err
 	}
 
+	if err := s.client.authz.Write(ctx, authz.TupleKey{
+		Object:   authzObject("project", record.ID),
+		Relation: model.UserProjectAdminPerm,
+		Subject:  authzUserSubject(s.client.principal.ID),
+	}); err != nil {
+		return nil, err
+	}
+
 	if _, err := s.client.handle.NewInsert().
 		Model(model.PrepareEvent(
 			s.client.principal,
@@ -696,6 +699,10 @@ func (s *Projects) Delete(ctx context.Context, name string) error {
 		return err
 	}
 
+	if err := authzDeleteObject(ctx, s.client.authz, "project", record.ID); err != nil {
+		return err
+	}
+
 	if _, err := s.client.handle.NewInsert().
 		Model(model.PrepareEvent(
 			s.client.principal,
@@ -717,47 +724,43 @@ func (s *Projects) Delete(ctx context.Context, name string) error {
 
 // ListGroups implements the listing of all groups for a project.
 func (s *Projects) ListGroups(ctx context.Context, params model.GroupProjectParams) ([]*model.GroupProject, int64, error) {
-	records := make([]*model.GroupProject, 0)
-
-	q := s.client.handle.NewSelect().
-		Model(&records).
-		Relation("Project").
-		Relation("Group").
-		Where("project_id = ?", params.ProjectID)
-
-	if val, ok := s.validGroupSort(params.Sort); ok {
-		q = q.Order(strings.Join(
-			[]string{
-				val,
-				sortOrder(params.Order),
-			},
-			" ",
-		))
-	}
-
-	if params.Search != "" {
-		q = s.client.SearchQuery(q, params.Search)
-	}
-
-	counter, err := q.Count(ctx)
+	project, err := s.Show(ctx, params.ProjectID)
 
 	if err != nil {
 		return nil, 0, err
 	}
 
-	if params.Limit > 0 {
-		q = q.Limit(params.Limit)
+	tuples, err := s.client.authz.Read(ctx, authzObject("project", project.ID), authzRelations...)
+
+	if err != nil {
+		return nil, 0, err
 	}
 
-	if params.Offset > 0 {
-		q = q.Offset(params.Offset)
+	records, err := assembleGroupProjects(ctx, s.client, onlyGroupSubjects(tuples), nil, project)
+
+	if err != nil {
+		return nil, 0, err
 	}
 
-	if err := q.Scan(ctx); err != nil {
-		return nil, int64(counter), err
+	if params.Search != "" {
+		term := strings.ToLower(params.Search)
+		filtered := make([]*model.GroupProject, 0, len(records))
+
+		for _, record := range records {
+			if strings.Contains(strings.ToLower(record.Group.Slug), term) ||
+				strings.Contains(strings.ToLower(record.Group.Name), term) {
+				filtered = append(filtered, record)
+			}
+		}
+
+		records = filtered
 	}
 
-	return records, int64(counter), nil
+	sortProjectGroups(records, params.Sort, params.Order)
+
+	counter := int64(len(records))
+
+	return paginateSlice(records, params.Limit, params.Offset), counter, nil
 }
 
 // AttachGroup implements the attachment of a project to a group.
@@ -774,7 +777,14 @@ func (s *Projects) AttachGroup(ctx context.Context, params model.GroupProjectPar
 		return err
 	}
 
-	assigned, err := s.isGroupAssigned(ctx, project.ID, group.ID)
+	if err := s.validatePerm(params.Perm); err != nil {
+		return err
+	}
+
+	object := authzObject("project", project.ID)
+	subject := authzGroupSubject(group.ID)
+
+	_, assigned, err := authzAssignmentFor(ctx, s.client.authz, object, subject)
 
 	if err != nil {
 		return err
@@ -784,19 +794,11 @@ func (s *Projects) AttachGroup(ctx context.Context, params model.GroupProjectPar
 		return ErrAlreadyAssigned
 	}
 
-	record := &model.GroupProject{
-		ProjectID: project.ID,
-		GroupID:   group.ID,
-		Perm:      params.Perm,
-	}
-
-	if err := s.validatePerm(record.Perm); err != nil {
-		return err
-	}
-
-	if _, err := s.client.handle.NewInsert().
-		Model(record).
-		Exec(ctx); err != nil {
+	if err := s.client.authz.Write(ctx, authz.TupleKey{
+		Object:   object,
+		Relation: params.Perm,
+		Subject:  subject,
+	}); err != nil {
 		return err
 	}
 
@@ -838,23 +840,24 @@ func (s *Projects) PermitGroup(ctx context.Context, params model.GroupProjectPar
 		return err
 	}
 
-	unassigned, err := s.isGroupUnassigned(ctx, project.ID, group.ID)
+	if err := s.validatePerm(params.Perm); err != nil {
+		return err
+	}
+
+	object := authzObject("project", project.ID)
+	subject := authzGroupSubject(group.ID)
+
+	_, assigned, err := authzAssignmentFor(ctx, s.client.authz, object, subject)
 
 	if err != nil {
 		return err
 	}
 
-	if unassigned {
+	if !assigned {
 		return ErrNotAssigned
 	}
 
-	q := s.client.handle.NewUpdate().
-		Model((*model.GroupProject)(nil)).
-		Set("perm = ?", params.Perm).
-		Where("project_id = ?", project.ID).
-		Where("group_id = ?", group.ID)
-
-	if _, err := q.Exec(ctx); err != nil {
+	if err := authzWriteAssignment(ctx, s.client.authz, object, subject, params.Perm); err != nil {
 		return err
 	}
 
@@ -896,22 +899,20 @@ func (s *Projects) DropGroup(ctx context.Context, params model.GroupProjectParam
 		return err
 	}
 
-	unassigned, err := s.isGroupUnassigned(ctx, project.ID, group.ID)
+	object := authzObject("project", project.ID)
+	subject := authzGroupSubject(group.ID)
+
+	_, assigned, err := authzAssignmentFor(ctx, s.client.authz, object, subject)
 
 	if err != nil {
 		return err
 	}
 
-	if unassigned {
+	if !assigned {
 		return ErrNotAssigned
 	}
 
-	q := s.client.handle.NewDelete().
-		Model((*model.GroupProject)(nil)).
-		Where("project_id = ?", project.ID).
-		Where("group_id = ?", group.ID)
-
-	if _, err := q.Exec(ctx); err != nil {
+	if err := authzRemoveAssignment(ctx, s.client.authz, object, subject); err != nil {
 		return err
 	}
 
@@ -938,75 +939,58 @@ func (s *Projects) DropGroup(ctx context.Context, params model.GroupProjectParam
 	return nil
 }
 
-func (s *Projects) isGroupAssigned(ctx context.Context, projectID, groupID string) (bool, error) {
-	count, err := s.client.handle.NewSelect().
-		Model((*model.GroupProject)(nil)).
-		Where("project_id = ? AND group_id = ?", projectID, groupID).
-		Count(ctx)
+func sortProjectGroups(records []*model.GroupProject, sort, order string) {
+	key := strings.ToLower(sort)
+	desc := strings.EqualFold(order, "desc")
 
-	if err != nil {
-		return false, err
-	}
+	sortSlice(records, desc, func(record *model.GroupProject) string {
+		if key == "slug" {
+			return record.Group.Slug
+		}
 
-	return count > 0, nil
-}
-
-func (s *Projects) isGroupUnassigned(ctx context.Context, projectID, groupID string) (bool, error) {
-	count, err := s.client.handle.NewSelect().
-		Model((*model.GroupProject)(nil)).
-		Where("project_id = ? AND group_id = ?", projectID, groupID).
-		Count(ctx)
-
-	if err != nil {
-		return false, err
-	}
-
-	return count < 1, nil
+		return record.Group.Name
+	})
 }
 
 // ListUsers implements the listing of all users for a project.
 func (s *Projects) ListUsers(ctx context.Context, params model.UserProjectParams) ([]*model.UserProject, int64, error) {
-	records := make([]*model.UserProject, 0)
-
-	q := s.client.handle.NewSelect().
-		Model(&records).
-		Relation("Project").
-		Relation("User").
-		Where("project_id = ?", params.ProjectID)
-
-	if val, ok := s.validUserSort(params.Sort); ok {
-		q = q.Order(strings.Join(
-			[]string{
-				val,
-				sortOrder(params.Order),
-			},
-			" ",
-		))
-	}
-
-	if params.Search != "" {
-		q = s.client.SearchQuery(q, params.Search)
-	}
-
-	counter, err := q.Count(ctx)
+	project, err := s.Show(ctx, params.ProjectID)
 
 	if err != nil {
 		return nil, 0, err
 	}
 
-	if params.Limit > 0 {
-		q = q.Limit(params.Limit)
+	tuples, err := s.client.authz.Read(ctx, authzObject("project", project.ID), authzRelations...)
+
+	if err != nil {
+		return nil, 0, err
 	}
 
-	if params.Offset > 0 {
-		q = q.Offset(params.Offset)
+	records, err := assembleUserProjects(ctx, s.client, onlyUserSubjects(tuples), nil, project)
+
+	if err != nil {
+		return nil, 0, err
 	}
 
-	if err := q.Scan(ctx); err != nil {
-		return nil, int64(counter), err
+	if params.Search != "" {
+		term := strings.ToLower(params.Search)
+		filtered := make([]*model.UserProject, 0, len(records))
+
+		for _, record := range records {
+			if strings.Contains(strings.ToLower(record.User.Username), term) ||
+				strings.Contains(strings.ToLower(record.User.Fullname), term) {
+				filtered = append(filtered, record)
+			}
+		}
+
+		records = filtered
 	}
 
-	return records, int64(counter), nil
+	sortProjectUsers(records, params.Sort, params.Order)
+
+	counter := int64(len(records))
+
+	return paginateSlice(records, params.Limit, params.Offset), counter, nil
 }
 
 // AttachUser implements the attachment of a project to an user.
@@ -1023,7 +1007,14 @@ func (s *Projects) AttachUser(ctx context.Context, params model.UserProjectParam
 		return err
 	}
 
-	assigned, err := s.isUserAssigned(ctx, project.ID, user.ID)
+	if err := s.validatePerm(params.Perm); err != nil {
+		return err
+	}
+
+	object := authzObject("project", project.ID)
+	subject := authzUserSubject(user.ID)
+
+	_, assigned, err := authzAssignmentFor(ctx, s.client.authz, object, subject)
 
 	if err != nil {
 		return err
@@ -1033,19 +1024,11 @@ func (s *Projects) AttachUser(ctx context.Context, params model.UserProjectParam
 		return ErrAlreadyAssigned
 	}
 
-	record := &model.UserProject{
-		ProjectID: project.ID,
-		UserID:    user.ID,
-		Perm:      params.Perm,
-	}
-
-	if err := s.validatePerm(record.Perm); err != nil {
-		return err
-	}
-
-	if _, err := s.client.handle.NewInsert().
-		Model(record).
-		Exec(ctx); err != nil {
+	if err := s.client.authz.Write(ctx, authz.TupleKey{
+		Object:   object,
+		Relation: params.Perm,
+		Subject:  subject,
+	}); err != nil {
 		return err
 	}
 
@@ -1087,23 +1070,24 @@ func (s *Projects) PermitUser(ctx context.Context, params model.UserProjectParam
 		return err
 	}
 
-	unassigned, err := s.isUserUnassigned(ctx, project.ID, user.ID)
+	if err := s.validatePerm(params.Perm); err != nil {
+		return err
+	}
+
+	object := authzObject("project", project.ID)
+	subject := authzUserSubject(user.ID)
+
+	_, assigned, err := authzAssignmentFor(ctx, s.client.authz, object, subject)
 
 	if err != nil {
 		return err
 	}
 
-	if unassigned {
+	if !assigned {
 		return ErrNotAssigned
 	}
 
-	q := s.client.handle.NewUpdate().
-		Model((*model.UserProject)(nil)).
-		Set("perm = ?", params.Perm).
-		Where("project_id = ?", project.ID).
-		Where("user_id = ?", user.ID)
-
-	if _, err := q.Exec(ctx); err != nil {
+	if err := authzWriteAssignment(ctx, s.client.authz, object, subject, params.Perm); err != nil {
 		return err
 	}
 
@@ -1145,22 +1129,20 @@ func (s *Projects) DropUser(ctx context.Context, params model.UserProjectParams)
 		return err
 	}
 
-	unassigned, err := s.isUserUnassigned(ctx, project.ID, user.ID)
+	object := authzObject("project", project.ID)
+	subject := authzUserSubject(user.ID)
+
+	_, assigned, err := authzAssignmentFor(ctx, s.client.authz, object, subject)
 
 	if err != nil {
 		return err
 	}
 
-	if unassigned {
+	if !assigned {
 		return ErrNotAssigned
 	}
 
-	q := s.client.handle.NewDelete().
-		Model((*model.UserProject)(nil)).
-		Where("project_id = ?", project.ID).
-		Where("user_id = ?", user.ID)
-
-	if _, err := q.Exec(ctx); err != nil {
+	if err := authzRemoveAssignment(ctx, s.client.authz, object, subject); err != nil {
 		return err
 	}
 
@@ -1187,30 +1169,24 @@ func (s *Projects) DropUser(ctx context.Context, params model.UserProjectParams)
 	return nil
 }
 
-func (s *Projects) isUserAssigned(ctx context.Context, projectID, userID string) (bool, error) {
-	count, err := s.client.handle.NewSelect().
-		Model((*model.UserProject)(nil)).
-		Where("project_id = ? AND user_id = ?", projectID, userID).
-		Count(ctx)
+func sortProjectUsers(records []*model.UserProject, sort, order string) {
+	key := strings.ToLower(sort)
+	desc := strings.EqualFold(order, "desc")
 
-	if err != nil {
-		return false, err
-	}
-
-	return count > 0, nil
-}
-
-func (s *Projects) isUserUnassigned(ctx context.Context, projectID, userID string) (bool, error) {
-	count, err := s.client.handle.NewSelect().
-		Model((*model.UserProject)(nil)).
-		Where("project_id = ? AND user_id = ?", projectID, userID).
-		Count(ctx)
-
-	if err != nil {
-		return false, err
-	}
-
-	return count < 1, nil
+	sortSlice(records, desc, func(record *model.UserProject) string {
+		switch key {
+		case "email":
+			return record.User.Email
+		case "fullname":
+			return record.User.Fullname
+		case "admin":
+			return strconv.FormatBool(record.User.Admin)
+		case "active":
+			return strconv.FormatBool(record.User.Active)
+		default:
+			return record.User.Username
+		}
+	})
 }
 
 func (s *Projects) validatePerm(perm string) error {
@@ -1347,45 +1323,4 @@ func (s *Projects) validSort(val string) (string, bool) {
 	}
 
 	return "project.name", true
-}
-
-func (s *Projects) validGroupSort(val string) (string, bool) {
-	if val == "" {
-		return "group.name", true
-	}
-
-	val = strings.ToLower(val)
-
-	for key, name := range map[string]string{
-		"slug": "group.slug",
-		"name": "group.name",
-	} {
-		if val == key {
-			return name, true
-		}
-	}
-
-	return "group.name", true
-}
-
-func (s *Projects) validUserSort(val string) (string, bool) {
-	if val == "" {
-		return "user.username", true
-	}
-
-	val = strings.ToLower(val)
-
-	for key, name := range map[string]string{
-		"username": "user.username",
-		"email":    "user.email",
-		"fullname": "user.fullname",
-		"admin":    "user.admin",
-		"active":   "user.active",
-	} {
-		if val == key {
-			return name, true
-		}
-	}
-
-	return "user.username", true
 }

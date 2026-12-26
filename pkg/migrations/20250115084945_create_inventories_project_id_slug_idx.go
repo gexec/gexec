@@ -11,8 +11,8 @@ func init() {
 		type Inventory struct {
 			bun.BaseModel `bun:"table:inventories"`
 
-			ID        string `bun:",pk,type:varchar(20)"`
-			ProjectID string `bun:"type:varchar(20)"`
+			ID        string `bun:",pk,type:varchar(26)"`
+			ProjectID string `bun:"type:varchar(26)"`
 			Slug      string `bun:"type:varchar(255)"`
 		}
 

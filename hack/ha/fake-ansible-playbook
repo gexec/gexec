@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stands in for ansible-playbook. As long as /flags/hold exists the job goes
+# on, which gives the test script time to break things in the middle of it.
+
+echo "PLAY [fake] ***********************************************"
+
+i=0
+
+while [ -e /flags/hold ]; do
+  i=$((i + 1))
+  echo "tick $i"
+  sleep 1
+done
+
+printf '\033[32mok: [localhost]\033[0m\n'
+echo "PLAY RECAP *************************************************"

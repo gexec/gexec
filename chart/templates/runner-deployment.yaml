@@ -28,18 +28,18 @@ spec:
     metadata:
       labels:
         {{- include "gexec.runner.labels" . | nindent 8 }}
-      {{- if or .Values.annotations .Values.runner.podAnnotations }}
       annotations:
+        checksum/restart: {{ include "gexec.restartChecksum" (dict "root" . "component" "runner") }}
         {{- if .Values.annotations }}
         {{- toYaml .Values.annotations | nindent 8 }}
         {{- end }}
         {{- if .Values.runner.podAnnotations }}
         {{- toYaml .Values.runner.podAnnotations | nindent 8 }}
         {{- end }}
-      {{- end }}
 
     spec:
       serviceAccountName: {{ include "gexec.serviceAccountName" . }}
+      terminationGracePeriodSeconds: {{ .Values.runner.terminationGracePeriodSeconds }}
       {{- if .Values.pullSecrets }}
 
       imagePullSecrets:
@@ -68,8 +68,14 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
 
+          args:
+            - start
+            {{- include "gexec.args" (dict "component" "runner") | nindent 12 }}
+          {{- if .Values.runner.extraEnvVariables }}
+
           env:
-            {{- include "gexec.runner.environment" . | nindent 12 }}
+            {{- toYaml .Values.runner.extraEnvVariables | nindent 12 }}
+          {{- end }}
 
           ports:
             - name: http
@@ -103,17 +109,23 @@ spec:
             periodSeconds: 2
             successThreshold: 1
             timeoutSeconds: 3
-          {{- if .Values.runner.extraVolumeMounts }}
 
           volumeMounts:
+            {{- include "gexec.config.volumeMounts" (dict "root" . "component" "runner") | nindent 12 }}
+            - name: data
+              mountPath: {{ .Values.persistence.mountPath }}
+          {{- if .Values.runner.extraVolumeMounts }}
             {{- toYaml .Values.runner.extraVolumeMounts | nindent 12 }}
           {{- end }}
         {{- if .Values.runner.extraSidecarContainers }}
 
         {{- toYaml .Values.runner.extraSidecarContainers | nindent 8 }}
         {{- end }}
-      {{- if .Values.runner.extraVolumes }}
 
       volumes:
+        {{- include "gexec.config.volumes" (dict "root" . "component" "runner") | nindent 8 }}
+        - name: data
+          emptyDir: {}
+      {{- if .Values.runner.extraVolumes }}
         {{- toYaml .Values.runner.extraVolumes | nindent 8 }}
       {{- end }}

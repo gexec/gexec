@@ -64,4 +64,7 @@ var (
 
 	// ErrTokenNotFound is returned when a token was not found.
 	ErrTokenNotFound = errors.New("token not found")
+
+	// ErrNoRunnerAvailable is returned when no idle runner can be claimed.
+	ErrNoRunnerAvailable = errors.New("no runner available")
 )

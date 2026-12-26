@@ -3,10 +3,8 @@ package model
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -104,13 +102,13 @@ var (
 type Event struct {
 	bun.BaseModel `bun:"table:events"`
 
-	ID             string                 `bun:",pk,type:varchar(20)"`
-	UserID         string                 `bun:"type:varchar(20)"`
+	ID             string                 `bun:",pk,type:varchar(26)"`
+	UserID         string                 `bun:"type:varchar(26)"`
 	UserHandle     string                 `bun:"type:varchar(255)"`
 	UserDisplay    string                 `bun:"type:varchar(255)"`
-	ProjectID      string                 `bun:"type:varchar(20)"`
+	ProjectID      string                 `bun:"type:varchar(26)"`
 	ProjectDisplay string                 `bun:"type:varchar(255)"`
-	ObjectID       string                 `bun:"type:varchar(20)"`
+	ObjectID       string                 `bun:"type:varchar(26)"`
 	ObjectDisplay  string                 `bun:"type:varchar(255)"`
 	ObjectType     EventType              `bun:"type:varchar(255)"`
 	Action         EventAction            `bun:"type:varchar(255)"`
@@ -124,13 +122,13 @@ func (m *Event) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 	}
 

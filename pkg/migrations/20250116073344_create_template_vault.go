@@ -12,9 +12,9 @@ func init() {
 		type TemplateVault struct {
 			bun.BaseModel `bun:"table:template_vaults"`
 
-			ID           string    `bun:",pk,type:varchar(20)"`
-			TemplateID   string    `bun:"type:varchar(20)"`
-			CredentialID string    `bun:",nullzero,type:varchar(20)"`
+			ID           string    `bun:",pk,type:varchar(26)"`
+			TemplateID   string    `bun:"type:varchar(26)"`
+			CredentialID string    `bun:",nullzero,type:varchar(26)"`
 			Name         string    `bun:"type:varchar(255)"`
 			Kind         string    `bun:"type:varchar(255)"`
 			Script       string    `bun:"type:text"`

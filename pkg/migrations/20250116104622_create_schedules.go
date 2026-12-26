@@ -12,9 +12,9 @@ func init() {
 		type Schedule struct {
 			bun.BaseModel `bun:"table:schedules"`
 
-			ID         string    `bun:",pk,type:varchar(20)"`
-			ProjectID  string    `bun:"type:varchar(20)"`
-			TemplateID string    `bun:"type:varchar(20)"`
+			ID         string    `bun:",pk,type:varchar(26)"`
+			ProjectID  string    `bun:"type:varchar(26)"`
+			TemplateID string    `bun:"type:varchar(26)"`
 			Slug       string    `bun:"type:varchar(255)"`
 			Name       string    `bun:"type:varchar(255)"`
 			Cron       string    `bun:"type:varchar(255)"`

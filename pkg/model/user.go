@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -18,7 +16,7 @@ var (
 type User struct {
 	bun.BaseModel `bun:"table:users"`
 
-	ID        string         `bun:",pk,type:varchar(20)"`
+	ID        string         `bun:",pk,type:varchar(26)"`
 	Scim      string         `bun:"type:varchar(255)"`
 	Username  string         `bun:",unique,type:varchar(255)"`
 	Password  string         `bun:"-"`
@@ -31,8 +29,8 @@ type User struct {
 	CreatedAt time.Time      `bun:",nullzero,notnull,default:current_timestamp"`
 	UpdatedAt time.Time      `bun:",nullzero,notnull,default:current_timestamp"`
 	Auths     []*UserAuth    `bun:"rel:has-many,join:id=user_id"`
-	Groups    []*UserGroup   `bun:"rel:has-many,join:id=user_id"`
-	Projects  []*UserProject `bun:"rel:has-many,join:id=user_id"`
+	Groups    []*UserGroup   `bun:"-"`
+	Projects  []*UserProject `bun:"-"`
 }
 
 // BeforeAppendModel implements the bun hook interface.
@@ -40,14 +38,14 @@ func (m *User) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

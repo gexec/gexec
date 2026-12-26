@@ -12,8 +12,8 @@ func init() {
 		type TemplateSurvey struct {
 			bun.BaseModel `bun:"table:template_surveys"`
 
-			ID          string    `bun:",pk,type:varchar(20)"`
-			TemplateID  string    `bun:"type:varchar(20)"`
+			ID          string    `bun:",pk,type:varchar(26)"`
+			TemplateID  string    `bun:"type:varchar(26)"`
 			Name        string    `bun:"type:varchar(255)"`
 			Title       string    `bun:"type:varchar(255)"`
 			Description string    `bun:"type:text"`

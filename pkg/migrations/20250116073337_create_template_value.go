@@ -12,8 +12,8 @@ func init() {
 		type TemplateValue struct {
 			bun.BaseModel `bun:"table:template_values"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
-			SurveyID  string    `bun:"type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
+			SurveyID  string    `bun:"type:varchar(26)"`
 			Name      string    `bun:"type:varchar(255)"`
 			Value     string    `bun:"type:text"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

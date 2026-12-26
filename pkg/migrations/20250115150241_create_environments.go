@@ -12,8 +12,8 @@ func init() {
 		type Environment struct {
 			bun.BaseModel `bun:"table:environments"`
 
-			ID        string    `bun:",pk,type:varchar(20)"`
-			ProjectID string    `bun:"type:varchar(20)"`
+			ID        string    `bun:",pk,type:varchar(26)"`
+			ProjectID string    `bun:"type:varchar(26)"`
 			Slug      string    `bun:"type:varchar(255)"`
 			Name      string    `bun:"type:varchar(255)"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`

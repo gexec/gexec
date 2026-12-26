@@ -6,15 +6,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/gexec/gexec/pkg/authz"
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/migrations"
 	"github.com/gexec/gexec/pkg/model"
 	"github.com/gexec/gexec/pkg/upload"
+	"github.com/lrstanley/go-queryparser/v3"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/mysqldialect"
 	"github.com/uptrace/bun/dialect/pgdialect"
@@ -32,6 +35,15 @@ var (
 	// ErrUnknownDriver defines a named error for unknown store drivers.
 	ErrUnknownDriver = fmt.Errorf("unknown database driver")
 )
+
+// Dispatcher triggers an attempt to assign a waiting execution to an idle
+// runner. Implemented by pkg/dispatch.Hub, injected at construction time so
+// this package doesn't need to import it (pkg/dispatch imports pkg/store,
+// not the other way around).
+type Dispatcher interface {
+	TryDispatch(ctx context.Context, projectID string) error
+	Cancel(ctx context.Context, executionID string) error
+}
 
 // Store provides the general database abstraction layer.
 type Store struct {
@@ -51,6 +63,8 @@ type Store struct {
 	connMaxLifetime time.Duration
 	handle          *bun.DB
 	principal       *model.User
+	authz           authz.Checker
+	dispatcher      Dispatcher
 
 	Auth         *Auth
 	Groups       *Groups
@@ -72,43 +86,82 @@ func (s *Store) Handle() *bun.DB {
 	return s.handle
 }
 
-// WithPrincipal integrates the current user.
+// WithPrincipal returns a view of the store acting on behalf of the given
+// user. The original store is left untouched, so it is safe to call it for
+// every request concurrently, whatever is done with the store it was called
+// on has no principal. The view shares the database connection.
 func (s *Store) WithPrincipal(principal *model.User) *Store {
-	s.principal = principal
-	return s
+	view := *s
+	view.principal = principal
+	view.bind()
+
+	return &view
+}
+
+// bind points all domain stores to this store.
+func (s *Store) bind() {
+	s.Auth = &Auth{client: s}
+	s.Groups = &Groups{client: s}
+	s.Users = &Users{client: s}
+	s.Projects = &Projects{client: s}
+	s.Credentials = &Credentials{client: s}
+	s.Repositories = &Repositories{client: s}
+	s.Inventories = &Inventories{client: s}
+	s.Environments = &Environments{client: s}
+	s.Templates = &Templates{client: s}
+	s.Schedules = &Schedules{client: s}
+	s.Executions = &Executions{client: s}
+	s.Runners = &Runners{client: s}
+	s.Events = &Events{client: s}
+}
+
+// Authz returns the authorization checker.
+func (s *Store) Authz() authz.Checker {
+	return s.authz
+}
+
+// searchCut strips the same characters as queryparser.DefaultCut but keeps
+// the asterisk so it can still be used as a wildcard marker for SQL LIKE
+// queries.
+func searchCut(r rune) bool {
+	return r != '*' && queryparser.DefaultCut(r)
 }
 
 // SearchQuery builds a query for search terms.
-func (s *Store) SearchQuery(q *bun.SelectQuery, _ string) *bun.SelectQuery {
-	// opts := queryparser.Options{
-	// 	CutFn: searchCut,
-	// 	Allowed: []string{
-	// 		"slug",
-	// 		"name",
-	// 	},
-	// }
+func (s *Store) SearchQuery(q *bun.SelectQuery, term string) *bun.SelectQuery {
+	opts := queryparser.Options{
+		CutFn: searchCut,
+		Allowed: []string{
+			"slug",
+			"name",
+		},
+	}
 
-	// parser := queryparser.New(
-	// 	term,
-	// 	opts,
-	// ).Parse()
+	parser := queryparser.New(
+		term,
+		opts,
+	).Parse()
 
-	// for _, name := range opts.Allowed {
-	// 	if parser.Has(name) {
-
-	// 		q = q.Where(
-	// 			fmt.Sprintf(
-	// 				"%s LIKE ?",
-	// 				name,
-	// 			),
-	// 			strings.ReplaceAll(
-	// 				parser.GetOne(name),
-	// 				"*",
-	// 				"%",
-	// 			),
-	// 		)
-	// 	}
-	// }
+	for _, name := range opts.Allowed {
+		if parser.Has(name) {
+			q = q.Where(
+				"? LIKE ?",
+				bun.Ident(name),
+				strings.Join(
+					[]string{
+						"%",
+						strings.ReplaceAll(
+							parser.GetOne(name),
+							"*",
+							"%",
+						),
+						"%",
+					},
+					"",
+				),
+			)
+		}
+	}
 
 	return q
 }
@@ -379,38 +432,20 @@ func (s *Store) open() error {
 			sqldb *sql.DB
 		)
 
-		if s.password != "" {
-			sqldb = sql.OpenDB(
-				pgdriver.NewConnector(
-					pgdriver.WithDSN(
-						fmt.Sprintf(
-							"%s:%s@(%s:%s)/%s?%s",
-							s.username,
-							s.password,
-							s.host,
-							s.port,
-							s.database,
-							s.meta.Encode(),
-						),
+		sqldb = sql.OpenDB(
+			pgdriver.NewConnector(
+				pgdriver.WithDSN(
+					postgresDSN(
+						s.username,
+						s.password,
+						s.host,
+						s.port,
+						s.database,
+						s.meta,
 					),
 				),
-			)
-		} else {
-			sqldb = sql.OpenDB(
-				pgdriver.NewConnector(
-					pgdriver.WithDSN(
-						fmt.Sprintf(
-							"%s@(%s:%s)/%s?%s",
-							s.username,
-							s.host,
-							s.port,
-							s.database,
-							s.meta.Encode(),
-						),
-					),
-				),
-			)
-		}
+			),
+		)
 
 		s.handle = bun.NewDB(
 			sqldb,
@@ -425,8 +460,28 @@ func (s *Store) open() error {
 	return ErrUnknownDriver
 }
 
+// postgresDSN builds the connection URL for the postgres driver, which
+// takes nothing else than a URL.
+func postgresDSN(username, password, host, port, database string, meta url.Values) string {
+	dsn := &url.URL{
+		Scheme:   "postgres",
+		Host:     net.JoinHostPort(host, port),
+		Path:     "/" + database,
+		RawQuery: meta.Encode(),
+	}
+
+	switch {
+	case password != "":
+		dsn.User = url.UserPassword(username, password)
+	case username != "":
+		dsn.User = url.User(username)
+	}
+
+	return dsn.String()
+}
+
 // NewStore initializes a new Bun
-func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload) (*Store, error) {
+func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload, checker authz.Checker, dispatcher Dispatcher) (*Store, error) {
 	username, err := config.Value(cfg.Username)
 
 	if err != nil {
@@ -440,14 +495,16 @@ func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, upl
 	}
 
 	client := &Store{
-		scim:     scim,
-		encrypt:  encrypt,
-		upload:   uploads,
-		driver:   cfg.Driver,
-		database: cfg.Name,
-		username: username,
-		password: password,
-		meta:     url.Values{},
+		scim:       scim,
+		encrypt:    encrypt,
+		upload:     uploads,
+		authz:      checker,
+		dispatcher: dispatcher,
+		driver:     cfg.Driver,
+		database:   cfg.Name,
+		username:   username,
+		password:   password,
+		meta:       url.Values{},
 	}
 
 	if val, ok := cfg.Options["maxOpenConns"]; ok {
@@ -544,64 +601,14 @@ func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, upl
 		}
 	}
 
-	client.Auth = &Auth{
-		client: client,
-	}
-
-	client.Groups = &Groups{
-		client: client,
-	}
-
-	client.Users = &Users{
-		client: client,
-	}
-
-	client.Projects = &Projects{
-		client: client,
-	}
-
-	client.Credentials = &Credentials{
-		client: client,
-	}
-
-	client.Repositories = &Repositories{
-		client: client,
-	}
-
-	client.Inventories = &Inventories{
-		client: client,
-	}
-
-	client.Environments = &Environments{
-		client: client,
-	}
-
-	client.Templates = &Templates{
-		client: client,
-	}
-
-	client.Schedules = &Schedules{
-		client: client,
-	}
-
-	client.Executions = &Executions{
-		client: client,
-	}
-
-	client.Runners = &Runners{
-		client: client,
-	}
-
-	client.Events = &Events{
-		client: client,
-	}
+	client.bind()
 
 	return client, nil
 }
 
 // MustStore simply calls NewStore and panics on an error.
-func MustStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload) *Store {
-	s, err := NewStore(cfg, scim, encrypt, uploads)
+func MustStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload, checker authz.Checker, dispatcher Dispatcher) *Store {
+	s, err := NewStore(cfg, scim, encrypt, uploads, checker, dispatcher)
 
 	if err != nil {
 		panic(err)

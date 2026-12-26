@@ -1753,6 +1753,36 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /projects/{project_id}/executions/{execution_id}/stream:
+    get:
+      summary: "Follow a specific execution of a project live"
+      description: >-
+        Server-sent events stream of an execution. The stream first replays
+        the stored output and announces the current status, then delivers
+        every change as it happens and ends once the execution reached a
+        final status. Event "status" carries the status, event "output"
+        carries one chunk of log output, event "done" announces the end.
+      operationId: "StreamProjectExecution"
+      tags:
+        - "project"
+        - "execution"
+      parameters:
+        - $ref: "#/components/parameters/ProjectParam"
+        - $ref: "#/components/parameters/ExecutionParam"
+      responses:
+        "200":
+          description: "Stream of execution events"
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /events:
     get:
       summary: "Fetch all events"
@@ -5190,6 +5220,16 @@ components:
           format: "date-time"
           readOnly: true
         updated_at:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        next_run_at:
+          description: "Next planned run, empty if the schedule is not active"
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        last_run_at:
+          description: "Time of the last triggered run, empty if never triggered"
           type: "string"
           format: "date-time"
           readOnly: true

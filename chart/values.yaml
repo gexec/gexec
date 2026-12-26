@@ -1,104 +1,141 @@
 ---
+# yaml-language-server: $schema=values.schema.json
+
 # -- (string) Override the name
 nameOverride: ""
 
 # -- (string) Override the fullname
 fullnameOverride: ""
 
-# yaml-language-server: $schema=https://json-schema.org/draft-07/schema#
+# -- (object) Service account of the pods
 serviceAccount:
-  # -- Create a new service account
+  # -- (bool) Create a new service account
   create: true
 
   # -- (string) Optional name for an existing service account
   name: ""
 
-  # -- Define annotations for the service account
+  # -- (object) Define annotations for the service account
   annotations: {}
 
-# -- Update strategy for deployment
-updateStrategy:
-  type: RollingUpdate
+# -- (object) Update strategy for deployment, empty selects Recreate for the standalone
+# profile (a ReadWriteOnce volume cannot be attached twice) and RollingUpdate for the ha profile
+updateStrategy: {}
 
-# -- Define additional labels
+# -- (object) Define additional labels
 labels: {}
 
-# -- Define additional annotations
+# -- (object) Define additional annotations
 annotations: {}
 
+# -- (object) Route of the Gateway API to the server
 httpRoute:
-  # -- Enable http route from gateway API
+  # -- (bool) Enable http route from gateway API
   enabled: false
 
-  # -- Additional annotations for the http route
+  # -- (object) Additional annotations for the http route
   annotations: {}
 
-  # -- Additional labels for the http route
+  # -- (object) Additional labels for the http route
   labels: {}
 
-  # -- Parent refs to attach the http route
+  # -- (list) Parent refs to attach the http route
   parentRefs: []
 
-  # -- Hostnames used for the http route
+  # -- (list) Hostnames used for the http route
   hostnames:
     - gexec.cluster.local
 
-  # -- Rules used to define routing rules
+  # -- (list) Rules used to define routing rules
   rules:
     - matches:
         - path:
             type: PathPrefix
             value: /
 
-# -- Optional name of pull secret if using a private registry
+# -- (list) Names of pull secrets if using a private registry
 pullSecrets: []
 
+# -- (string) Deployment profile, standalone or ha. standalone: one replica, everything embedded, one
+# volume for the data. ha: several replicas, external database, queue and
+# object storage; the chart refuses unsafe combinations for either profile.
+profile: standalone
+
+# -- (object) Volume for the data of the standalone profile
+persistence:
+  # -- (bool) Create a volume for the data (SQLite files, local uploads, embedded
+  # queue), only used by the standalone profile
+  enabled: true
+
+  # -- (string) Path where the volume is mounted, everything below is writable
+  mountPath: /var/lib/gexec
+
+  # -- (string) Size of the volume
+  size: 5Gi
+
+  # -- (string) Storage class of the volume
+  storageClass: ~
+
+  # -- (string) Existing claim to use instead of creating one
+  existingClaim: ~
+
+  # -- (list) Access modes of the volume
+  accessModes:
+    - ReadWriteOnce
+
+  # -- (object) Annotations for the claim
+  annotations: {}
+
+# -- (object) Settings of the server deployment
 server:
-  # -- (int) Replicas for the deployment
+  # -- (int) Replicas for the deployment, must be 1 in the standalone profile
   replicas: 1
 
+  # -- (object) Image of the server
   image:
-    # -- Image repository used by deployment
+    # -- (string) Image repository used by deployment
     repository: ghcr.io/gexec/gexec-server
 
     # -- (string) Optional tag for the repository
     tag: ~
 
-    # -- Image pull policy
+    # -- (string) Image pull policy, Always, IfNotPresent or Never
     pullPolicy: IfNotPresent
 
-  # -- List of extra init containers
+  # -- (list) List of extra init containers
   extraInitContainers: []
 
-  # -- List of extra sidecar containers
+  # -- (list) List of extra sidecar containers
   extraSidecarContainers: []
 
-  # -- List of extra volumes
+  # -- (list) List of extra volumes
   extraVolumes: []
     # - name: extra
     #   emptyDir: {}
 
-  # -- List of extra volume mounts
+  # -- (list) List of extra volume mounts
   extraVolumeMounts: []
     # - name: extra
     #   mountPath: /usr/local/share
     #   readOnly: true
 
+  # -- (object) Service of the server
   service:
-    # -- Type of the service
+    # -- (string) Type of the service
     type: ClusterIP
 
-    # -- Additional annotations for the service
+    # -- (object) Additional annotations for the service
     annotations: {}
 
-    # -- Additional labels for the service
+    # -- (object) Additional labels for the service
     labels: {}
 
-    # -- Port of the service
+    # -- (int) Port of the service
     port: 8080
 
+  # -- (object) Metrics of the server
   metrics:
-    # -- Enable metrics
+    # -- (bool) Enable metrics
     enabled: true
 
     # -- (int) Metrics port of the service
@@ -107,8 +144,9 @@ server:
     # -- (int) Internal metrics port of the service
     internalPort: 8000
 
+    # -- (object) Service monitor of the Prometheus operator
     serviceMonitor:
-      # -- Enable service monitor
+      # -- (bool) Enable service monitor
       enabled: false
 
       # -- (string) Namespace for ServiceMonitor, defaults to release namespace
@@ -123,33 +161,52 @@ server:
       # -- (string) Timeout after which the scrape is ended
       scrapeTimeout:
 
-      # -- HonorLabels chooses the metric’s labels on collisions with target labels
+      # -- (bool) HonorLabels chooses the metric’s labels on collisions with target labels
       honorLabels: false
 
-      # -- List of metric relabel configs to apply to samples before ingestion
+      # -- (list) List of metric relabel configs to apply to samples before ingestion
       metricRelabelings: []
 
-      # -- List of relabel configs to apply to samples before scraping
+      # -- (list) List of relabel configs to apply to samples before scraping
       relabelings: []
 
-      # -- Additional annotations for the service monitor
+      # -- (object) Additional annotations for the service monitor
       annotations: {}
 
-      # -- Additional labels for the service monitor
+      # -- (object) Additional labels for the service monitor
       labels: {}
 
-  # -- Extra environment variables for driver
+  # -- (list) Extra environment variables for the container
   extraEnvVariables: []
 
-  # -- Resources for the deployment
+  # -- (object) Resources for the deployment
   resources:
     limits: {}
     requests: {}
 
-  # -- Annotations specific for the pod
+  # -- (object) Annotations specific for the pod
   podAnnotations: {}
 
-  # -- Security context for the pod
+  # -- (object) Affinity for the pod, the ha profile adds a preferred pod
+  # anti-affinity across nodes if empty
+  affinity: {}
+
+  # -- (object) Node selector for the pod
+  nodeSelector: {}
+
+  # -- (list) Tolerations for the pod
+  tolerations: []
+
+  # -- (object) Pod disruption budget of the server
+  podDisruptionBudget:
+    # -- (bool) Create a pod disruption budget, only with the ha profile and more
+    # than one replica
+    enabled: true
+
+    # -- (int) Minimum of available pods
+    minAvailable: 1
+
+  # -- (object) Security context of the container
   podSecurityContext:
     readOnlyRootFilesystem: true
     allowPrivilegeEscalation: false
@@ -157,17 +214,33 @@ server:
       drop:
         - ALL
 
-  # -- Security context for the deployment
+  # -- (object) Security context of the pod
   securityContext:
     runAsNonRoot: true
     runAsUser: 1337
+    fsGroup: 1337
     seccompProfile:
       type: RuntimeDefault
 
+# -- (object) Settings of the runner deployment
 runner:
   # -- (int) Replicas for the deployment
   replicas: 1
 
+  # -- (int) Seconds the kubelet waits after SIGTERM before it kills the pod,
+  # at least the job grace plus the flush grace of the runner (15s and 5s)
+  terminationGracePeriodSeconds: 30
+
+  # -- (object) Pod disruption budget of the runner. It only keeps capacity
+  # during drains, it cannot protect a running job
+  podDisruptionBudget:
+    # -- (bool) Create a pod disruption budget, only with two or more replicas
+    enabled: false
+
+    # -- (int) Maximum of unavailable pods
+    maxUnavailable: 1
+
+  # -- (object) Image of the runner
   image:
     # -- Image repository used by deployment
     repository: ghcr.io/gexec/gexec-runner
@@ -195,6 +268,7 @@ runner:
     #   mountPath: /usr/local/share
     #   readOnly: true
 
+  # -- (object) Service of the runner, only for its metrics
   service:
     # -- Type of the service
     type: ClusterIP
@@ -208,6 +282,7 @@ runner:
     # -- Port of the service
     port: 8081
 
+  # -- (object) Metrics of the runner
   metrics:
     # -- Enable metrics
     enabled: true
@@ -218,6 +293,7 @@ runner:
     # -- (int) Internal metrics port of the service
     internalPort: 8001
 
+    # -- (object) ServiceMonitor of the Prometheus operator for the runner
     serviceMonitor:
       # -- Enable service monitor
       enabled: false
@@ -275,32 +351,37 @@ runner:
     seccompProfile:
       type: RuntimeDefault
 
-cleanup:
-  # -- Schedule for the cronjob
-  schedule: "0 * * * *"
+# -- (object) Settings of the migrate hook job, only rendered with a networked database
+migrate:
+  # -- (bool) Run the database migrations as a Helm hook (pre-install, pre-upgrade)
+  # before the pods start. The hook is configured by environment variables from
+  # the values of config.database, because the ConfigMap and the Secrets of the
+  # release do not exist yet on the first install, see the chart README.
+  enabled: true
 
-  # -- Additional annotations for the cronjob
+  # -- (object) Additional annotations for the migrate hook job
   annotations: {}
 
-  # -- Additional labels for the cronjob
+  # -- (object) Additional labels for the migrate hook job
   labels: {}
 
+  # -- (object) Image of the migrate job
   image:
-    # -- Image repository used by deployment
+    # -- (string) Image repository used by deployment
     repository: ghcr.io/gexec/gexec-server
 
     # -- (string) Optional tag for the repository
     tag: ~
 
-    # -- Image pull policy
+    # -- (string) Image pull policy, Always, IfNotPresent or Never
     pullPolicy: IfNotPresent
 
-  # -- Resources for the deployment
+  # -- (object) Resources for the deployment
   resources:
     limits: {}
     requests: {}
 
-  # -- Security context for the pod
+  # -- (object) Security context of the container
   podSecurityContext:
     readOnlyRootFilesystem: true
     allowPrivilegeEscalation: false
@@ -308,173 +389,619 @@ cleanup:
       drop:
         - ALL
 
-  # -- Security context for the deployment
+  # -- (object) Security context of the pod
   securityContext:
     runAsNonRoot: true
     runAsUser: 1337
     seccompProfile:
       type: RuntimeDefault
 
+# The configuration of the server, rendered into a ConfigMap that is mounted as
+# a directory at /etc/gexec (see chart/README.md). The keys are the keys of
+# config/config.yml; a key that is not set keeps the default of the binary.
+# Only real configuration keys belong here. Secrets are never part of it: the
+# file holds file:///etc/secrets/<name>/<key> references and the values live
+# under `secrets` below.
+# -- (object) The configuration file, rendered from these keys
 config:
+  # -- (object) Settings of the web server
   server:
-    # -- Hostname for the server
+    # -- (string) Public URL of the server, also the base of the Dex issuer
     host: http://localhost
 
-    # -- Root for the server address
+    # -- (string) Root path for the server address
     root: /
 
-    # -- Enable OpenAPI docs for the server
+    # -- (bool) Enable OpenAPI docs for the server
     docs: true
 
+    # -- (bool) Refuse unsafe combinations at start (more than one replica with
+    # SQLite or the embedded queue), otherwise they are only logged
+    strict: true
+
+    # -- (list) Proxies whose forwarding headers are trusted
+    trusted_proxies: []
+
+  # -- (object) Settings of the metrics endpoint
   metrics:
-    # -- Enable pprof for the server
+    # -- (bool) Enable pprof for the server
     pprof: false
 
+  # -- (object) Settings of the log output
   log:
-    # -- Log level for the server
+    # -- (string) Log level for the server, one of panic, fatal, error, warn, info, debug or trace
     level: info
 
+  # -- (object) Main database of the application
   database:
-    # -- Database driver
-    driver: mariadb
+    # -- (string) Database driver, one of sqlite3, postgres, mysql or mariadb
+    driver: sqlite3
 
-    # -- Database address
-    address: mariadb
+    # -- (string) Database address (networked drivers only)
+    address: ~
 
-    # -- Database port
-    port: 3306
+    # -- (string) Database port (networked drivers only)
+    port: ~
 
-    # -- Database name
-    name: gexec
+    # -- (string) Database name, or the path of the SQLite file
+    name: /var/lib/gexec/gexec.sqlite3
 
-    # -- Database username
-    username: gexec
+    # -- (string) Database username (networked drivers only)
+    username: ~
 
-    # -- Database password
-    password:
+    # -- (object) Additional driver options as key and value
+    options: {}
 
-    # -- Key within secret to use
-    passwordKey: password
+  # -- (object) Authentication
+  auth:
+    # -- (string) Authentication mode, embedded (Dex in process) or
+    # external (providers from the top level auth.providers)
+    mode: embedded
 
-    # -- Existing secret to use
-    existingSecret:
+    # -- (string) User provisioning, allow or require-preprovisioned
+    provision: allow
 
+    # -- (list) Ordered attributes to link a login to a user: sub, email,
+    # username, upn
+    link_by:
+      - email
+
+    # -- (list) External providers, drivers oidc and entraid, all active at the same time. The client secrets are file references below /etc/secrets/providers/<name>, see secrets.providers
+    providers: []
+
+    # -- (object) Session settings, the signing secret is in secrets.session
+    session:
+      # -- (string) Lifetime of a browser session and of its tokens
+      expire: 12h
+
+    # -- (object) Embedded Dex
+    dex:
+      # -- (bool) Enable local password users in the embedded Dex
+      local_users: true
+
+      # -- (bool) Enable the Dex development mode
+      development: false
+
+      # -- (list) Additional Dex connectors, each an object with type, id, name and config
+      connectors: []
+
+      # -- (list) Read-only users seeded into Dex, each with id, username, email and a
+      # bcrypt hash, for development only
+      static_users: []
+
+      # -- (object) Storage of Dex, an empty driver uses the main database
+      storage:
+        # -- (string) Storage driver of Dex
+        driver: ~
+
+        # -- (string) Storage address of Dex
+        address: ~
+
+        # -- (string) Storage port of Dex
+        port: ~
+
+        # -- (string) Storage name or path of Dex
+        name: ~
+
+        # -- (string) Storage username of Dex
+        username: ~
+
+        # -- (object) Additional storage options of Dex
+        options: {}
+
+      # -- (object) Look of the Dex login pages
+      theme:
+        # -- (string) Name of the login page theme
+        name: ~
+
+        # -- (string) URL of the logo
+        logo: ~
+
+        # -- (string) URL of the favicon
+        favicon: ~
+
+  # -- (object) Authorization
+  authz:
+    # -- (string) Authorization mode, embedded (OpenFGA in process) or external
+    mode: embedded
+
+    # -- (string) Driver of the embedded datastore (sqlite3, mysql, mariadb,
+    # postgres, postgresql). With more than one replica use a networked driver
+    # pointed at the SAME database for every replica, or mode external. The
+    # store and model are bootstrapped once by the migrate hook job.
+    driver: sqlite3
+
+    # -- (string) Authorization datastore address (networked embedded drivers only)
+    address: ~
+
+    # -- (string) Authorization datastore port (networked embedded drivers only)
+    port: ~
+
+    # -- (string) Authorization datastore name or SQLite path
+    name: /var/lib/gexec/authz.sqlite3
+
+    # -- (string) Authorization datastore username (networked embedded drivers only)
+    username: ~
+
+    # -- (object) Additional driver options as key and value
+    options: {}
+
+    # -- (string) API URL for an external OpenFGA service
+    api: ~
+
+    # -- (string) Pre-provisioned store ID for an external OpenFGA service,
+    # leave empty to auto-provision and discover a store named "gexec"
+    store: ~
+
+    # -- (object) TLS to the external OpenFGA service
+    tls:
+      # -- (bool) Use TLS
+      enabled: false
+
+      # -- (string) Path of the CA certificate
+      ca: ~
+
+      # -- (string) Path of the client certificate
+      cert: ~
+
+      # -- (string) Path of the client key
+      key: ~
+
+      # -- (bool) Skip the verification of the server certificate, only for tests
+      skip_verify: false
+
+  # -- (object) Job queue and broker
+  queue:
+    # -- (string) Queue driver, embedded, nats or redis
+    driver: embedded
+
+    # -- (string) Address of an external queue (nats or redis)
+    address: ~
+
+    # -- (string) Username of an external queue
+    username: ~
+
+    # -- (object) TLS to an external queue
+    tls:
+      # -- (bool) Use TLS
+      enabled: false
+
+      # -- (string) Path of the CA certificate
+      ca: ~
+
+      # -- (string) Path of the client certificate
+      cert: ~
+
+      # -- (string) Path of the client key
+      key: ~
+
+      # -- (bool) Skip the verification of the server certificate, only for tests
+      skip_verify: false
+
+    # -- (object) The embedded queue
+    embedded:
+      # -- (string) Directory of the embedded queue state, on the persistent volume
+      path: /var/lib/gexec/queue
+
+      # -- (string) Store of the embedded queue, file or memory
+      store: file
+
+  # -- (object) Storage of uploaded files
   upload:
-    # -- Upload driver
+    # -- (string) Upload driver, file or s3
     driver: file
 
-    # -- Upload endpoint
+    # -- (string) Upload endpoint
     endpoint: ~
 
-    # -- Upload path style
+    # -- (bool) Upload path style
     pathstyle: false
 
-    # -- Upload path
+    # -- (string) Upload path
     path: /var/lib/gexec/uploads
 
-    # -- Upload bucket
+    # -- (string) Upload bucket
     bucket: ~
 
-    # -- Upload region
+    # -- (string) Upload region
     region: us-east-1
 
-    # -- Upload permission
+    # -- (string) Upload permission
     perms: "0755"
 
-    # -- Upload proxy
+    # -- (bool) Upload proxy
     proxy: true
 
-    # -- Upload access
-    access:
-
-    # --  Key within secret to use
-    accessKey: access
-
-    # -- Upload secret
-    secret:
-
-    # -- Key within secret to use
-    secretKey: secret
-
-    # -- Existing secret to use
-    existingSecret:
-
-  token:
-    # -- Token expiration duration
-    expire: 24h
-
-    # -- Secret value
-    secret:
-
-    # -- Key within secret to use
-    secretKey: secret
-
-    # -- Existing secret to use for token
-    existingSecret:
-
-  admin:
-    # -- Create an initial admin user
-    create: false
-
-    # -- Username for admin user
-    username: admin
-
-    # -- Key within secret to use
-    usernameKey: username
-
-    # -- Password for admin user
-    password:
-
-    # -- Key within secret to use
-    passwordKey: password
-
-    # -- Email for admin user
-    email: admin@localhost
-
-    # -- Key within secret to use
-    emailKey: email
-
-    # -- Existing secret to use for admin
-    existingSecret:
-
-  scim:
-    # -- Enable SCIM provisioning
+  # -- (object) Optional rate limiting
+  ratelimit:
+    # -- (bool) Enable optional rate limiting
     enabled: false
 
-    # -- Token for SCIM secret
-    token:
+    # -- (string) Rate limit driver, memory or redis
+    driver: memory
 
-    # -- Key within secret to use
-    tokenKey: token
+    # -- (string) Redis address for the rate limiter
+    address: ~
 
-    # -- Existing secret to use
-    existingSecret:
+    # -- (string) Redis username for the rate limiter
+    username: ~
 
+    # -- (string) Behavior if the store is down, open or closed
+    fail: open
+
+    # -- (object) Limit of the authentication endpoints
+    auth:
+      # -- (float) Requests per second
+      rate: 0.5
+
+      # -- (int) Burst of requests
+      burst: 10
+
+    # -- (object) Limit of the read requests
+    read:
+      # -- (float) Requests per second
+      rate: 50
+
+      # -- (int) Burst of requests
+      burst: 100
+
+    # -- (object) Limit of the write requests
+    write:
+      # -- (float) Requests per second
+      rate: 20
+
+      # -- (int) Burst of requests
+      burst: 40
+
+    # -- (object) Limit of the uploads
+    upload:
+      # -- (float) Requests per second
+      rate: 5
+
+      # -- (int) Burst of requests
+      burst: 10
+
+    # -- (object) Limit of the SCIM endpoints
+    scim:
+      # -- (float) Requests per second
+      rate: 20
+
+      # -- (int) Burst of requests
+      burst: 40
+
+    # -- (object) Limit of the Terraform and OpenTofu state endpoints
+    state:
+      # -- (float) Requests per second
+      rate: 10
+
+      # -- (int) Burst of requests
+      burst: 20
+
+    # -- (object) Limit of the execution triggers
+    execute:
+      # -- (float) Requests per second
+      rate: 5
+
+      # -- (int) Burst of requests
+      burst: 10
+
+  # -- (object) Platform admins and the bootstrap admin
+  admin:
+    # -- (bool) Create the bootstrap admin
+    create: true
+
+    # -- (string) Password policy of the bootstrap admin, initial or enforce
+    password_policy: initial
+
+    # -- (list) Subjects promoted to platform admin
+    subjects: []
+
+    # -- (list) E-mails promoted to platform admin
+    emails: []
+
+    # -- (list) Groups promoted to platform admin
+    groups: []
+
+    # -- (bool) Seed demo data
+    demo: false
+
+    # -- (string) Username of the bootstrap admin
+    username: admin
+
+    # -- (string) Email of the bootstrap admin
+    email: admin@localhost
+
+  # -- (object) SCIM provisioning
+  scim:
+    # -- (bool) Enable SCIM provisioning
+    enabled: false
+
+  # -- (object) Locales
+  i18n:
+    # -- (string) Default locale
+    default: en
+
+    # -- (list) Enabled locales
+    locales:
+      - en
+      - de
+
+  # -- (object) Trigger of schedules
+  scheduler:
+    # -- (bool) Trigger schedules
+    enabled: true
+
+    # -- (string) Interval to look for due schedules
+    interval: 15s
+
+    # -- (string) Timeframe to catch up on missed schedules
+    catchup: 10m
+
+  # -- (object) Terraform and OpenTofu remote state
+  state:
+    # -- (bool) Serve the remote state
+    enabled: false
+
+    # -- (int) Largest state kept inline in the database, in bytes
+    inline_max: 65536
+
+    # -- (int) Versions of a state to keep
+    retain: 10
+
+  # -- (object) Connection of the runner to the server and its capacity
   runner:
-    # -- Server address for the runner to connect
-    server: http://gexec-server:8080
+    # -- (string) Server address for the runner to connect, empty uses the server of the release. The runner only dials out
+    server: ~
 
-    # -- Token for runner secret
-    token:
+    # -- (string) Path to an additional CA bundle for the server connection
+    ca: ~
 
-    # -- Key within secret to use
-    tokenKey: token
+    # -- (string) Time the server waits for a silent runner before handing over its job
+    lease: 2m
 
-    # -- Existing secret to use
-    existingSecret:
+    # -- (int) Jobs a runner executes at once
+    concurrency: 1
 
+    # -- (list) Tags of the runner, for example site=berlin
+    tags: []
+
+  # -- (object) Isolation of the tools a job runs
+  sandbox:
+    # -- (string) Sandbox driver of the runner, host, bubblewrap, container or kubernetes
+    driver: host
+
+    # -- (object) Images for the container and kubernetes drivers
+    images:
+      # -- (string) Fallback image for an executor without its own
+      default: ~
+
+      # -- (string) Image for Ansible jobs
+      ansible: ~
+
+      # -- (string) Image for Terraform jobs
+      terraform: ~
+
+      # -- (string) Image for OpenTofu jobs
+      opentofu: ~
+
+      # -- (string) Image for asdf jobs
+      asdf: ~
+
+    # -- (object) Settings of the bubblewrap driver
+    bubblewrap:
+      # -- (string) Binary of bubblewrap
+      binary: bwrap
+
+      # -- (bool) Share the host network namespace
+      network: true
+
+    # -- (object) Settings of the container driver
+    container:
+      # -- (string) Container runtime, docker or podman
+      runtime: docker
+
+      # -- (bool) Give containers network access
+      network: true
+
+    # -- (object) Settings of the kubernetes driver
+    kubernetes:
+      # -- (string) Namespace for the job pods
+      namespace: default
+
+      # -- (string) Path of the kubeconfig, empty uses the service account of the pod
+      kubeconfig: ~
+
+      # -- (string) Path of a pod template for the job pods
+      pod_template: ~
+
+# Where the secret values come from. Each entry takes the value (the chart
+# makes a Secret of it) or the name of an existing Secret with the key to read.
+# The pods mount every Secret read-only below /etc/secrets/<name> and the
+# configuration file points at the files with file:// references. A value that
+# is left empty is generated and kept on upgrades where the application needs
+# one, never defaulted to a constant. A key name that is set to an empty string
+# is not referenced, for an existing Secret that does not hold it.
+# -- (object) Sources of the secret values
+secrets:
+  # -- (object) Password of the database, not needed for sqlite3
+  database:
+    # -- (string) Password of the database
+    password: ~
+
+    # -- (string) Key within the secret to use
+    passwordKey: password
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Secret that signs the session tokens
+  session:
+    # -- (string) Signing secret, generated if empty
+    secret: ~
+
+    # -- (string) Key within the secret to use
+    secretKey: secret
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Encryption of secrets at rest
   encrypt:
-    # -- Passphrase for encryption
-    passphrase:
+    # -- (string) Passphrase, generated if empty. Keep it, a lost passphrase makes encrypted values unreadable.
+    passphrase: ~
 
-    # -- Key within secret to use
+    # -- (string) Key within the secret to use
     passphraseKey: passphrase
 
-    # -- Existing secret to use
-    existingSecret:
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
 
-auth:
-  # -- List of authentication providers
+  # -- (object) Password of the bootstrap admin
+  admin:
+    # -- (string) Password of the admin user, generated if empty
+    password: ~
+
+    # -- (string) Key within the secret to use
+    passwordKey: password
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Token of the SCIM client
+  scim:
+    # -- (string) Token of the SCIM client, generated if empty
+    token: ~
+
+    # -- (string) Key within the secret to use
+    tokenKey: token
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Credentials of the object storage
+  upload:
+    # -- (string) Access key of the object storage
+    access: ~
+
+    # -- (string) Key within the secret for the access key
+    accessKey: access
+
+    # -- (string) Secret key of the object storage
+    secret: ~
+
+    # -- (string) Key within the secret for the secret key
+    secretKey: secret
+
+    # -- (string) Existing secret to use instead of values
+    existingSecret: ~
+
+  # -- (object) Secret of the static client of the embedded Dex
+  dex:
+    # -- (string) Secret of the static client, generated if empty
+    secret: ~
+
+    # -- (string) Key within the secret to use
+    secretKey: secret
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Credentials of the embedded authorization datastore or of an external OpenFGA
+  authz:
+    # -- (string) Password of the datastore of the embedded OpenFGA
+    password: ~
+
+    # -- (string) Key within the secret for the password
+    passwordKey: password
+
+    # -- (string) Token of an external OpenFGA
+    token: ~
+
+    # -- (string) Key within the secret for the token
+    tokenKey: token
+
+    # -- (string) Existing secret to use instead of values
+    existingSecret: ~
+
+  # -- (object) Credentials of an external queue
+  queue:
+    # -- (string) Password of the external queue
+    password: ~
+
+    # -- (string) Key within the secret for the password, empty to not use one
+    passwordKey: password
+
+    # -- (string) Token of the external queue
+    token: ~
+
+    # -- (string) Key within the secret for the token, empty to not use one
+    tokenKey: token
+
+    # -- (string) Existing secret to use instead of values
+    existingSecret: ~
+
+  # -- (object) Password of the Redis of the rate limiter
+  ratelimit:
+    # -- (string) Password of Redis
+    password: ~
+
+    # -- (string) Key within the secret for the password, empty to not use one
+    passwordKey: password
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Token that protects the metrics endpoint
+  metrics:
+    # -- (string) Token of the metrics endpoint, not protected if empty
+    token: ~
+
+    # -- (string) Key within the secret to use
+    tokenKey: token
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Token of the runner, mounted into the runner only
+  runner:
+    # -- (string) Token of the runner, generated if empty
+    token: ~
+
+    # -- (string) Key within the secret for the token
+    tokenKey: token
+
+    # -- (string) Existing secret to use instead of a value
+    existingSecret: ~
+
+  # -- (object) Secrets the authentication providers refer to
+  providers:
+    # -- (string) Existing secret whose keys are mounted as files below /etc/secrets/providers, refer to them from auth.providers with file:///etc/secrets/providers/<key>
+    existingSecret: ~
+
+# -- (object) Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors.
+authFile:
+  # -- (list) Providers of the file, same entries as config.auth.providers
   providers: []
 
-...
+  # -- (list) Dex connectors of the file, same entries as config.auth.dex.connectors
+  connectors: []

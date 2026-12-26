@@ -990,7 +990,7 @@ func (s *Templates) validateVault(ctx context.Context, template *model.Template,
 
 	if err := validation.Validate(
 		record.CredentialID,
-		validation.By(s.client.Environments.ValidateExists(ctx, template.ProjectID)),
+		validation.By(s.client.Credentials.ValidateExists(ctx, template.ProjectID)),
 	); err != nil {
 		errs.Errors = append(errs.Errors, validate.Error{
 			Field: "credential_id",

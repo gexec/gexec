@@ -58,6 +58,25 @@ func (u *FileUpload) Close() error {
 	return u.root.Close()
 }
 
+// Check verifies that the upload path is still reachable and writable.
+func (u *FileUpload) Check(_ context.Context) error {
+	file, err := os.CreateTemp(u.root.Name(), ".check-*")
+
+	if err != nil {
+		return err
+	}
+
+	name := file.Name()
+
+	if err := file.Close(); err != nil {
+		_ = os.Remove(name)
+
+		return err
+	}
+
+	return os.Remove(name)
+}
+
 // Upload stores an attachment within the defined S3 bucket.
 func (u *FileUpload) Upload(_ context.Context, path string, content *bytes.Buffer) error {
 	parent := filepath.Dir(

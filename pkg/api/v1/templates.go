@@ -1421,8 +1421,6 @@ func listTemplatesSorting(request ListProjectTemplatesParams) (string, string, i
 
 	order := ""
 
-	//
-
 	if request.Order != nil {
 		order = string(FromPtr(request.Order))
 	}

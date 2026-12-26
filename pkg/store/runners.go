@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Machiel/slugify"
 	"github.com/dchest/uniuri"
@@ -214,6 +215,213 @@ func (s *Runners) Delete(ctx context.Context, project *model.Project, name strin
 	}
 
 	return nil
+}
+
+// ShowByTokenHash implements the lookup of a runner by its token hash, used
+// to authenticate a runner's websocket connection without ever decrypting
+// the stored token.
+func (s *Runners) ShowByTokenHash(ctx context.Context, hash string) (*model.Runner, error) {
+	record := &model.Runner{}
+
+	if err := s.client.handle.NewSelect().
+		Model(record).
+		Where("token_hash = ?", hash).
+		Scan(ctx); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return record, ErrRunnerNotFound
+		}
+
+		return record, err
+	}
+
+	return record, nil
+}
+
+// ClaimIdle atomically claims one idle runner, preferring a project-scoped
+// one and falling back to an unassigned one. Returns ErrNoRunnerAvailable if
+// nothing is currently claimable.
+func (s *Runners) ClaimIdle(ctx context.Context, projectID string) (*model.Runner, error) {
+	candidates, err := s.idleCandidateIDs(ctx, projectID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	for _, id := range candidates {
+		result, err := s.client.handle.NewUpdate().
+			Model((*model.Runner)(nil)).
+			Set("status = ?", model.RunnerStatusBusy).
+			Where("id = ? AND status = ?", id, model.RunnerStatusIdle).
+			Exec(ctx)
+
+		if err != nil {
+			return nil, err
+		}
+
+		affected, err := result.RowsAffected()
+
+		if err != nil {
+			return nil, err
+		}
+
+		if affected == 0 {
+			continue
+		}
+
+		record := &model.Runner{}
+
+		if err := s.client.handle.NewSelect().
+			Model(record).
+			Where("id = ?", id).
+			Scan(ctx); err != nil {
+			return nil, err
+		}
+
+		return record, nil
+	}
+
+	return nil, ErrNoRunnerAvailable
+}
+
+func (s *Runners) idleCandidateIDs(ctx context.Context, projectID string) ([]string, error) {
+	ids := make([]string, 0)
+
+	if projectID != "" {
+		if err := s.client.handle.NewSelect().
+			Model((*model.Runner)(nil)).
+			Column("id").
+			Where("project_id = ? AND status = ?", projectID, model.RunnerStatusIdle).
+			Scan(ctx, &ids); err != nil {
+			return nil, err
+		}
+
+		if len(ids) > 0 {
+			return ids, nil
+		}
+	}
+
+	if err := s.client.handle.NewSelect().
+		Model((*model.Runner)(nil)).
+		Column("id").
+		Where("project_id IS NULL AND status = ?", model.RunnerStatusIdle).
+		Scan(ctx, &ids); err != nil {
+		return nil, err
+	}
+
+	return ids, nil
+}
+
+// MarkOnline records that a runner's websocket connection came up. A runner
+// that is currently busy (reconnecting mid-job) is left busy — only its
+// last-seen timestamp is touched; the status flip to idle only happens for
+// a runner that was offline.
+func (s *Runners) MarkOnline(ctx context.Context, id, connectionID string) error {
+	if _, err := s.client.handle.NewUpdate().
+		Model((*model.Runner)(nil)).
+		Set("last_seen_at = ?", time.Now()).
+		Set("connection_id = ?", connectionID).
+		Where("id = ?", id).
+		Exec(ctx); err != nil {
+		return err
+	}
+
+	_, err := s.client.handle.NewUpdate().
+		Model((*model.Runner)(nil)).
+		Set("status = ?", model.RunnerStatusIdle).
+		Where("id = ? AND status != ?", id, model.RunnerStatusBusy).
+		Exec(ctx)
+
+	return err
+}
+
+// MarkOffline records that the websocket connection of a runner dropped, as
+// long as that connection is still the one that brought the runner online.
+// The runner may have connected to another server instance in the meantime,
+// the one which only now notices the old connection is gone must not take
+// the runner offline then.
+func (s *Runners) MarkOffline(ctx context.Context, id, connectionID string) error {
+	_, err := s.client.handle.NewUpdate().
+		Model((*model.Runner)(nil)).
+		Set("status = ?", model.RunnerStatusOffline).
+		Where("id = ?", id).
+		Where("connection_id = ? OR connection_id IS NULL", connectionID).
+		Exec(ctx)
+
+	return err
+}
+
+// MarkBusy makes sure a runner is recorded as busy, e.g. because it reconnected
+// while still running a job.
+func (s *Runners) MarkBusy(ctx context.Context, id string) error {
+	_, err := s.client.handle.NewUpdate().
+		Model((*model.Runner)(nil)).
+		Set("status = ?", model.RunnerStatusBusy).
+		Where("id = ?", id).
+		Exec(ctx)
+
+	return err
+}
+
+// MarkStaleOffline marks every runner as offline that was reported as
+// connected but has not been seen for longer than staleAfter, which happens
+// if the server holding its connection went away without cleaning up. It
+// returns the ids of the runners it marked.
+func (s *Runners) MarkStaleOffline(ctx context.Context, staleAfter time.Duration) ([]string, error) {
+	ids := make([]string, 0)
+
+	cutoff := time.Now().Add(-staleAfter)
+
+	if err := s.client.handle.NewSelect().
+		Model((*model.Runner)(nil)).
+		Column("id").
+		Where("status != ?", model.RunnerStatusOffline).
+		Where("last_seen_at IS NULL OR last_seen_at < ?", cutoff).
+		Scan(ctx, &ids); err != nil {
+		return nil, err
+	}
+
+	marked := make([]string, 0, len(ids))
+
+	for _, id := range ids {
+		result, err := s.client.handle.NewUpdate().
+			Model((*model.Runner)(nil)).
+			Set("status = ?", model.RunnerStatusOffline).
+			Where("id = ? AND status != ?", id, model.RunnerStatusOffline).
+			Where("last_seen_at IS NULL OR last_seen_at < ?", cutoff).
+			Exec(ctx)
+
+		if err != nil {
+			return marked, err
+		}
+
+		if affected, err := result.RowsAffected(); err == nil && affected > 0 {
+			marked = append(marked, id)
+		}
+	}
+
+	return marked, nil
+}
+
+// Heartbeat updates a runner's last-seen timestamp without touching status.
+func (s *Runners) Heartbeat(ctx context.Context, id string) error {
+	_, err := s.client.handle.NewUpdate().
+		Model((*model.Runner)(nil)).
+		Set("last_seen_at = ?", time.Now()).
+		Where("id = ?", id).
+		Exec(ctx)
+
+	return err
+}
+
+// Release marks a runner idle again after it finished a job, win or lose.
+func (s *Runners) Release(ctx context.Context, id string) error {
+	_, err := s.client.handle.NewUpdate().
+		Model((*model.Runner)(nil)).
+		Set("status = ?", model.RunnerStatusIdle).
+		Where("id = ?", id).
+		Exec(ctx)
+
+	return err
 }
 
 // ValidateExists simply provides a validator for this record type.

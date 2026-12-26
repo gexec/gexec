@@ -392,6 +392,8 @@ func (a *API) convertSchedule(record *model.Schedule) Schedule {
 		Active:    ToPtr(record.Active),
 		CreatedAt: ToPtr(record.CreatedAt),
 		UpdatedAt: ToPtr(record.UpdatedAt),
+		NextRunAt: record.NextRunAt,
+		LastRunAt: record.LastRunAt,
 	}
 
 	if record.Template != nil {

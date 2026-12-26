@@ -12,8 +12,8 @@ func init() {
 		type Output struct {
 			bun.BaseModel `bun:"table:outputs"`
 
-			ID          string    `bun:",pk,type:varchar(20)"`
-			ExecutionID string    `bun:"type:varchar(20)"`
+			ID          string    `bun:",pk,type:varchar(26)"`
+			ExecutionID string    `bun:"type:varchar(26)"`
 			Content     string    `bun:"type:text"`
 			CreatedAt   time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 			UpdatedAt   time.Time `bun:",nullzero,notnull,default:current_timestamp"`

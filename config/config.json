@@ -4,73 +4,218 @@
     "addr": "0.0.0.0:8080",
     "host": "http://localhost:8080",
     "root": "/",
-    "cert": "",
-    "key": "",
-    "templates": "",
-    "frontend": "",
-    "docs": true
+    "cert": null,
+    "key": null,
+    "templates": null,
+    "frontend": null,
+    "docs": true,
+    "trusted_proxies": null,
+    "replicas": 1,
+    "strict": true
   },
   "metrics": {
     "addr": "0.0.0.0:8000",
-    "token": "",
+    "token": null,
     "pprof": false
   },
-  "logs": {
+  "log": {
     "level": "info",
-    "pretty": true
-  },
-  "cleanup": {
-    "enabled": true,
-    "interval": "30m"
+    "pretty": true,
+    "color": true
   },
   "auth": {
-    "config": ""
+    "mode": "embedded",
+    "provision": "allow",
+    "link_by": null,
+    "config": null,
+    "providers": null,
+    "session": {
+      "secret": null,
+      "expire": "12h"
+    },
+    "dex": {
+      "connectors": null,
+      "storage": {
+        "driver": null,
+        "address": null,
+        "port": null,
+        "username": null,
+        "password": null,
+        "name": null,
+        "options": null
+      },
+      "static_users": null,
+      "local_users": true,
+      "development": false,
+      "theme": {
+        "name": null,
+        "logo": null,
+        "favicon": null
+      },
+      "client": {
+        "secret": null
+      }
+    }
   },
   "database": {
     "driver": "sqlite3",
-    "address": "",
-    "port": "",
-    "username": "",
-    "password": "",
+    "address": null,
+    "port": null,
+    "username": null,
+    "password": null,
     "name": "gexec.sqlite3",
-    "options": {}
+    "options": null
   },
   "upload": {
     "driver": "file",
-    "endpoint": "",
-    "path": "",
-    "access": "",
-    "secret": "",
-    "bucket": "",
+    "endpoint": null,
+    "pathstyle": false,
+    "path": "storage/uploads",
+    "access": null,
+    "secret": null,
+    "bucket": null,
     "region": "us-east-1",
     "perms": "0755",
-    "pathstyle": false,
     "proxy": true
-  },
-  "token": {
-    "secret": "Fpu9YldPhWM9fn9KcL4R7JT1",
-    "expire": "1h0m0s"
   },
   "scim": {
     "enabled": false,
-    "token": ""
+    "token": null
   },
   "admin": {
     "create": true,
     "username": "admin",
-    "password": "p455w0rd",
+    "password": null,
+    "password_policy": "initial",
     "email": "admin@localhost",
-    "users": [
-      "username1",
-      "username2",
-      "username3"
+    "subjects": null,
+    "emails": null,
+    "groups": null,
+    "demo": false
+  },
+  "authz": {
+    "mode": "embedded",
+    "driver": null,
+    "address": null,
+    "port": null,
+    "username": null,
+    "password": null,
+    "name": null,
+    "options": null,
+    "api": null,
+    "store": null,
+    "token": null,
+    "tls": {
+      "enabled": false,
+      "ca": null,
+      "cert": null,
+      "key": null,
+      "skip_verify": false
+    }
+  },
+  "queue": {
+    "driver": "embedded",
+    "address": null,
+    "username": null,
+    "password": null,
+    "token": null,
+    "tls": {
+      "enabled": false,
+      "ca": null,
+      "cert": null,
+      "key": null,
+      "skip_verify": false
+    },
+    "embedded": {
+      "store": "file",
+      "path": "storage/queue"
+    }
+  },
+  "ratelimit": {
+    "enabled": false,
+    "driver": "memory",
+    "address": null,
+    "username": null,
+    "password": null,
+    "fail": "open",
+    "auth": {
+      "rate": 0.5,
+      "burst": 10
+    },
+    "read": {
+      "rate": 50,
+      "burst": 100
+    },
+    "write": {
+      "rate": 20,
+      "burst": 40
+    },
+    "upload": {
+      "rate": 5,
+      "burst": 10
+    },
+    "scim": {
+      "rate": 20,
+      "burst": 40
+    },
+    "state": {
+      "rate": 10,
+      "burst": 20
+    },
+    "execute": {
+      "rate": 5,
+      "burst": 10
+    }
+  },
+  "i18n": {
+    "default": "en",
+    "locales": [
+      "en",
+      "de"
     ]
+  },
+  "encrypt": {
+    "passphrase": null
+  },
+  "state": {
+    "enabled": false,
+    "inline_max": 65536,
+    "retain": 10
+  },
+  "scheduler": {
+    "enabled": true,
+    "interval": "15s",
+    "catchup": "10m"
   },
   "runner": {
     "server": "http://localhost:8080",
-    "token": ""
+    "token": null,
+    "ca": null,
+    "lease": "2m",
+    "concurrency": 1,
+    "tags": null
   },
-  "encrypt": {
-    "passphrase": ""
+  "sandbox": {
+    "driver": "host",
+    "images": {
+      "default": null,
+      "ansible": null,
+      "terraform": null,
+      "opentofu": null,
+      "asdf": null
+    },
+    "bubblewrap": {
+      "binary": "bwrap",
+      "network": true
+    },
+    "container": {
+      "runtime": "docker",
+      "network": true
+    },
+    "kubernetes": {
+      "namespace": "default",
+      "kubeconfig": null,
+      "pod_template": null
+    }
   }
 }

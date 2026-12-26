@@ -1,0 +1,16 @@
+{{- if and .Values.runner.podDisruptionBudget.enabled (gt (int .Values.runner.replicas) 1) }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+
+metadata:
+  name: {{ include "gexec.fullname" . }}-runner
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "gexec.runner.labels" . | nindent 4 }}
+
+spec:
+  maxUnavailable: {{ .Values.runner.podDisruptionBudget.maxUnavailable }}
+  selector:
+    matchLabels:
+      {{- include "gexec.runner.selectorLabels" . | nindent 6 }}
+{{- end }}

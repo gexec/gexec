@@ -12,8 +12,8 @@ func init() {
 		type EnvironmentValue struct {
 			bun.BaseModel `bun:"table:environment_values"`
 
-			ID            string    `bun:",pk,type:varchar(20)"`
-			EnvironmentID string    `bun:"type:varchar(20)"`
+			ID            string    `bun:",pk,type:varchar(26)"`
+			EnvironmentID string    `bun:"type:varchar(26)"`
 			Kind          string    `bun:"type:varchar(255)"`
 			Name          string    `bun:"type:varchar(255)"`
 			Content       string    `bun:"type:text"`

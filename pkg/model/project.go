@@ -2,10 +2,8 @@ package model
 
 import (
 	"context"
-	"strings"
 	"time"
 
-	"github.com/dchest/uniuri"
 	"github.com/uptrace/bun"
 )
 
@@ -17,14 +15,14 @@ var (
 type Project struct {
 	bun.BaseModel `bun:"table:projects"`
 
-	ID        string          `bun:",pk,type:varchar(20)"`
+	ID        string          `bun:",pk,type:varchar(26)"`
 	Demo      bool            `bun:"-"`
 	Slug      string          `bun:",unique,type:varchar(255)"`
 	Name      string          `bun:"type:varchar(255)"`
 	CreatedAt time.Time       `bun:",nullzero,notnull,default:current_timestamp"`
 	UpdatedAt time.Time       `bun:",nullzero,notnull,default:current_timestamp"`
-	Groups    []*GroupProject `bun:"rel:has-many,join:id=project_id"`
-	Users     []*UserProject  `bun:"rel:has-many,join:id=project_id"`
+	Groups    []*GroupProject `bun:"-"`
+	Users     []*UserProject  `bun:"-"`
 }
 
 // BeforeAppendModel implements the bun hook interface.
@@ -32,14 +30,14 @@ func (m *Project) BeforeAppendModel(_ context.Context, query bun.Query) error {
 	switch query.(type) {
 	case *bun.InsertQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.CreatedAt = time.Now()
 		m.UpdatedAt = time.Now()
 	case *bun.UpdateQuery:
 		if m.ID == "" {
-			m.ID = strings.ToLower(uniuri.NewLen(uniuri.UUIDLen))
+			m.ID = NewID()
 		}
 
 		m.UpdatedAt = time.Now()

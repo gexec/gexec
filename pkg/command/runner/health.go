@@ -2,12 +2,13 @@ package command
 
 import (
 	"fmt"
+	"github.com/gexec/gexec/pkg/command/flags"
+	"github.com/gexec/gexec/pkg/config"
 	"log/slog"
 	"net/http"
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var (
@@ -22,9 +23,7 @@ var (
 func init() {
 	rootCmd.AddCommand(healthCmd)
 
-	healthCmd.PersistentFlags().String("metrics-addr", defaultMetricsAddr, "Address to bind the metrics")
-	viper.SetDefault("metrics.addr", defaultMetricsAddr)
-	_ = viper.BindPFlag("metrics.addr", healthCmd.PersistentFlags().Lookup("metrics-addr"))
+	flags.Metrics(healthCmd, config.RunnerDefaults())
 }
 
 func healthAction(_ *cobra.Command, _ []string) {

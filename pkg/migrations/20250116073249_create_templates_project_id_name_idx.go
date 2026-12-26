@@ -11,8 +11,8 @@ func init() {
 		type Template struct {
 			bun.BaseModel `bun:"table:templates"`
 
-			ID        string `bun:",pk,type:varchar(20)"`
-			ProjectID string `bun:"type:varchar(20)"`
+			ID        string `bun:",pk,type:varchar(26)"`
+			ProjectID string `bun:"type:varchar(26)"`
 			Name      string `bun:"type:varchar(255)"`
 		}
 

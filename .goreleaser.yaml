@@ -216,31 +216,25 @@ nfpms:
 
 signs:
   - id: archives
-    signature: "${artifact}.asc"
-    cmd: gpg2
+    signature: "${artifact}.sigstore.json"
+    cmd: cosign
     artifacts: archive
+    output: true
     args:
-      - --batch
-      - --armor
-      - --local-user
-      - 00753823B686D98A56DFD4BC15223049735CB53A
-      - --output
-      - ${signature}
-      - --detach-sign
+      - sign-blob
+      - --bundle=${signature}
       - ${artifact}
+      - --yes
   - id: packages
-    signature: "${artifact}.asc"
-    cmd: gpg2
+    signature: "${artifact}.sigstore.json"
+    cmd: cosign
     artifacts: package
+    output: true
     args:
-      - --batch
-      - --armor
-      - --local-user
-      - 00753823B686D98A56DFD4BC15223049735CB53A
-      - --output
-      - ${signature}
-      - --detach-sign
+      - sign-blob
+      - --bundle=${signature}
       - ${artifact}
+      - --yes
 
 snapshot:
   version_template: testing

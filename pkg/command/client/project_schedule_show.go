@@ -20,6 +20,12 @@ Template: {{ .Slug }}
 {{ end -}}
 Cron: {{ .Cron }}
 Active: {{ .Active }}
+{{ with .NextRunAt -}}
+Next run: {{ . }}
+{{ end -}}
+{{ with .LastRunAt -}}
+Last run: {{ . }}
+{{ end -}}
 Created: {{ .CreatedAt }}
 Updated: {{ .UpdatedAt }}
 `

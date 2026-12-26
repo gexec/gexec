@@ -22,6 +22,14 @@ type Metrics struct {
 	Namespace string
 	Token     string
 	Registry  *prometheus.Registry
+
+	reloads *prometheus.CounterVec
+}
+
+// Reloaded counts one reload of the configuration by its result (applied,
+// rejected or unchanged), it implements config.Recorder.
+func (m *Metrics) Reloaded(result string) {
+	m.reloads.WithLabelValues(result).Inc()
 }
 
 // RegisterHistogram is used to transparently register a new histogram.
@@ -80,10 +88,22 @@ func New(opts ...Option) *Metrics {
 	registry.MustRegister(collectors.NewGoCollector())
 	registry.MustRegister(version.Collector(options.Namespace))
 
+	reloads := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: "gexec",
+			Name:      "config_reloads_total",
+			Help:      "Total number of reloads of the configuration file by result.",
+		},
+		[]string{"result"},
+	)
+
+	registry.MustRegister(reloads)
+
 	return &Metrics{
 		Namespace: options.Namespace,
 		Token:     options.Token,
 		Registry:  registry,
+		reloads:   reloads,
 	}
 }
 

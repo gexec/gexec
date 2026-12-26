@@ -12,13 +12,13 @@ func init() {
 		type Event struct {
 			bun.BaseModel `bun:"table:events"`
 
-			ID             string    `bun:",pk,type:varchar(20)"`
-			UserID         string    `bun:"type:varchar(20)"`
+			ID             string    `bun:",pk,type:varchar(26)"`
+			UserID         string    `bun:"type:varchar(26)"`
 			UserHandle     string    `bun:"type:varchar(255)"`
 			UserDisplay    string    `bun:"type:varchar(255)"`
-			ProjectID      string    `bun:"type:varchar(20)"`
+			ProjectID      string    `bun:"type:varchar(26)"`
 			ProjectDisplay string    `bun:"type:varchar(255)"`
-			ObjectID       string    `bun:"type:varchar(20)"`
+			ObjectID       string    `bun:"type:varchar(26)"`
 			ObjectDisplay  string    `bun:"type:varchar(255)"`
 			ObjectType     string    `bun:"type:varchar(255)"`
 			Action         string    `bun:"type:varchar(255)"`
