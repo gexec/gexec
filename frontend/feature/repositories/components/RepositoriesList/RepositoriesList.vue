@@ -22,8 +22,11 @@ import { computed, h, ref, unref } from 'vue'
 import { valueUpdater } from '@/lib/utils'
 import { useRepositories } from '../../providers/RepositoriesProvider'
 import DialogNewRepository from '../DialogNewRepository'
+import DialogEditRepository from '../DialogEditRepository'
+import DialogDeleteRepository from '../DialogDeleteRepository'
 
-const { repositories, loadRepositories } = useRepositories()
+const { repositories, loadRepositories, updateRepository, removeRepository } =
+  useRepositories()
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -74,6 +77,21 @@ const columns: ColumnDef<typeof features, Repository>[] = [
 
       return h('div', { class: 'text-end' }, formattedDate)
     },
+  },
+  {
+    id: 'actions',
+    header: () => h('div', { class: 'text-end' }, 'Actions'),
+    cell: ({ row }) =>
+      h('div', { class: 'flex items-center justify-end gap-1' }, [
+        h(DialogEditRepository, {
+          repository: row.original,
+          onUpdated: (repository: Repository) => updateRepository(repository),
+        }),
+        h(DialogDeleteRepository, {
+          repository: row.original,
+          onDeleted: () => removeRepository(row.original.id!),
+        }),
+      ]),
   },
 ]
 

@@ -41,7 +41,25 @@ function addRepository(repository: Repository) {
   repositories.value = [repository, ...repositories.value]
 }
 
-provideRepositoriesContext({ repositories, loadRepositories, addRepository })
+function updateRepository(repository: Repository) {
+  repositories.value = repositories.value.map((existing) =>
+    existing.id === repository.id ? repository : existing
+  )
+}
+
+function removeRepository(id: string) {
+  repositories.value = repositories.value.filter(
+    (repository) => repository.id !== id
+  )
+}
+
+provideRepositoriesContext({
+  repositories,
+  loadRepositories,
+  addRepository,
+  updateRepository,
+  removeRepository,
+})
 </script>
 
 <template>

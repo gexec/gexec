@@ -6,4 +6,6 @@ export const [useRepositories, provideRepositoriesContext] = createContext<{
   repositories: Ref<Repository[]>
   loadRepositories: () => Promise<void>
   addRepository: (repository: Repository) => void
+  updateRepository: (repository: Repository) => void
+  removeRepository: (id: string) => void
 }>('repositories')
