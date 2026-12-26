@@ -33,7 +33,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/lrstanley/go-queryparser/v3 v3.0.0
 	github.com/nats-io/nats-server/v2 v2.15.1
-	github.com/nats-io/nats.go v1.54.0
+	github.com/nats-io/nats.go v1.56.0
 	github.com/oapi-codegen/nethttp-middleware v1.3.1
 	github.com/oapi-codegen/runtime v1.10.1
 	github.com/oklog/run v1.2.0
