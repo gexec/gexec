@@ -16,14 +16,20 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from '@tanstack/vue-table'
+import { Eye } from 'lucide-vue-next'
 import { h, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useProjectsStore } from '../../store/projects'
 import { storeToRefs } from 'pinia'
 import type { Project } from '../../../../client'
+import DialogDeleteProject from '../DialogDeleteProject'
+import DialogEditProject from '../DialogEditProject'
 import DialogNewProject from '../DialogNewProject'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { valueUpdater } from '@/lib/utils'
 
+const router = useRouter()
 const projectsStore = useProjectsStore()
 const { projects } = storeToRefs(projectsStore)
 
@@ -55,6 +61,35 @@ const columns: ColumnDef<typeof features, Project>[] = [
         )
       )
     },
+  },
+  {
+    id: 'actions',
+    header: () => h('div', { class: 'text-end' }, 'Actions'),
+    cell: ({ row }) =>
+      h('div', { class: 'flex items-center justify-end gap-1' }, [
+        h(
+          Button,
+          {
+            variant: 'ghost',
+            size: 'icon',
+            'aria-label': 'View project details',
+            onClick: () =>
+              router.push({
+                name: 'project-detail',
+                params: { project_id: row.original.id },
+              }),
+          },
+          () => h(Eye, { class: 'h-4 w-4' })
+        ),
+        h(DialogEditProject, {
+          project: row.original,
+          onUpdated: () => projectsStore.loadProjects(),
+        }),
+        h(DialogDeleteProject, {
+          project: row.original,
+          onDeleted: () => projectsStore.loadProjects(),
+        }),
+      ]),
   },
 ]
 
