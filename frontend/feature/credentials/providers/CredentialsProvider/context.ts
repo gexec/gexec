@@ -7,4 +7,6 @@ export const [useCredentials, provideCredentialsContext] = createContext<{
   isLoading: Ref<boolean>
   loadCredentials: () => Promise<void>
   addCredentials: (credential: Credential) => void
+  updateCredentials: (credential: Credential) => void
+  removeCredentials: (id: string) => void
 }>('Credentials')

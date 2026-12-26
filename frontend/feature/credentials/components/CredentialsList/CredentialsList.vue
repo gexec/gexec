@@ -20,10 +20,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import DialogNewCredentials from '../DialogNewCredentials'
+import DialogEditCredentials from '../DialogEditCredentials'
+import DialogDeleteCredentials from '../DialogDeleteCredentials'
 import { computed, h, ref, unref } from 'vue'
 import { valueUpdater } from '@/lib/utils'
 
-const { credentials, loadCredentials } = useCredentials()
+const { credentials, loadCredentials, updateCredentials, removeCredentials } =
+  useCredentials()
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -56,6 +59,21 @@ const columns: ColumnDef<typeof features, Credential>[] = [
 
       return h('div', { class: 'text-end' }, formattedDate)
     },
+  },
+  {
+    id: 'actions',
+    header: () => h('div', { class: 'text-end' }, 'Actions'),
+    cell: ({ row }) =>
+      h('div', { class: 'flex items-center justify-end gap-1' }, [
+        h(DialogEditCredentials, {
+          credential: row.original,
+          onUpdated: (credential: Credential) => updateCredentials(credential),
+        }),
+        h(DialogDeleteCredentials, {
+          credential: row.original,
+          onDeleted: () => removeCredentials(row.original.id!),
+        }),
+      ]),
   },
 ]
 

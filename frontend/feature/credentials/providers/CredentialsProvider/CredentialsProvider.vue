@@ -35,11 +35,25 @@ function addCredentials(credential: Credential) {
   credentials.value = [credential, ...credentials.value]
 }
 
+function updateCredentials(credential: Credential) {
+  credentials.value = credentials.value.map((existing) =>
+    existing.id === credential.id ? credential : existing
+  )
+}
+
+function removeCredentials(id: string) {
+  credentials.value = credentials.value.filter(
+    (credential) => credential.id !== id
+  )
+}
+
 provideCredentialsContext({
   credentials,
   isLoading,
   loadCredentials,
   addCredentials,
+  updateCredentials,
+  removeCredentials,
 })
 </script>
 
