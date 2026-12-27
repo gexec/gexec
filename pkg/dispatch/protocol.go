@@ -101,14 +101,16 @@ type SeqAckPayload struct {
 // database or the encryption passphrase directly, it only ever sees what
 // it's handed here, once, over the (expected-to-be-wss://) connection.
 type JobAssignPayload struct {
-	ExecutionID string           `json:"execution_id"`
-	Name        string           `json:"name"`
-	Executor    string           `json:"executor"`
-	Path        string           `json:"path"`
-	Arguments   string           `json:"arguments"`
-	Limit       string           `json:"limit"`
-	Branch      string           `json:"branch"`
-	Debug       bool             `json:"debug"`
+	ExecutionID string `json:"execution_id"`
+	Name        string `json:"name"`
+	Executor    string `json:"executor"`
+	Path        string `json:"path"`
+	Arguments   string `json:"arguments"`
+	Limit       string `json:"limit"`
+	Branch      string `json:"branch"`
+	Debug       bool   `json:"debug"`
+	// W3C traceparent of the dispatch, so the runner continues its trace.
+	Traceparent string           `json:"traceparent,omitempty"`
 	Repository  *RepositorySpec  `json:"repository,omitempty"`
 	Inventory   *InventorySpec   `json:"inventory,omitempty"`
 	Environment *EnvironmentSpec `json:"environment,omitempty"`

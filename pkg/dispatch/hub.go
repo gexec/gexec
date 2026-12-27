@@ -16,7 +16,9 @@ import (
 	"github.com/gexec/gexec/pkg/model"
 	"github.com/gexec/gexec/pkg/queue"
 	"github.com/gexec/gexec/pkg/store"
+	"github.com/gexec/gexec/pkg/tracing"
 	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 // WatchdogInterval is how often the dispatch watchdog sweeps for stale
@@ -764,7 +766,14 @@ func (h *Hub) handleMessage(ctx context.Context, runner *model.Runner, c *connec
 // with nothing to run is released back to idle immediately. No runner
 // available, or no execution waiting, are both normal no-ops, not errors —
 // the execution simply stays waiting until the next trigger.
-func (h *Hub) TryDispatch(ctx context.Context, projectID string) error {
+func (h *Hub) TryDispatch(ctx context.Context, projectID string) (err error) {
+	ctx, span := tracing.Start(ctx, "dispatch", attribute.String("project.id", projectID))
+
+	defer func() {
+		tracing.Fail(span, err)
+		span.End()
+	}()
+
 	runner, err := h.storage.Runners.ClaimIdle(ctx, projectID)
 
 	if err != nil {
@@ -802,7 +811,11 @@ func (h *Hub) TryDispatch(ctx context.Context, projectID string) error {
 		Status: string(model.ExecutionStatusStarting),
 	})
 
+	carrier := map[string]string{}
+	tracing.Inject(ctx, carrier)
+
 	payload := JobAssignPayload{
+		Traceparent: carrier[tracing.HeaderTraceParent],
 		ExecutionID: execution.ID,
 		Name:        execution.Name,
 		Debug:       execution.Debug,

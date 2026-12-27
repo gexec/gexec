@@ -2,15 +2,18 @@ package command
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"os"
 	"slices"
 	"strings"
 
+	"github.com/gexec/gexec/pkg/command/common"
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/metrics"
-	"github.com/gexec/gexec/pkg/upload"
+	"github.com/gexec/gexec/pkg/tracing"
 	"github.com/jeffry-luqman/zlog"
+	"github.com/mattn/go-colorable"
 	"github.com/oklog/run"
 	"github.com/spf13/viper"
 )
@@ -19,10 +22,14 @@ import (
 // configuration file is reloaded.
 var logLevel slog.LevelVar
 
+// logOut is where the logs go, tests replace it.
+var logOut io.Writer = os.Stdout
+
 func setupLogger() error {
 	applyLogging(config.Logs{
 		Level:  viper.GetString("log.level"),
 		Pretty: viper.GetBool("log.pretty"),
+		Color:  viper.GetBool("log.color"),
 	})
 
 	return nil
@@ -47,6 +54,12 @@ func applyLogging(logs config.Logs) {
 			Level: &logLevel,
 		}
 
+		if logs.Color {
+			zlog.Writer = logOut
+		} else {
+			zlog.Writer = colorable.NewNonColorable(logOut)
+		}
+
 		slog.SetDefault(
 			zlog.New(),
 		)
@@ -56,55 +69,11 @@ func applyLogging(logs config.Logs) {
 
 	slog.SetDefault(
 		slog.New(
-			slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+			slog.NewJSONHandler(logOut, &slog.HandlerOptions{
 				Level: &logLevel,
 			}),
 		),
 	)
-}
-
-// setupReload makes the process apply the hot settings of the config file
-// (config.HotKeys) when it changes. It returns the watcher, whose Current
-// is the configuration in effect, and adds the watch loop to the group when
-// there is a file to watch.
-func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
-	watcher, err := config.NewWatcher(
-		config.ViperLoader,
-		config.WithRecorder(registry),
-	)
-
-	if err != nil {
-		slog.Error(
-			"Failed to set up the reload of the configuration",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
-	}
-
-	watcher.Subscribe(func(change config.Change) {
-		if slices.ContainsFunc(change.Keys, func(key string) bool {
-			return strings.HasPrefix(key, "log.")
-		}) {
-			applyLogging(change.New.Logs)
-		}
-	})
-
-	if !config.WatchFile(watcher) {
-		return watcher
-	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-
-	gr.Add(func() error {
-		watcher.Run(ctx)
-
-		return nil
-	}, func(_ error) {
-		cancel()
-	})
-
-	return watcher
 }
 
 func setupConfig() {
@@ -154,7 +123,7 @@ func setupConfig() {
 // checkConfig stops the start of a process that serves requests when the
 // configuration is invalid, and logs the unsafe combinations for several
 // replicas as long as server.strict does not refuse them.
-func checkConfig() {
+func checkConfig(cfg *config.Config) {
 	if len(cfg.Encrypt.Passphrase) != 32 {
 		slog.Error(
 			"Encryption passphrase got to be 32 chars",
@@ -191,6 +160,48 @@ func checkConfig() {
 	}
 }
 
+// setupReload makes the process apply the hot settings of the config file
+// (config.HotKeys) when it changes. It returns the watcher, whose Current is
+// the configuration in effect, and adds the watch loop to the group when
+// there is a file to watch.
+func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
+	watcher, err := config.NewWatcher(
+		config.ViperLoader,
+		config.WithRecorder(registry),
+	)
+
+	if err != nil {
+		common.Fail(err, "Failed to set up the reload of the configuration")
+	}
+
+	watcher.Subscribe(func(change config.Change) {
+		if slices.Contains(change.Keys, "tracing.sample_ratio") {
+			tracing.SetSampleRatio(change.New.Tracing.SampleRatio)
+		}
+
+		if slices.ContainsFunc(change.Keys, func(key string) bool {
+			return strings.HasPrefix(key, "log.")
+		}) {
+			applyLogging(change.New.Logs)
+		}
+	})
+
+	if !config.WatchFile(watcher) {
+		return watcher
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+
+	gr.Add(func() error {
+		watcher.Run(ctx)
+		return nil
+	}, func(_ error) {
+		cancel()
+	})
+
+	return watcher
+}
+
 func readConfig() error {
 	err := viper.ReadInConfig()
 
@@ -207,17 +218,4 @@ func readConfig() error {
 	}
 
 	return err
-}
-
-func setupUploads(cfg *config.Config) (upload.Upload, error) {
-	switch cfg.Upload.Driver {
-	case "file":
-		return upload.NewFileUpload(cfg.Upload)
-	case "s3":
-		return upload.NewS3Upload(cfg.Upload)
-	case "minio":
-		return upload.NewS3Upload(cfg.Upload)
-	}
-
-	return nil, upload.ErrUnknownDriver
 }

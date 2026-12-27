@@ -88,28 +88,50 @@ func Live() http.HandlerFunc {
 	}
 }
 
-// Ready is the handler for the readiness probe, it answers with 503 and the
-// names of the failing dependencies as long as any check fails.
+// Ready is the handler for the readiness probe. It always answers 200 while
+// the process serves requests and lists every check with its state, so a
+// dependency that is down shows up in the body (and for whoever looks at the
+// endpoint) without taking the pod out of the Service: when the database, the
+// queue or the storage hiccups, every replica would fail the check at the
+// same time and the whole application, including everything that does not
+// need the dependency, would be unreachable. A request that needs the broken
+// dependency fails on its own.
 func Ready(checks ...Check) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		failures := Run(r.Context(), DefaultTimeout, checks)
 
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-
-		if len(failures) == 0 {
-			w.WriteHeader(http.StatusOK)
-			_, _ = fmt.Fprint(w, http.StatusText(http.StatusOK))
-
-			return
-		}
-
-		lines := make([]string, 0, len(failures))
+		failed := make(map[string]error, len(failures))
 
 		for _, failure := range failures {
-			lines = append(lines, fmt.Sprintf("%s: %s", failure.Name, failure.Err))
+			failed[failure.Name] = failure.Err
 		}
 
-		w.WriteHeader(http.StatusServiceUnavailable)
+		names := make([]string, 0, len(checks))
+
+		for _, check := range checks {
+			names = append(names, check.Name)
+		}
+
+		sort.Strings(names)
+
+		lines := make([]string, 0, len(names)+1)
+
+		if len(failures) == 0 {
+			lines = append(lines, http.StatusText(http.StatusOK))
+		} else {
+			lines = append(lines, "Degraded")
+		}
+
+		for _, name := range names {
+			if err, ok := failed[name]; ok {
+				lines = append(lines, fmt.Sprintf("%s: failing: %s", name, err))
+			} else {
+				lines = append(lines, fmt.Sprintf("%s: ok", name))
+			}
+		}
+
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
 		_, _ = fmt.Fprint(w, strings.Join(lines, "\n"))
 	}
 }

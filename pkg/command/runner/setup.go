@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"os"
 	"slices"
@@ -9,7 +10,9 @@ import (
 
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/metrics"
+	"github.com/gexec/gexec/pkg/tracing"
 	"github.com/jeffry-luqman/zlog"
+	"github.com/mattn/go-colorable"
 	"github.com/oklog/run"
 	"github.com/spf13/viper"
 )
@@ -18,10 +21,14 @@ import (
 // configuration file is reloaded.
 var logLevel slog.LevelVar
 
+// logOut is where the logs go, tests replace it.
+var logOut io.Writer = os.Stdout
+
 func setupLogger() error {
 	applyLogging(config.Logs{
 		Level:  viper.GetString("log.level"),
 		Pretty: viper.GetBool("log.pretty"),
+		Color:  viper.GetBool("log.color"),
 	})
 
 	return nil
@@ -46,6 +53,12 @@ func applyLogging(logs config.Logs) {
 			Level: &logLevel,
 		}
 
+		if logs.Color {
+			zlog.Writer = logOut
+		} else {
+			zlog.Writer = colorable.NewNonColorable(logOut)
+		}
+
 		slog.SetDefault(
 			zlog.New(),
 		)
@@ -55,7 +68,7 @@ func applyLogging(logs config.Logs) {
 
 	slog.SetDefault(
 		slog.New(
-			slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+			slog.NewJSONHandler(logOut, &slog.HandlerOptions{
 				Level: &logLevel,
 			}),
 		),
@@ -84,6 +97,10 @@ func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
 	}
 
 	watcher.Subscribe(func(change config.Change) {
+		if slices.Contains(change.Keys, "tracing.sample_ratio") {
+			tracing.SetSampleRatio(change.New.Tracing.SampleRatio)
+		}
+
 		if slices.ContainsFunc(change.Keys, func(key string) bool {
 			return strings.HasPrefix(key, "log.")
 		}) {

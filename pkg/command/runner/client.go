@@ -17,6 +17,8 @@ import (
 	"github.com/gexec/gexec/pkg/executor"
 	"github.com/gexec/gexec/pkg/model"
 	"github.com/gexec/gexec/pkg/sandbox"
+	"github.com/gexec/gexec/pkg/tracing"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 const (
@@ -504,7 +506,27 @@ func (c *client) runJob(ctx context.Context, payload dispatch.JobAssignPayload) 
 		}
 	}()
 
+	// The trace of the dispatch continues here.
+	ctx = tracing.Extract(ctx, func(key string) string {
+		if key == tracing.HeaderTraceParent {
+			return payload.Traceparent
+		}
+
+		return ""
+	})
+
+	ctx, span := tracing.Start(
+		ctx,
+		"job",
+		attribute.String("execution.id", id),
+		attribute.String("job.executor", payload.Executor),
+	)
+
 	err := executor.Run(ctx, payload, c.box, output, status)
+
+	tracing.Fail(span, err)
+	span.SetAttributes(attribute.String("job.status", final))
+	span.End()
 
 	attrs := []any{
 		slog.String("execution", id),

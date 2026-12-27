@@ -3,11 +3,13 @@ package command
 import (
 	"context"
 	"errors"
-	"github.com/gexec/gexec/pkg/command/flags"
 	"log/slog"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/gexec/gexec/pkg/command/common"
+	"github.com/gexec/gexec/pkg/command/flags"
 
 	"github.com/cenkalti/backoff/v7"
 	"github.com/gexec/gexec/pkg/authz"
@@ -112,97 +114,6 @@ func dbCleanupAction(ccmd *cobra.Command, _ []string) {
 	slog.Info(
 		"Finished cleanup task",
 	)
-}
-
-func dbDemoAction(ccmd *cobra.Command, _ []string) {
-	checker, err := authz.New(cfg.Authz)
-
-	if err != nil {
-		slog.Error(
-			"Failed to setup authz",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
-	}
-
-	defer func() { _ = checker.Close() }()
-
-	storage := prepareStorageWith(ccmd.Context(), checker)
-	defer func() { _, _ = storage.Close() }()
-
-	if _, err := storage.Migrate(ccmd.Context()); err != nil {
-		slog.Error(
-			"Failed to migrate database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
-	}
-
-	if err := seedDemo(ccmd.Context(), storage); err != nil {
-		slog.Error(
-			"Failed to bootstrap demo data",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
-	}
-}
-
-// seedDemo ensures the configured admin exists and bootstraps the demo data
-// on its behalf, leaving existing demo data untouched.
-func seedDemo(ctx context.Context, storage *store.Store) error {
-	username, err := config.Value(cfg.Admin.Username)
-
-	if err != nil {
-		return err
-	}
-
-	password, err := config.Value(cfg.Admin.Password)
-
-	if err != nil {
-		return err
-	}
-
-	email, err := config.Value(cfg.Admin.Email)
-
-	if err != nil {
-		return err
-	}
-
-	admin, err := storage.Users.Show(ctx, username)
-
-	if errors.Is(err, store.ErrUserNotFound) {
-		if err := storage.Admin(username, password, email); err != nil {
-			return err
-		}
-
-		admin, err = storage.Users.Show(ctx, username)
-	}
-
-	if err != nil {
-		return err
-	}
-
-	if err := storage.Demo(ctx, admin); err != nil {
-		if errors.Is(err, store.ErrDemoExists) {
-			slog.Info(
-				"Demo data already exists",
-			)
-
-			return nil
-		}
-
-		return err
-	}
-
-	slog.Info(
-		"Demo data successfully stored",
-		slog.String("password", store.DemoPassword),
-	)
-
-	return nil
 }
 
 func dbMigrateAction(ccmd *cobra.Command, _ []string) {
@@ -409,6 +320,97 @@ func dbCreateAction(ccmd *cobra.Command, args []string) {
 	)
 }
 
+func dbDemoAction(ccmd *cobra.Command, _ []string) {
+	checker, err := authz.New(cfg.Authz)
+
+	if err != nil {
+		slog.Error(
+			"Failed to setup authz",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	defer func() { _ = checker.Close() }()
+
+	storage := prepareStorageWith(ccmd.Context(), checker)
+	defer func() { _, _ = storage.Close() }()
+
+	if _, err := storage.Migrate(ccmd.Context()); err != nil {
+		slog.Error(
+			"Failed to migrate database",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	if err := seedDemo(ccmd.Context(), storage); err != nil {
+		slog.Error(
+			"Failed to bootstrap demo data",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+}
+
+// seedDemo ensures the configured admin exists and bootstraps the demo data
+// on its behalf, leaving existing demo data untouched.
+func seedDemo(ctx context.Context, storage *store.Store) error {
+	username, err := config.Value(cfg.Admin.Username)
+
+	if err != nil {
+		return err
+	}
+
+	password, err := config.Value(cfg.Admin.Password)
+
+	if err != nil {
+		return err
+	}
+
+	email, err := config.Value(cfg.Admin.Email)
+
+	if err != nil {
+		return err
+	}
+
+	admin, err := storage.Users.Show(ctx, username)
+
+	if errors.Is(err, store.ErrUserNotFound) {
+		if err := storage.Admin(username, password, email, config.PasswordPolicyEnforce); err != nil {
+			return err
+		}
+
+		admin, err = storage.Users.Show(ctx, username)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if err := storage.Demo(ctx, admin); err != nil {
+		if errors.Is(err, store.ErrDemoExists) {
+			slog.Info(
+				"Demo data already exists",
+			)
+
+			return nil
+		}
+
+		return err
+	}
+
+	slog.Info(
+		"Demo data successfully stored",
+		slog.String("password", store.DemoPassword),
+	)
+
+	return nil
+}
+
 func prepareStorage(ctx context.Context) *store.Store {
 	// These database maintenance subcommands (migrate/rollback/lock/unlock/
 	// status/cleanup) never touch authorization checks or dispatch a job, so
@@ -428,12 +430,7 @@ func prepareStorageWith(ctx context.Context, checker authz.Checker) *store.Store
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup database")
 	}
 
 	slog.Info(
@@ -453,12 +450,7 @@ func prepareStorageWith(ctx context.Context, checker authz.Checker) *store.Store
 			)
 		}),
 	); err != nil || !val {
-		slog.Error(
-			"Giving up to connect to db",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Giving up to connect to db")
 	}
 
 	if val, err := backoff.Retry(
@@ -473,12 +465,7 @@ func prepareStorageWith(ctx context.Context, checker authz.Checker) *store.Store
 			)
 		}),
 	); err != nil || !val {
-		slog.Error(
-			"Giving up to ping the db",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Giving up to ping the db")
 	}
 
 	return storage

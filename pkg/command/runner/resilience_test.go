@@ -3,6 +3,10 @@ package command
 import (
 	"context"
 	"encoding/json"
+	"github.com/gexec/gexec/pkg/tracing"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -78,7 +82,7 @@ func newEnv(t *testing.T) *env {
 
 	_, err = storage.Migrate(ctx)
 	require.NoError(t, err)
-	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost"))
+	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
 
 	admin, err := storage.Users.Show(ctx, "admin")
 	require.NoError(t, err)
@@ -889,4 +893,61 @@ func TestActiveJobsIncludeThoseWithUnconfirmedReports(t *testing.T) {
 	c.out.ack(1)
 
 	require.Equal(t, []string{"running"}, c.activeJobs())
+}
+
+// The job a runner works is a span of the trace that dispatched it.
+func TestTheRunnerContinuesTheTraceOfTheDispatch(t *testing.T) {
+	_, err := tracing.Setup(context.Background(), config.Tracing{SampleRatio: 1}, "test", "0.0.0")
+	require.NoError(t, err)
+
+	recorder := tracetest.NewSpanRecorder()
+	previous := otel.GetTracerProvider()
+
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(
+		sdktrace.WithSpanProcessor(recorder),
+		sdktrace.WithSampler(sdktrace.AlwaysSample()),
+	))
+	t.Cleanup(func() { otel.SetTracerProvider(previous) })
+
+	e := newEnv(t)
+
+	e.startClient(&fakeBox{run: func(_ context.Context, _ dispatch.JobAssignPayload, output func(string)) error {
+		output("done\n")
+
+		return nil
+	}})
+
+	e.waitRunner("idle")
+
+	execution := e.newExecution()
+
+	e.waitStatus(execution.ID, model.ExecutionStatusSuccess)
+
+	var dispatched, job sdktrace.ReadOnlySpan
+
+	require.Eventually(t, func() bool {
+		dispatched, job = nil, nil
+
+		for _, span := range recorder.Ended() {
+			if span.Name() == "job" {
+				job = span
+			}
+		}
+
+		if job == nil {
+			return false
+		}
+
+		// Every attempt to hand out work is a dispatch span, the job is the
+		// child of the one that found the runner.
+		for _, span := range recorder.Ended() {
+			if span.Name() == "dispatch" && span.SpanContext().SpanID() == job.Parent().SpanID() {
+				dispatched = span
+			}
+		}
+
+		return dispatched != nil
+	}, 10*time.Second, 20*time.Millisecond, "the job is a child of a dispatch span")
+
+	require.Equal(t, dispatched.SpanContext().TraceID(), job.SpanContext().TraceID(), "one trace")
 }

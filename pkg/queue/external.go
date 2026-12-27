@@ -7,11 +7,14 @@ import (
 
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 // external implements Broker by connecting to a standalone NATS server or
 // cluster.
 type external struct {
+	*durable
+
 	nc *nats.Conn
 }
 
@@ -38,8 +41,20 @@ func newExternal(cfg config.Queue) (Broker, error) {
 		return nil, fmt.Errorf("failed to connect to queue server: %w", err)
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	jobs, err := newDurable(ctx, nc, jetstream.FileStorage)
+
+	if err != nil {
+		nc.Close()
+
+		return nil, err
+	}
+
 	return &external{
-		nc: nc,
+		durable: jobs,
+		nc:      nc,
 	}, nil
 }
 
@@ -63,12 +78,12 @@ func (e *external) Subscribe(_ context.Context, subject string, handler func(pay
 	return sub.Unsubscribe, nil
 }
 
-func (e *external) Ready(_ context.Context) error {
+func (e *external) Ready(ctx context.Context) error {
 	if e.nc.Status() != nats.CONNECTED {
 		return fmt.Errorf("queue server is not connected")
 	}
 
-	return nil
+	return e.ready(ctx)
 }
 
 func (e *external) Close() error {

@@ -3,9 +3,7 @@ package authz
 import (
 	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"fmt"
-	"sort"
 
 	openfgav1 "github.com/openfga/api/proto/openfga/v1"
 	"github.com/openfga/language/pkg/go/transformer"
@@ -15,12 +13,15 @@ import (
 //go:embed model.fga
 var modelDSL string
 
-// storeName is the fixed, deterministic name used to resolve-or-create the
-// gexec authorization store, so no store id needs to be pre-configured.
+// storeName is the deterministic OpenFGA store name, looked up (or created)
+// by name on boot rather than persisting a generated store id.
 const storeName = "gexec"
 
-// compiledModel compiles the checked-in DSL into its protobuf representation.
-func compiledModel() (*openfgav1.AuthorizationModel, error) {
+// compileModel compiles the embedded DSL authorization model (model.fga)
+// into its proto representation. The DSL file is the single source of truth
+// for the authorization model and is checked into git like a migration; the
+// compiled JSON/proto form is never hand-authored or committed.
+func compileModel() (*openfgav1.AuthorizationModel, error) {
 	model, err := transformer.TransformDSLToProto(modelDSL)
 
 	if err != nil {
@@ -30,44 +31,21 @@ func compiledModel() (*openfgav1.AuthorizationModel, error) {
 	return model, nil
 }
 
-// modelDigest computes a deterministic digest over a model's schema version,
-// type definitions and conditions, so callers can detect whether an already
-// stored model matches the desired one without rewriting it on every boot.
-func modelDigest(schemaVersion string, typeDefinitions []*openfgav1.TypeDefinition, conditions map[string]*openfgav1.Condition) (string, error) {
-	sum := sha256.New()
+// modelDigest returns a stable hash of a compiled model's relevant fields,
+// used to decide whether an existing stored authorization model already
+// matches the compiled one, so bootstrap can skip writing a new version.
+func modelDigest(model *openfgav1.AuthorizationModel) (string, error) {
+	data, err := proto.MarshalOptions{Deterministic: true}.Marshal(&openfgav1.AuthorizationModel{
+		SchemaVersion:   model.GetSchemaVersion(),
+		TypeDefinitions: model.GetTypeDefinitions(),
+		Conditions:      model.GetConditions(),
+	})
 
-	sum.Write([]byte(schemaVersion))
-
-	opts := proto.MarshalOptions{Deterministic: true}
-
-	for _, def := range typeDefinitions {
-		bytes, err := opts.Marshal(def)
-
-		if err != nil {
-			return "", fmt.Errorf("failed to marshal type definition: %w", err)
-		}
-
-		sum.Write(bytes)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal authorization model: %w", err)
 	}
 
-	names := make([]string, 0, len(conditions))
+	sum := sha256.Sum256(data)
 
-	for name := range conditions {
-		names = append(names, name)
-	}
-
-	sort.Strings(names)
-
-	for _, name := range names {
-		bytes, err := opts.Marshal(conditions[name])
-
-		if err != nil {
-			return "", fmt.Errorf("failed to marshal condition: %w", err)
-		}
-
-		sum.Write([]byte(name))
-		sum.Write(bytes)
-	}
-
-	return hex.EncodeToString(sum.Sum(nil)), nil
+	return fmt.Sprintf("%x", sum[:]), nil
 }

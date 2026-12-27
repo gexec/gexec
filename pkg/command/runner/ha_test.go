@@ -57,6 +57,18 @@ type haEnv struct {
 	runner  *model.Runner
 }
 
+// natsStores holds one JetStream directory per test, so that a NATS server
+// that is started again, like after an outage, finds the streams it had.
+var natsStores sync.Map
+
+func natsStore(t *testing.T) string {
+	t.Helper()
+
+	dir, _ := natsStores.LoadOrStore(t.Name(), t.TempDir())
+
+	return dir.(string)
+}
+
 func startNATS(t *testing.T, addr string) *server.Server {
 	t.Helper()
 
@@ -68,7 +80,7 @@ func startNATS(t *testing.T, addr string) *server.Server {
 	_, err = fmt.Sscanf(port, "%d", &number)
 	require.NoError(t, err)
 
-	srv, err := server.NewServer(&server.Options{Host: host, Port: number, NoLog: true, NoSigs: true})
+	srv, err := server.NewServer(&server.Options{Host: host, Port: number, NoLog: true, NoSigs: true, JetStream: true, StoreDir: natsStore(t)})
 	require.NoError(t, err)
 
 	go srv.Start()
@@ -183,7 +195,7 @@ func (e *haEnv) newInstance(name string, first bool) *instance {
 	if first {
 		_, err = storage.Migrate(ctx)
 		require.NoError(e.t, err)
-		require.NoError(e.t, storage.Admin("admin", "secret", "admin@localhost"))
+		require.NoError(e.t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
 	}
 
 	mux := http.NewServeMux()

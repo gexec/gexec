@@ -2,8 +2,6 @@ package command
 
 import (
 	"context"
-	"github.com/gexec/gexec/pkg/command/flags"
-	"github.com/gexec/gexec/pkg/secret"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,19 +11,25 @@ import (
 	"github.com/cenkalti/backoff/v7"
 	"github.com/gexec/gexec/pkg/authn"
 	"github.com/gexec/gexec/pkg/authz"
+	"github.com/gexec/gexec/pkg/command/common"
+	"github.com/gexec/gexec/pkg/command/flags"
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/dispatch"
 	"github.com/gexec/gexec/pkg/health"
+	"github.com/gexec/gexec/pkg/jobs"
 	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/queue"
 	"github.com/gexec/gexec/pkg/router"
 	"github.com/gexec/gexec/pkg/scheduler"
+	"github.com/gexec/gexec/pkg/secret"
 	"github.com/gexec/gexec/pkg/store"
+	"github.com/gexec/gexec/pkg/tracing"
+	"github.com/gexec/gexec/pkg/version"
 	"github.com/oklog/run"
 	"github.com/spf13/cobra"
 )
 
-// cleanupInterval is how often the built-in worker removes what has expired.
+// cleanupInterval is how often the cleanup job removes what has expired.
 const cleanupInterval = 30 * time.Minute
 
 var (
@@ -44,6 +48,7 @@ func init() {
 
 	flags.Server(serverCmd, d)
 	flags.Metrics(serverCmd, d)
+	flags.Tracing(serverCmd, d)
 	flags.Database(serverCmd, d)
 	flags.Auth(serverCmd, d)
 	flags.Authz(serverCmd, d)
@@ -59,48 +64,50 @@ func init() {
 }
 
 func serverAction(ccmd *cobra.Command, _ []string) {
-	checkConfig()
+	ctx, stop := context.WithCancel(ccmd.Context())
+	defer stop()
+
+	checkConfig(cfg)
+
+	shutdownTracing, err := tracing.Setup(
+		ctx,
+		cfg.Tracing,
+		"gexec-server",
+		version.String,
+	)
+
+	if err != nil {
+		common.Fail(err, "Failed to set up tracing")
+	}
+
+	flushTracing := tracing.Flusher(shutdownTracing)
+	defer flushTracing()
 
 	identity, err := authn.New(
 		authn.WithProviders(cfg.Auth.Providers),
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup identity",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup identity")
 	}
 
-	uploads, err := setupUploads(cfg)
+	uploads, err := common.SetupUploads(cfg)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup uploads",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup uploads")
 	}
+
+	defer func() { _ = uploads.Close() }()
 
 	slog.Info(
 		"Preparing uploads",
 		uploads.Info()...,
 	)
 
-	defer func() { _ = uploads.Close() }()
-
 	checker, err := authz.New(cfg.Authz)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup authz",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup authz")
 	}
 
 	defer func() { _ = checker.Close() }()
@@ -108,12 +115,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 	broker, err := queue.New(cfg.Queue)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup queue",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup queue")
 	}
 
 	defer func() { _ = broker.Close() }()
@@ -135,12 +137,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup database",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup database")
 	}
 
 	hub.SetStore(storage)
@@ -153,7 +150,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 	defer func() { _, _ = storage.Close() }()
 
 	if val, err := backoff.Retry(
-		ccmd.Context(),
+		ctx,
 		storage.Open,
 		backoff.WithBackOff(backoff.NewExponentialBackOff()),
 		backoff.WithNotify(func(err error, dur time.Duration) {
@@ -164,16 +161,11 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 			)
 		}),
 	); err != nil || !val {
-		slog.Error(
-			"Giving up to connect to db",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Giving up to connect to db")
 	}
 
 	if val, err := backoff.Retry(
-		ccmd.Context(),
+		ctx,
 		storage.Ping,
 		backoff.WithBackOff(backoff.NewExponentialBackOff()),
 		backoff.WithNotify(func(err error, dur time.Duration) {
@@ -184,42 +176,39 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 			)
 		}),
 	); err != nil || !val {
-		slog.Error(
-			"Giving up to ping the db",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Giving up to ping the db")
 	}
 
-	if _, err := storage.Migrate(ccmd.Context()); err != nil {
-		slog.Error(
-			"Failed to migrate database",
-			slog.Any("error", err),
-		)
+	if _, err := backoff.Retry(
+		ctx,
+		func() (bool, error) {
+			_, err := storage.Migrate(ctx)
+			return err == nil, err
+		},
+		backoff.WithBackOff(backoff.NewExponentialBackOff()),
+		backoff.WithMaxElapsedTime(2*time.Minute),
+		backoff.WithNotify(func(err error, dur time.Duration) {
+			slog.Warn(
+				"Database migration failed",
+				slog.Any("error", err),
+				slog.Duration("retry", dur),
+			)
+		}),
+	); err != nil {
+		common.Fail(err, "Failed to migrate database")
 	}
 
 	if cfg.Admin.Create {
 		username, err := config.Value(cfg.Admin.Username)
 
 		if err != nil {
-			slog.Error(
-				"Failed to parse admin username secret",
-				slog.Any("error", err),
-			)
-
-			os.Exit(1)
+			common.Fail(err, "Failed to parse admin username secret")
 		}
 
 		password, err := config.Value(cfg.Admin.Password)
 
 		if err != nil {
-			slog.Error(
-				"Failed to parse admin password secret",
-				slog.Any("error", err),
-			)
-
-			os.Exit(1)
+			common.Fail(err, "Failed to parse admin password secret")
 		}
 
 		if password == "" {
@@ -235,18 +224,14 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		email, err := config.Value(cfg.Admin.Email)
 
 		if err != nil {
-			slog.Error(
-				"Failed to parse admin email secret",
-				slog.Any("error", err),
-			)
-
-			os.Exit(1)
+			common.Fail(err, "Failed to parse admin email secret")
 		}
 
 		if err := storage.Admin(
 			username,
 			password,
 			email,
+			cfg.Admin.PasswordPolicy,
 		); err != nil {
 			slog.Warn(
 				"Failed to create admin",
@@ -265,15 +250,11 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 
 	if cfg.Admin.Demo {
 		if err := seedDemo(ccmd.Context(), storage); err != nil {
-			slog.Warn(
-				"Failed to bootstrap demo data",
-				slog.Any("error", err),
-			)
+			common.Fail(err, "Failed to bootstrap demo data")
 		}
 	}
 
 	gr := run.Group{}
-
 	setupReload(registry, &gr)
 
 	{
@@ -381,6 +362,50 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		})
 	}
 
+	{
+		ctx, cancel := context.WithCancel(context.Background())
+
+		gr.Add(func() error {
+			slog.Info(
+				"Starting background jobs",
+			)
+
+			err := jobs.Run(
+				ctx,
+				broker,
+				jobs.Job{
+					Name:  "cleanup",
+					Every: cleanupInterval,
+					Run:   storage.Users.CleanupRedirectTokens,
+				},
+				jobs.Job{
+					Name:  "watchdog",
+					Every: dispatch.WatchdogInterval,
+					Run: func(ctx context.Context) error {
+						reset, err := hub.Watchdog(ctx)
+
+						if reset > 0 {
+							slog.Info(
+								"Dispatch watchdog reset stale executions",
+								slog.Int("count", reset),
+							)
+						}
+
+						return err
+					},
+				},
+			)
+
+			slog.Info(
+				"Shutdown background jobs",
+			)
+
+			return err
+		}, func(_ error) {
+			cancel()
+		})
+	}
+
 	if cfg.Scheduler.Enabled {
 		interval := cfg.Scheduler.Interval
 
@@ -412,84 +437,6 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 			return nil
 		}, func(_ error) {
 			cancel()
-		})
-	}
-
-	ticker := time.NewTicker(cleanupInterval)
-	stop := make(chan struct{})
-
-	gr.Add(func() error {
-		defer ticker.Stop()
-
-		slog.Info(
-			"Starting periodic cleanup",
-			slog.Duration("interval", cleanupInterval),
-		)
-
-		for {
-			select {
-			case <-ticker.C:
-				slog.Debug(
-					"Running periodic cleanup",
-				)
-
-				if err := storage.Users.CleanupRedirectTokens(
-					context.Background(),
-				); err != nil {
-					slog.Error(
-						"Failed to cleanup redirect tokens",
-						slog.Any("error", err),
-					)
-				}
-			case <-stop:
-				slog.Info(
-					"Shutdown periodic cleanup",
-				)
-
-				return nil
-			}
-		}
-	}, func(_ error) {
-		close(stop)
-	})
-
-	{
-		ticker := time.NewTicker(dispatch.WatchdogInterval)
-		stop := make(chan struct{})
-
-		gr.Add(func() error {
-			defer ticker.Stop()
-
-			slog.Info(
-				"Starting dispatch watchdog",
-				slog.Duration("interval", dispatch.WatchdogInterval),
-				slog.Duration("deadline", dispatch.WatchdogDeadline),
-			)
-
-			for {
-				select {
-				case <-ticker.C:
-					if reset, err := hub.Watchdog(context.Background()); err != nil {
-						slog.Error(
-							"Failed to run dispatch watchdog",
-							slog.Any("error", err),
-						)
-					} else if reset > 0 {
-						slog.Info(
-							"Dispatch watchdog reset stale executions",
-							slog.Int("count", reset),
-						)
-					}
-				case <-stop:
-					slog.Info(
-						"Shutdown dispatch watchdog",
-					)
-
-					return nil
-				}
-			}
-		}, func(_ error) {
-			close(stop)
 		})
 	}
 

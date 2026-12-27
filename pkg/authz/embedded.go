@@ -16,58 +16,86 @@ import (
 	"github.com/openfga/openfga/pkg/storage/postgres"
 	"github.com/openfga/openfga/pkg/storage/sqlcommon"
 	"github.com/openfga/openfga/pkg/storage/sqlite"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-// embedded implements Checker by calling an in-process OpenFGA server
-// directly, with its own isolated datastore. There is no network listener
-// involved, the server's methods are simply called in-process.
-type embedded struct {
-	srv     *server.Server
-	ds      storage.OpenFGADatastore
-	storeID string
-	modelID string
-}
+// defaultAuthzName is used when no name is configured for the embedded
+// sqlite3 driver.
+const defaultAuthzName = "authz.sqlite3"
 
+// embeddedDSN builds the connection string and the engine name expected by
+// OpenFGA's migrate/storage packages ("sqlite", "mysql" or "postgres") from
+// the same shape of fields config.Database uses (driver/address/port/
+// username/password/name/options), rather than a single DSN string.
+//
+// The credentials are used as they are: secrets (file:// and base64://) are
+// resolved once, centrally, by config.ResolveSecrets before a Checker is built.
 func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
-	meta := url.Values{}
-
-	for key, val := range cfg.Options {
-		meta.Set(key, val)
-	}
-
 	switch cfg.Driver {
 	case "", "sqlite", "sqlite3":
-		engine = "sqlite"
-		uri = cfg.Name
+		name := cfg.Name
 
-		if len(meta) > 0 {
-			uri = fmt.Sprintf("%s?%s", cfg.Name, meta.Encode())
+		if name == "" {
+			name = defaultAuthzName
 		}
-	case "mysql", "mariadb":
-		engine = "mysql"
 
-		host := cfg.Address
+		if len(cfg.Options) == 0 {
+			return "sqlite", name, nil
+		}
+
+		meta := url.Values{}
+
+		for key, val := range cfg.Options {
+			meta.Set(key, val)
+		}
+
+		return "sqlite", fmt.Sprintf("%s?%s", name, meta.Encode()), nil
+
+	case "mysql", "mariadb":
+		username, password := cfg.Username, cfg.Password
+
 		port := cfg.Port
 
 		if port == "" {
 			port = "3306"
 		}
 
-		userinfo := cfg.Username
+		meta := url.Values{}
 
-		if cfg.Password != "" {
-			userinfo = fmt.Sprintf("%s:%s", cfg.Username, cfg.Password)
+		for key, val := range cfg.Options {
+			meta.Set(key, val)
 		}
 
-		uri = fmt.Sprintf("%s@tcp(%s:%s)/%s", userinfo, host, port, cfg.Name)
-
-		if len(meta) > 0 {
-			uri = fmt.Sprintf("%s?%s", uri, meta.Encode())
+		if !meta.Has("charset") {
+			meta.Set("charset", "utf8")
 		}
+
+		if !meta.Has("parseTime") {
+			meta.Set("parseTime", "True")
+		}
+
+		if !meta.Has("loc") {
+			meta.Set("loc", "Local")
+		}
+
+		auth := username
+
+		if password != "" {
+			auth = fmt.Sprintf("%s:%s", username, password)
+		}
+
+		return "mysql", fmt.Sprintf(
+			"%s@tcp(%s:%s)/%s?%s",
+			auth,
+			cfg.Address,
+			port,
+			cfg.Name,
+			meta.Encode(),
+		), nil
+
 	case "postgres", "postgresql":
-		engine = "postgres"
+		username, password := cfg.Username, cfg.Password
 
-		host := cfg.Address
 		port := cfg.Port
 
 		if port == "" {
@@ -76,30 +104,60 @@ func embeddedDSN(cfg config.Authz) (engine, uri string, err error) {
 
 		u := &url.URL{
 			Scheme: "postgres",
-			Host:   fmt.Sprintf("%s:%s", host, port),
+			Host:   fmt.Sprintf("%s:%s", cfg.Address, port),
 			Path:   "/" + cfg.Name,
 		}
 
-		if cfg.Username != "" {
-			if cfg.Password != "" {
-				u.User = url.UserPassword(cfg.Username, cfg.Password)
+		if username != "" {
+			if password != "" {
+				u.User = url.UserPassword(username, password)
 			} else {
-				u.User = url.User(cfg.Username)
+				u.User = url.User(username)
 			}
 		}
 
-		if _, ok := meta["sslmode"]; !ok {
+		meta := url.Values{}
+
+		for key, val := range cfg.Options {
+			meta.Set(key, val)
+		}
+
+		if !meta.Has("sslmode") {
 			meta.Set("sslmode", "disable")
 		}
 
 		u.RawQuery = meta.Encode()
-		uri = u.String()
-	default:
-		return "", "", fmt.Errorf("unknown authz driver: %s", cfg.Driver)
-	}
 
-	return engine, uri, nil
+		return "postgres", u.String(), nil
+
+	default:
+		return "", "", fmt.Errorf("authz: unknown database driver: %s", cfg.Driver)
+	}
 }
+
+func openEmbeddedDatastore(engine, uri string, cfg *sqlcommon.Config) (storage.OpenFGADatastore, error) {
+	switch engine {
+	case "sqlite":
+		return sqlite.New(uri, cfg)
+	case "mysql":
+		return mysql.New(uri, cfg)
+	case "postgres":
+		return postgres.New(uri, cfg)
+	default:
+		return nil, fmt.Errorf("authz: unknown database driver: %s", engine)
+	}
+}
+
+// embedded implements Checker by calling an in-process OpenFGA server
+// directly, with its own isolated datastore. There is no network listener
+// involved, the server's methods are simply called in-process.
+type embedded struct {
+	server  *server.Server
+	storeID string
+	modelID string
+}
+
+var _ Checker = (*embedded)(nil)
 
 func newEmbedded(cfg config.Authz) (Checker, error) {
 	engine, uri, err := embeddedDSN(cfg)
@@ -108,11 +166,15 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 		return nil, err
 	}
 
+	// The lock covers the bootstrap of the store and the model as well, since
+	// servers that start together would otherwise each create their own store.
 	release, err := lockMigration(context.Background(), engine, uri)
 
 	if err != nil {
 		return nil, err
 	}
+
+	defer release()
 
 	err = migrate.RunMigrations(migrate.MigrationConfig{
 		Engine:      engine,
@@ -121,29 +183,14 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 		PingTimeout: 5 * time.Second,
 	})
 
-	release()
-
 	if err != nil {
 		return nil, fmt.Errorf("failed to migrate authz datastore: %w", err)
 	}
 
-	dsCfg := &sqlcommon.Config{
+	ds, err := openEmbeddedDatastore(engine, uri, &sqlcommon.Config{
 		MaxTuplesPerWriteField: serverconfig.DefaultMaxTuplesPerWrite,
 		MaxTypesPerModelField:  serverconfig.DefaultMaxTypesPerAuthorizationModel,
-	}
-
-	var ds storage.OpenFGADatastore
-
-	switch engine {
-	case "sqlite":
-		ds, err = sqlite.New(uri, dsCfg)
-	case "mysql":
-		ds, err = mysql.New(uri, dsCfg)
-	case "postgres":
-		ds, err = postgres.New(uri, dsCfg)
-	default:
-		err = fmt.Errorf("unknown authz driver: %s", cfg.Driver)
-	}
+	})
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to open authz datastore: %w", err)
@@ -162,46 +209,116 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 		return nil, fmt.Errorf("failed to start embedded authz server: %w", err)
 	}
 
-	ctx := context.Background()
+	e := &embedded{
+		server: srv,
+	}
 
-	storeID, err := ensureEmbeddedStore(ctx, srv)
-
-	if err != nil {
+	// Closing the server closes the datastore it was given as well.
+	if err := e.bootstrap(context.Background()); err != nil {
 		srv.Close()
 
 		return nil, err
 	}
 
-	modelID, err := ensureEmbeddedModel(ctx, srv, storeID)
-
-	if err != nil {
-		srv.Close()
-
-		return nil, err
-	}
-
-	return &embedded{
-		srv:     srv,
-		ds:      ds,
-		storeID: storeID,
-		modelID: modelID,
-	}, nil
+	return e, nil
 }
 
-func ensureEmbeddedStore(ctx context.Context, srv *server.Server) (string, error) {
-	stores, err := srv.ListStores(ctx, &openfgav1.ListStoresRequest{})
+func (e *embedded) bootstrap(ctx context.Context) error {
+	storeID, err := e.resolveStore(ctx)
 
 	if err != nil {
-		return "", fmt.Errorf("failed to list authz stores: %w", err)
+		return err
 	}
 
-	for _, store := range stores.GetStores() {
-		if store.GetName() == storeName {
-			return store.GetId(), nil
+	e.storeID = storeID
+
+	model, err := compileModel()
+
+	if err != nil {
+		return err
+	}
+
+	digest, err := modelDigest(model)
+
+	if err != nil {
+		return err
+	}
+
+	// Only the newest model counts: when it is the compiled one it is reused,
+	// otherwise a new version is written, so an old identical model is never
+	// pinned while a different one is the latest.
+	existing, err := e.server.ReadAuthorizationModels(ctx, &openfgav1.ReadAuthorizationModelsRequest{
+		StoreId:  storeID,
+		PageSize: wrapperspb.Int32(1),
+	})
+
+	if err != nil {
+		return fmt.Errorf("failed to read authz models: %w", err)
+	}
+
+	if models := existing.GetAuthorizationModels(); len(models) > 0 {
+		latest := models[0]
+		latestDigest, err := modelDigest(latest)
+
+		if err != nil {
+			return err
+		}
+
+		if latestDigest == digest {
+			e.modelID = latest.GetId()
+
+			return nil
 		}
 	}
 
-	created, err := srv.CreateStore(ctx, &openfgav1.CreateStoreRequest{Name: storeName})
+	written, err := e.server.WriteAuthorizationModel(ctx, &openfgav1.WriteAuthorizationModelRequest{
+		StoreId:         storeID,
+		SchemaVersion:   model.GetSchemaVersion(),
+		TypeDefinitions: model.GetTypeDefinitions(),
+		Conditions:      model.GetConditions(),
+	})
+
+	if err != nil {
+		return fmt.Errorf("failed to write authz model: %w", err)
+	}
+
+	e.modelID = written.GetAuthorizationModelId()
+
+	return nil
+}
+
+// resolveStore finds the store by its name, across all pages, and creates it
+// when it does not exist yet. A page that is missed would create a second,
+// empty store and silently deny everything.
+func (e *embedded) resolveStore(ctx context.Context) (string, error) {
+	var token string
+
+	for {
+		existing, err := e.server.ListStores(ctx, &openfgav1.ListStoresRequest{
+			Name:              storeName,
+			ContinuationToken: token,
+		})
+
+		if err != nil {
+			return "", fmt.Errorf("failed to list authz stores: %w", err)
+		}
+
+		for _, s := range existing.GetStores() {
+			if s.GetName() == storeName {
+				return s.GetId(), nil
+			}
+		}
+
+		token = existing.GetContinuationToken()
+
+		if token == "" {
+			break
+		}
+	}
+
+	created, err := e.server.CreateStore(ctx, &openfgav1.CreateStoreRequest{
+		Name: storeName,
+	})
 
 	if err != nil {
 		return "", fmt.Errorf("failed to create authz store: %w", err)
@@ -210,53 +327,8 @@ func ensureEmbeddedStore(ctx context.Context, srv *server.Server) (string, error
 	return created.GetId(), nil
 }
 
-func ensureEmbeddedModel(ctx context.Context, srv *server.Server, storeID string) (string, error) {
-	model, err := compiledModel()
-
-	if err != nil {
-		return "", err
-	}
-
-	digest, err := modelDigest(model.GetSchemaVersion(), model.GetTypeDefinitions(), model.GetConditions())
-
-	if err != nil {
-		return "", err
-	}
-
-	existing, err := srv.ReadAuthorizationModels(ctx, &openfgav1.ReadAuthorizationModelsRequest{StoreId: storeID})
-
-	if err != nil {
-		return "", fmt.Errorf("failed to read authz models: %w", err)
-	}
-
-	for _, candidate := range existing.GetAuthorizationModels() {
-		candidateDigest, err := modelDigest(candidate.GetSchemaVersion(), candidate.GetTypeDefinitions(), candidate.GetConditions())
-
-		if err != nil {
-			return "", err
-		}
-
-		if candidateDigest == digest {
-			return candidate.GetId(), nil
-		}
-	}
-
-	written, err := srv.WriteAuthorizationModel(ctx, &openfgav1.WriteAuthorizationModelRequest{
-		StoreId:         storeID,
-		SchemaVersion:   model.GetSchemaVersion(),
-		TypeDefinitions: model.GetTypeDefinitions(),
-		Conditions:      model.GetConditions(),
-	})
-
-	if err != nil {
-		return "", fmt.Errorf("failed to write authz model: %w", err)
-	}
-
-	return written.GetAuthorizationModelId(), nil
-}
-
 func (e *embedded) Check(ctx context.Context, subject, relation, object string) (bool, error) {
-	resp, err := e.srv.Check(ctx, &openfgav1.CheckRequest{
+	resp, err := e.server.Check(ctx, &openfgav1.CheckRequest{
 		StoreId:              e.storeID,
 		AuthorizationModelId: e.modelID,
 		TupleKey: &openfgav1.CheckRequestTupleKey{
@@ -274,62 +346,58 @@ func (e *embedded) Check(ctx context.Context, subject, relation, object string) 
 }
 
 func (e *embedded) Write(ctx context.Context, tuples ...TupleKey) error {
-	if len(tuples) == 0 {
-		return nil
-	}
+	for _, batch := range batches(tuples) {
+		keys := make([]*openfgav1.TupleKey, 0, len(batch))
 
-	keys := make([]*openfgav1.TupleKey, 0, len(tuples))
+		for _, t := range batch {
+			keys = append(keys, &openfgav1.TupleKey{
+				User:     t.Subject,
+				Relation: t.Relation,
+				Object:   t.Object,
+			})
+		}
 
-	for _, tuple := range tuples {
-		keys = append(keys, &openfgav1.TupleKey{
-			User:     tuple.Subject,
-			Relation: tuple.Relation,
-			Object:   tuple.Object,
+		_, err := e.server.Write(ctx, &openfgav1.WriteRequest{
+			StoreId:              e.storeID,
+			AuthorizationModelId: e.modelID,
+			Writes: &openfgav1.WriteRequestWrites{
+				TupleKeys:   keys,
+				OnDuplicate: "ignore",
+			},
 		})
-	}
 
-	_, err := e.srv.Write(ctx, &openfgav1.WriteRequest{
-		StoreId:              e.storeID,
-		AuthorizationModelId: e.modelID,
-		Writes: &openfgav1.WriteRequestWrites{
-			TupleKeys:   keys,
-			OnDuplicate: "ignore",
-		},
-	})
-
-	if err != nil {
-		return fmt.Errorf("failed to write authz tuples: %w", err)
+		if err != nil {
+			return fmt.Errorf("failed to write authz tuples: %w", err)
+		}
 	}
 
 	return nil
 }
 
 func (e *embedded) Delete(ctx context.Context, tuples ...TupleKey) error {
-	if len(tuples) == 0 {
-		return nil
-	}
+	for _, batch := range batches(tuples) {
+		keys := make([]*openfgav1.TupleKeyWithoutCondition, 0, len(batch))
 
-	keys := make([]*openfgav1.TupleKeyWithoutCondition, 0, len(tuples))
+		for _, t := range batch {
+			keys = append(keys, &openfgav1.TupleKeyWithoutCondition{
+				User:     t.Subject,
+				Relation: t.Relation,
+				Object:   t.Object,
+			})
+		}
 
-	for _, tuple := range tuples {
-		keys = append(keys, &openfgav1.TupleKeyWithoutCondition{
-			User:     tuple.Subject,
-			Relation: tuple.Relation,
-			Object:   tuple.Object,
+		_, err := e.server.Write(ctx, &openfgav1.WriteRequest{
+			StoreId:              e.storeID,
+			AuthorizationModelId: e.modelID,
+			Deletes: &openfgav1.WriteRequestDeletes{
+				TupleKeys: keys,
+				OnMissing: "ignore",
+			},
 		})
-	}
 
-	_, err := e.srv.Write(ctx, &openfgav1.WriteRequest{
-		StoreId:              e.storeID,
-		AuthorizationModelId: e.modelID,
-		Deletes: &openfgav1.WriteRequestDeletes{
-			TupleKeys: keys,
-			OnMissing: "ignore",
-		},
-	})
-
-	if err != nil {
-		return fmt.Errorf("failed to delete authz tuples: %w", err)
+		if err != nil {
+			return fmt.Errorf("failed to delete authz tuples: %w", err)
+		}
 	}
 
 	return nil
@@ -337,22 +405,6 @@ func (e *embedded) Delete(ctx context.Context, tuples ...TupleKey) error {
 
 func (e *embedded) Read(ctx context.Context, object string, relations ...string) ([]TupleKey, error) {
 	return e.read(ctx, &openfgav1.ReadRequestTupleKey{Object: object}, relations...)
-}
-
-func (e *embedded) ListObjects(ctx context.Context, subject, relation, objectType string) ([]string, error) {
-	resp, err := e.srv.ListObjects(ctx, &openfgav1.ListObjectsRequest{
-		StoreId:              e.storeID,
-		AuthorizationModelId: e.modelID,
-		Type:                 objectType,
-		Relation:             relation,
-		User:                 subject,
-	})
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to list authz objects: %w", err)
-	}
-
-	return resp.GetObjects(), nil
 }
 
 func (e *embedded) ReadByUser(ctx context.Context, subject, objectType string, relations ...string) ([]TupleKey, error) {
@@ -377,7 +429,7 @@ func (e *embedded) read(ctx context.Context, tupleKey *openfgav1.ReadRequestTupl
 	var token string
 
 	for {
-		resp, err := e.srv.Read(ctx, &openfgav1.ReadRequest{
+		resp, err := e.server.Read(ctx, &openfgav1.ReadRequest{
 			StoreId:           e.storeID,
 			TupleKey:          tupleKey,
 			ContinuationToken: token,
@@ -403,8 +455,24 @@ func (e *embedded) read(ctx context.Context, tupleKey *openfgav1.ReadRequestTupl
 	}
 }
 
+func (e *embedded) ListObjects(ctx context.Context, subject, relation, objectType string) ([]string, error) {
+	resp, err := e.server.ListObjects(ctx, &openfgav1.ListObjectsRequest{
+		StoreId:              e.storeID,
+		AuthorizationModelId: e.modelID,
+		Type:                 objectType,
+		Relation:             relation,
+		User:                 subject,
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to list authz objects: %w", err)
+	}
+
+	return resp.GetObjects(), nil
+}
+
 func (e *embedded) Ready(ctx context.Context) error {
-	ready, err := e.srv.IsReady(ctx)
+	ready, err := e.server.IsReady(ctx)
 
 	if err != nil {
 		return fmt.Errorf("failed to check authz readiness: %w", err)
@@ -418,8 +486,7 @@ func (e *embedded) Ready(ctx context.Context) error {
 }
 
 func (e *embedded) Close() error {
-	e.srv.Close()
-	e.ds.Close()
+	e.server.Close()
 
 	return nil
 }

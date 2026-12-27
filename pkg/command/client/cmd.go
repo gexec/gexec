@@ -19,9 +19,16 @@ var (
 	rootCmd = &cobra.Command{
 		Use:           "gexec-client",
 		Short:         "Generic execution platform for Ansible/OpenTofu/Terraform",
-		Version:       version.String,
 		SilenceErrors: false,
 		SilenceUsage:  true,
+
+		Version: strings.Join(
+			[]string{
+				version.String,
+				version.Revision,
+			},
+			"@",
+		),
 
 		CompletionOptions: cobra.CompletionOptions{
 			DisableDefaultCmd: true,

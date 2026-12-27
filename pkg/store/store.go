@@ -24,6 +24,7 @@ import (
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"github.com/uptrace/bun/driver/pgdriver"
 	"github.com/uptrace/bun/driver/sqliteshim"
+	"github.com/uptrace/bun/extra/bunotel"
 	"github.com/uptrace/bun/extra/bunslog"
 	"github.com/uptrace/bun/migrate"
 
@@ -167,7 +168,7 @@ func (s *Store) SearchQuery(q *bun.SelectQuery, term string) *bun.SelectQuery {
 }
 
 // Admin creates an initial admin user within the database.
-func (s *Store) Admin(username, password, email string) error {
+func (s *Store) Admin(username, password, email, policy string) error {
 	ctx := context.Background()
 	admin := &model.User{}
 
@@ -179,7 +180,6 @@ func (s *Store) Admin(username, password, email string) error {
 	}
 
 	admin.Username = username
-	admin.Password = password
 	admin.Email = email
 	admin.Active = true
 	admin.Admin = true
@@ -189,6 +189,8 @@ func (s *Store) Admin(username, password, email string) error {
 	}
 
 	if admin.ID == "" {
+		admin.Password = password
+
 		_, err := s.handle.NewInsert().
 			Model(admin).
 			Exec(ctx)
@@ -197,6 +199,15 @@ func (s *Store) Admin(username, password, email string) error {
 			return fmt.Errorf("failed to create admin: %w", err)
 		}
 	} else {
+		switch policy {
+		case config.PasswordPolicyEnforce:
+			admin.Password = password
+		case config.PasswordPolicyInitial:
+			// Do nothing
+		default:
+			admin.Password = password
+		}
+
 		_, err := s.handle.NewUpdate().
 			Model(admin).
 			Where("username = ?", username).
@@ -359,6 +370,12 @@ func (s *Store) open() error {
 		bunslog.WithSlowQueryThreshold(3*time.Second),
 	)
 
+	// Queries become spans of the trace they run in. The span carries the
+	// query with its placeholders, never the values, which can be secrets.
+	tracing := bunotel.NewQueryHook(
+		bunotel.WithDBName(s.database),
+	)
+
 	switch s.driver {
 	case "sqlite", "sqlite3":
 		sqldb, err := sql.Open(
@@ -379,6 +396,8 @@ func (s *Store) open() error {
 			sqlitedialect.New(),
 		).WithQueryHook(
 			logging,
+		).WithQueryHook(
+			tracing,
 		)
 
 		return nil
@@ -424,6 +443,8 @@ func (s *Store) open() error {
 			mysqldialect.New(),
 		).WithQueryHook(
 			logging,
+		).WithQueryHook(
+			tracing,
 		)
 
 		return nil
@@ -452,6 +473,8 @@ func (s *Store) open() error {
 			pgdialect.New(),
 		).WithQueryHook(
 			logging,
+		).WithQueryHook(
+			tracing,
 		)
 
 		return nil

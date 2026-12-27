@@ -20,6 +20,8 @@ import (
 
 	"github.com/gexec/gexec/pkg/dispatch"
 	"github.com/gexec/gexec/pkg/sandbox"
+	"github.com/gexec/gexec/pkg/tracing"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 // Run prepares a job's workspace then hands its resolved tool invocation(s)
@@ -86,7 +88,13 @@ func Run(ctx context.Context, payload dispatch.JobAssignPayload, box sandbox.San
 			slog.String("branch", branch),
 		)
 
-		if err := checkout(ctx, workDir, repoDir, payload.Repository, branch, output); err != nil {
+		checkoutCtx, span := tracing.Start(ctx, "checkout")
+		err := checkout(checkoutCtx, workDir, repoDir, payload.Repository, branch, output)
+
+		tracing.Fail(span, err)
+		span.End()
+
+		if err != nil {
 			return finalizeStatus(ctx, output, status, fmt.Errorf("checkout failed: %w", err))
 		}
 	}
@@ -135,7 +143,13 @@ func Run(ctx context.Context, payload dispatch.JobAssignPayload, box sandbox.San
 		)
 
 		began := time.Now()
-		runErr = box.Run(ctx, step, output)
+
+		// The span names the tool, never its arguments: they can hold secrets.
+		stepCtx, span := tracing.Start(ctx, "step "+step.Command, attribute.String("step.command", step.Command))
+		runErr = box.Run(stepCtx, step, output)
+
+		tracing.Fail(span, runErr)
+		span.End()
 
 		slog.Info(
 			"Step finished",

@@ -54,6 +54,20 @@ func (mr *MockBrokerMockRecorder) Close() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockBroker)(nil).Close))
 }
 
+// Enqueue mocks base method.
+func (m *MockBroker) Enqueue(ctx context.Context, name, id string, payload []byte) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Enqueue", ctx, name, id, payload)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Enqueue indicates an expected call of Enqueue.
+func (mr *MockBrokerMockRecorder) Enqueue(ctx, name, id, payload any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Enqueue", reflect.TypeOf((*MockBroker)(nil).Enqueue), ctx, name, id, payload)
+}
+
 // Publish mocks base method.
 func (m *MockBroker) Publish(ctx context.Context, subject string, payload []byte) error {
 	m.ctrl.T.Helper()
@@ -95,4 +109,19 @@ func (m *MockBroker) Subscribe(ctx context.Context, subject string, handler func
 func (mr *MockBrokerMockRecorder) Subscribe(ctx, subject, handler any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Subscribe", reflect.TypeOf((*MockBroker)(nil).Subscribe), ctx, subject, handler)
+}
+
+// Work mocks base method.
+func (m *MockBroker) Work(ctx context.Context, name string, handler Handler) (func() error, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Work", ctx, name, handler)
+	ret0, _ := ret[0].(func() error)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Work indicates an expected call of Work.
+func (mr *MockBrokerMockRecorder) Work(ctx, name, handler any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Work", reflect.TypeOf((*MockBroker)(nil).Work), ctx, name, handler)
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/gexec/gexec/pkg/middleware/header"
 	"github.com/gexec/gexec/pkg/scim"
 	"github.com/gexec/gexec/pkg/store"
+	"github.com/gexec/gexec/pkg/tracing"
 	"github.com/gexec/gexec/pkg/upload"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -42,6 +43,7 @@ func Server(
 
 	mux.Use(timeoutExceptStreams(60 * time.Second))
 	mux.Use(middleware.RequestID)
+	mux.Use(tracing.Middleware)
 	mux.Use(middleware.ClientIPFromRemoteAddr)
 	mux.Use(middleware.Recoverer)
 	mux.Use(header.Version)
@@ -66,6 +68,7 @@ func Server(
 					slog.String("request_id", middleware.GetReqID(r.Context())),
 					slog.Int("size", ww.BytesWritten()),
 					slog.Int("status", ww.Status()),
+					slog.String("trace_id", tracing.TraceID(r.Context())),
 				)
 			}()
 
@@ -104,14 +107,6 @@ func Server(
 
 			root.Mount("/api/scim/v2", srv)
 		}
-
-		// Runner websocket connections are wired directly here rather than
-		// through the OpenAPI-generated v1 API below — websockets aren't
-		// expressible in openapi/v1.yaml the same way REST endpoints are.
-		// The connection is long-lived by design; its lifetime is governed
-		// by dispatch.Hub using its own context, not the request context
-		// mux.Use(middleware.Timeout(...)) above attaches to r.Context().
-		root.Get("/runners/connect", hub.ServeWS)
 
 		root.Route("/api/v1", func(r chi.Router) {
 			swagger, err := v1.GetSpec()
@@ -515,6 +510,14 @@ func Server(
 			))
 		})
 
+		// Runner websocket connections are wired directly here rather than
+		// through the OpenAPI-generated v1 API below — websockets aren't
+		// expressible in openapi/v1.yaml the same way REST endpoints are.
+		// The connection is long-lived by design; its lifetime is governed
+		// by dispatch.Hub using its own context, not the request context
+		// mux.Use(middleware.Timeout(...)) above attaches to r.Context().
+		root.Get("/runners/connect", hub.ServeWS)
+
 		handlers := handler.New(cfg)
 		root.Get("/", handlers.Index())
 		root.Get("/favicon.svg", handlers.Favicon())
@@ -535,6 +538,8 @@ func Metrics(
 	checks ...health.Check,
 ) *chi.Mux {
 	mux := chi.NewRouter()
+
+	registry.Registry.MustRegister(health.NewCollector(registry.Namespace, checks...))
 
 	mux.Use(middleware.Timeout(60 * time.Second))
 	mux.Use(middleware.RequestID)

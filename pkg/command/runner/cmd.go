@@ -1,6 +1,8 @@
 package command
 
 import (
+	"strings"
+
 	"github.com/gexec/gexec/pkg/command/flags"
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/version"
@@ -11,9 +13,16 @@ var (
 	rootCmd = &cobra.Command{
 		Use:           "gexec-runner",
 		Short:         "Generic execution platform for Ansible and Terraform/OpenTofu",
-		Version:       version.String,
 		SilenceErrors: false,
 		SilenceUsage:  true,
+
+		Version: strings.Join(
+			[]string{
+				version.String,
+				version.Revision,
+			},
+			"@",
+		),
 
 		PersistentPreRunE: func(_ *cobra.Command, _ []string) error {
 			return setupLogger()

@@ -7,7 +7,7 @@ func packagingProfiles() map[string]profile {
 	return map[string]profile{
 		"server.yaml": {
 			sections: []string{
-				"server", "metrics", "log", "database", "auth", "authz", "queue", "upload",
+				"server", "metrics", "tracing", "log", "database", "auth", "authz", "queue", "upload",
 				"ratelimit", "scim", "encrypt", "admin", "i18n", "scheduler", "state",
 			},
 			values: map[string]any{
@@ -19,7 +19,7 @@ func packagingProfiles() map[string]profile {
 			},
 		},
 		"runner.yaml": {
-			sections: []string{"metrics", "log", "runner", "sandbox"},
+			sections: []string{"metrics", "tracing", "log", "runner", "sandbox"},
 			values: map[string]any{
 				"metrics.addr": "0.0.0.0:8001",
 			},

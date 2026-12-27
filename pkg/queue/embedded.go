@@ -8,18 +8,31 @@ import (
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 // embedded implements Broker by running an in-process NATS server with no
 // network listener at all, connected to via an in-memory pipe.
 type embedded struct {
+	*durable
+
 	srv *server.Server
 	nc  *nats.Conn
 }
 
-func newEmbedded(_ config.Queue) (Broker, error) {
+func newEmbedded(cfg config.Queue) (Broker, error) {
+	storage := jetstream.FileStorage
+	dir := cfg.Embedded.Path
+
+	if cfg.Embedded.Store == config.QueueStoreMemory || dir == "" {
+		storage = jetstream.MemoryStorage
+		dir = ""
+	}
+
 	srv, err := server.NewServer(&server.Options{
 		DontListen: true,
+		JetStream:  true,
+		StoreDir:   dir,
 	})
 
 	if err != nil {
@@ -42,9 +55,22 @@ func newEmbedded(_ config.Queue) (Broker, error) {
 		return nil, fmt.Errorf("failed to connect to embedded queue server: %w", err)
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	jobs, err := newDurable(ctx, nc, storage)
+
+	if err != nil {
+		nc.Close()
+		srv.Shutdown()
+
+		return nil, err
+	}
+
 	return &embedded{
-		srv: srv,
-		nc:  nc,
+		durable: jobs,
+		srv:     srv,
+		nc:      nc,
 	}, nil
 }
 
@@ -68,12 +94,12 @@ func (e *embedded) Subscribe(_ context.Context, subject string, handler func(pay
 	return sub.Unsubscribe, nil
 }
 
-func (e *embedded) Ready(_ context.Context) error {
+func (e *embedded) Ready(ctx context.Context) error {
 	if !e.srv.ReadyForConnections(time.Second) {
 		return fmt.Errorf("embedded queue server is not ready")
 	}
 
-	return nil
+	return e.ready(ctx)
 }
 
 func (e *embedded) Close() error {

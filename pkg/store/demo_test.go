@@ -53,7 +53,7 @@ func TestDemo(t *testing.T) {
 	ctx := context.Background()
 	storage := newDemoStore(t)
 
-	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost"))
+	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
 
 	admin, err := storage.Users.Show(ctx, "admin")
 	require.NoError(t, err)

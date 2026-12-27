@@ -230,7 +230,9 @@ func NextRun(expression string, after time.Time) (time.Time, error) {
 // PreviousRun computes the latest occurrence of the cron expression at or
 // before the given time, evaluated in UTC.
 func PreviousRun(expression string, before time.Time) (time.Time, error) {
-	prev, err := gronx.PrevTickBefore(expression, before.UTC(), true)
+	// Occurrences sit on full minutes, but the inclusive lookup hands back the
+	// given time as is when its minute matches, seconds included.
+	prev, err := gronx.PrevTickBefore(expression, before.UTC().Truncate(time.Minute), true)
 
 	if err != nil {
 		return time.Time{}, err

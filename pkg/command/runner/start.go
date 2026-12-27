@@ -14,6 +14,8 @@ import (
 	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/router"
 	"github.com/gexec/gexec/pkg/sandbox"
+	"github.com/gexec/gexec/pkg/tracing"
+	"github.com/gexec/gexec/pkg/version"
 	"github.com/oklog/run"
 	"github.com/spf13/cobra"
 )
@@ -33,6 +35,7 @@ func init() {
 	d := config.RunnerDefaults()
 
 	flags.Metrics(serverCmd, d)
+	flags.Tracing(serverCmd, d)
 	flags.Runner(serverCmd, d)
 	flags.Sandbox(serverCmd, d)
 }
@@ -50,6 +53,27 @@ func serverAction(_ *cobra.Command, _ []string) {
 	}
 
 	cfg.Runner.Token = runnerToken
+
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+
+	shutdownTracing, err := tracing.Setup(
+		ctx,
+		cfg.Tracing,
+		"gexec-runner",
+		version.String,
+	)
+
+	if err != nil {
+		slog.Error(
+			"Failed to set up tracing",
+			slog.Any("error", err),
+		)
+
+		os.Exit(1)
+	}
+
+	defer tracing.Flusher(shutdownTracing)()
 
 	box, err := sandbox.New(cfg.Sandbox)
 

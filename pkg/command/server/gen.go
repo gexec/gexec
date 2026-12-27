@@ -9,13 +9,13 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"fmt"
-	"github.com/gexec/gexec/pkg/command/flags"
 	"log/slog"
 	"math/big"
 	"net"
 	"os"
 	"time"
 
+	"github.com/gexec/gexec/pkg/command/flags"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )

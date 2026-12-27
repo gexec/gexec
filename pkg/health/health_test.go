@@ -5,9 +5,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/require"
 )
 
@@ -21,15 +24,18 @@ func TestLiveChecksNothing(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 }
 
-func TestReadyIsOKWithoutFailures(t *testing.T) {
+func TestReadyListsEveryCheck(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	Ready(Check{Name: "database", Fn: ok})(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 
 	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "OK\ndatabase: ok", rec.Body.String())
 }
 
-func TestReadyNamesTheFailingChecks(t *testing.T) {
+// A broken dependency is reported but does not take the pod out of the
+// Service, all replicas would fail together.
+func TestReadyReportsFailingChecksAndStaysAvailable(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	Ready(
@@ -38,8 +44,8 @@ func TestReadyNamesTheFailingChecks(t *testing.T) {
 		Check{Name: "storage", Fn: func(context.Context) error { return errors.New("denied") }},
 	)(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 
-	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
-	require.Equal(t, "queue: not connected\nstorage: denied", rec.Body.String())
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "Degraded\ndatabase: ok\nqueue: failing: not connected\nstorage: failing: denied", rec.Body.String())
 }
 
 func TestRunGivesUpOnHangingChecks(t *testing.T) {
@@ -59,4 +65,21 @@ func TestRunGivesUpOnHangingChecks(t *testing.T) {
 	require.Less(t, time.Since(start), time.Second)
 	require.Len(t, failures, 1)
 	require.ErrorIs(t, failures[0].Err, context.DeadlineExceeded)
+}
+
+func TestCollectorExposesEveryCheck(t *testing.T) {
+	registry := prometheus.NewRegistry()
+
+	registry.MustRegister(NewCollector(
+		"app",
+		Check{Name: "database", Fn: ok},
+		Check{Name: "queue", Fn: func(context.Context) error { return errors.New("gone") }},
+	))
+
+	require.NoError(t, testutil.GatherAndCompare(registry, strings.NewReader(`
+# HELP app_dependency_up Whether a dependency of the process is usable, 1 for yes and 0 for no.
+# TYPE app_dependency_up gauge
+app_dependency_up{name="database"} 1
+app_dependency_up{name="queue"} 0
+`)))
 }

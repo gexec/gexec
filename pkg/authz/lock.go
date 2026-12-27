@@ -20,7 +20,7 @@ const (
 	migrationLockPoll = 250 * time.Millisecond
 
 	postgresMigrationLock = 7081726354
-	mysqlMigrationLock    = "gexec_authz_migration"
+	mysqlMigrationLock    = storeName + "_authz_migration"
 )
 
 // lockMigration serializes the migration of a datastore that is shared by
