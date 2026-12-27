@@ -27,8 +27,8 @@ and health on `:18091` and `:18092`), the load balancer on `:18080`.
 | Request on either server                     | The job runs, even if the runner is connected to the other one  |
 | `kill -9` of the server holding the runner   | The job goes on, finishes, nothing in its output is doubled     |
 | One NATS node gone                           | Nothing changes                                                 |
-| The whole NATS cluster gone                  | `/readyz` fails, `/healthz` does not, the job is not lost       |
-| Postgres gone                                | `/readyz` fails, `/healthz` does not, everything recovers       |
+| The whole NATS cluster gone                  | `/readyz` reports `queue: failing` and stays 200, the job is not lost |
+| Postgres gone                                | `/readyz` reports `database: failing` and stays 200, everything recovers |
 | Two servers, a schedule every minute         | One execution per minute, not one per server                    |
 
 ## Configuration a highly available setup needs
@@ -50,5 +50,6 @@ All of it is in [`compose.yml`](compose.yml).
   again, which takes up to about a minute and a half.
 - A scheduled run is triggered at most once. When creating its execution fails
   right after the run was claimed, it is logged and not tried again.
-- Probes: `/healthz` only tells that the process is alive, `/readyz` checks the
-  database, authz, queue and storage. Both are served on the metrics address.
+- Probes: `/healthz` only tells that the process is alive, `/readyz` lists the state of the
+  database, authz, queue and storage but always answers 200, so that a short outage of one of them
+  does not take every pod out of the Service. Both are served on the metrics address.

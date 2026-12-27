@@ -34,6 +34,32 @@ Do **not** assume system-installed versions of `go`, `node`, `npm`, `task`, or
 any other tool — they may be absent or wrong. Install mise (`brew install mise`)
 and let it manage tool versions.
 
+**The mise daemons are the developer's.** `mise daemons start …` brings up the
+services (fixed ports, data in `storage/`) for the developer's own work. Agents
+and teammates never start or stop them and never use them for a test run.
+
+**Test services of agents (containers, random ports).** A test run that needs a
+service (PostgreSQL, MariaDB, Redis, OpenFGA, NATS, RustFS S3 storage) gets a **throwaway container of
+its own** with a random port bound to `127.0.0.1`, never the daemon and never a
+fixed port such as 5432:
+
+```bash
+mise run test:container up postgres      # prints NAME=… and GEXEC_* settings (random port)
+mise run test:container down <NAME>      # remove what you started, when the run is over
+```
+
+- The images are exact tags in `hack/containers.env` (`library/postgres`,
+  `library/mariadb`, `library/redis`, `openfga/openfga`, `library/nats`, `rustfs/rustfs`); Renovate keeps them current like the tools
+  of `mise.toml`. Never write an image or a tag anywhere else.
+- `up` takes several services (`up postgres nats`), keeps no volume and prints
+  `NAME=` plus the `KEY=value` settings (`GEXEC_DATABASE_*`, `GEXEC_AUTHZ_*`,
+  `GEXEC_QUEUE_*`, `GEXEC_UPLOAD_*`, `GEXEC_RATELIMIT_*`) to export for the run. `down` removes only
+  containers of this task (label `gexec.test=1`), by the names `up` printed;
+  stop and remove only what you started.
+- OpenFGA runs with its in-memory datastore (`GEXEC_AUTHZ_MODE=external` and `GEXEC_AUTHZ_API`).
+- Docker is not a mise tool: without it say so in the issue comment and do not
+  claim a suite that needs a service passed.
+
 ---
 
 ## Specification
@@ -299,8 +325,12 @@ openapi/
 pkg/
   api/              API request/response types and handlers
   authn/            Authentication (OIDC, local, token)
+  authz/            Authorization (OpenFGA checker with an embedded and an external engine, tuple migration)
+  health/           Liveness and readiness checks of the metrics listener
+  jobs/             Periodic background jobs on the durable queue
   command/          Cobra sub-command implementations (server/, runner/, client/; `server user` for local user CRUD) (server/, runner/, client/)
   config/           Configuration structs (mapped from env / file)
+  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream)
   frontend/         Embeds the compiled frontend assets into the binary
   handler/          HTTP handler wiring
   manifest/         Manifest and metadata helpers
@@ -314,6 +344,7 @@ pkg/
   store/            Database access layer (thin wrappers around bun)
   templates/        Server-side HTML templates
   token/            JWT token issuance and validation
+  tracing/          OpenTelemetry setup, request tracing and trace context propagation
   upload/           File upload drivers (local filesystem + S3)
   validate/         Input validation helpers (ozzo-validation)
   version/          Build-time version, revision, date
@@ -505,6 +536,20 @@ and `gexec.project.hot` in `chart/templates/_project.tpl` must list exactly
 invalid file or a change of a restart key (the pods roll through
 `checksum/restart`). A key is hot only together with the code that applies it.
 
+**Moving the authorization data.** Switching `authz.mode` or the datastore of
+the embedded engine does not move the relationship tuples: `gexec-server authz migrate`
+copies them from one backend to another (`--from-*` and `--to-*` flags with the
+shape of the `authz` section, an `--*-api` URL selects an external OpenFGA).
+It is a snapshot taken while the server is stopped and safe to run again. The
+copy itself is `authz.Migrate`.
+
+**Background jobs.** Periodic work (the cleanup of expired tokens, in gexec also the dispatch
+watchdog) is a `jobs.Job` of `pkg/jobs`, registered in the start command and carried by the durable
+queue (`Broker.Enqueue` and `Broker.Work`, JetStream): every replica asks for a job when it is due,
+the queue keeps one per period and one replica works it. A job is idempotent. Do not add tickers to
+`pkg/command`. Work that belongs to the domain, like the execution of a job by a runner in gexec, is
+not a background job.
+
 **Adding a key** (all of it, in one change): the field in `pkg/config` (with a
 doc comment, which becomes the description in the schema, a
 `jsonschema:"enum=…"` tag when values are constrained and `secret:"true"` for a
@@ -529,13 +574,14 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | `database` | `GEXEC_DATABASE_*` | Driver, host, credentials (SQLite by default) |
 | `auth` | `GEXEC_AUTH_*` | `session.secret` and `session.expire`, `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `GEXEC_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
-| `queue` | `GEXEC_QUEUE_*` | `driver` embedded, nats or redis; `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
+| `queue` | `GEXEC_QUEUE_*` | `driver` embedded or nats; `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `GEXEC_UPLOAD_*` | File storage (`file` or `s3`) |
 | `ratelimit` | `GEXEC_RATELIMIT_*` | Optional rate limiting (`memory` or `redis`) |
 | `scim` | `GEXEC_SCIM_*` | SCIM provisioning |
 | `encrypt` | `GEXEC_ENCRYPT_*` | Encryption passphrase for secrets at rest |
 | `admin` | `GEXEC_ADMIN_*` | Platform admins (subjects, emails, groups) and the bootstrap local admin (`create`, `username`, `email`, `password`, `password_policy` `initial`\|`enforce`) |
 | `metrics` | `GEXEC_METRICS_*` | Prometheus metrics endpoint |
+| `tracing` | `GEXEC_TRACING_*` | OTLP/HTTP endpoint of the trace collector and the sample ratio (`sample_ratio` is hot) |
 | `log` | `GEXEC_LOG_*` | Log level, pretty printing, colour |
 | `i18n` | `GEXEC_I18N_*` | Default locale and enabled locales |
 | `runner` | `GEXEC_RUNNER_*` | Runner → server connection (outbound only), CA, lease, tags, concurrency |
@@ -716,7 +762,7 @@ Compose files in `hack/compose/`:
 
 ## Queue, Admin Bootstrap and Users
 
-- Background work goes through the durable queue (JetStream or Redis Streams,
+- Background work goes through the durable queue (JetStream,
   `SPEC.md` P8). Changes that must commit atomically with a domain change write
   an `outbox` row in the same transaction; do not add a job table that is
   claimed by polling. Handlers must be idempotent.
@@ -806,7 +852,7 @@ never claim something works that you did not run.
   domain change, an outbox row in the same transaction. Handlers are idempotent and resumable: observe
   actual state first, act second, never `sleep` to wait for state.
 - Only `pkg/authz` imports OpenFGA; no inline role checks and no tuple writes from handlers. Only
-  `pkg/queue` talks to NATS or Redis. Embedded and external variants sit behind one interface.
+  `pkg/queue` talks to NATS. Embedded and external variants sit behind one interface.
 - The CLI (`gexec-client`) uses only the public API and generated client, never internal packages.
 - The runner never opens a listener for the server; everything, remote state included, goes through
   its outbound connection.
@@ -825,6 +871,9 @@ never claim something works that you did not run.
 - Match the surrounding code: naming, comment density, error idioms. Go: wrap errors with context, no
   panics in request or job paths, `context` first, table-driven tests. TypeScript: strict types,
   composition API with `<script setup>`.
+- Log with `log/slog` and write every call with one argument per line: the message first, then one
+  `slog.*` attribute per line, an error as `slog.Any("error", err)`. A failure that stops the process
+  logs at error level and calls `os.Exit(1)`; there is no fatal or panic level.
 
 **Hygiene**
 - `task check` is the only "done" signal; never self-certify.
