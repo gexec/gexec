@@ -456,7 +456,7 @@ and Kanidm are `oidc`), `auth.dex.connectors` are passed through. With `auth.mod
 the `oidc` and `entraid` providers are the trusted issuers. `pkg/authn` only verifies tokens
 (Header `X-API-Key` or Bearer carrying an OIDC token or a `gxt_` access token); there is no
 session JWT of its own. Scripts get a token headless with
-`export GEXEC_CLIENT_TOKEN=$(gexec-server token create --name terraform)`.
+`export GEXEC_SERVER_TOKEN=$(gexec-server token create --name terraform)`.
 
 ---|---|
 | Microsoft EntraID | OIDC |
@@ -748,8 +748,10 @@ Compose files in `hack/compose/`:
 3. **Handlers** (`pkg/handler/`): thin HTTP glue that calls the store and
    returns JSON. Input validation via `pkg/validate/` using ozzo-validation.
 
-4. **Config secrets**: never hardcode secrets. Use `config.Value()` which
-   handles `file://` and `base64://` prefixes transparently.
+4. **Config secrets**: never hardcode secrets. A setting tagged
+   `secret:"true"` is resolved (`file://`, `base64://`) once by
+   `config.ResolveSecrets` at start and on reload; read the field as it is and
+   never resolve it again at the use site.
 
 5. **Mock files**: generated mocks are always in files named `mock.go`.
    Regenerate with `task be:generate`.

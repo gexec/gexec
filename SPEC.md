@@ -530,7 +530,7 @@ additional external providers next to it.
   bootstrap admin is created if the server never ran. The lifetime obeys
   `auth.token.max_lifetime` like in the API (`Tokens.Issue`). Only the token is
   printed to stdout, diagnostics go to stderr, so
-  `export GEXEC_CLIENT_TOKEN=$(gexec-server token create --name terraform)`
+  `export GEXEC_SERVER_TOKEN=$(gexec-server token create --name terraform)`
   works; `token list` and `token revoke <id>` complete it. It works while the
   server runs.
 - Service accounts: users with `kind=service`, created by platform admins
@@ -539,7 +539,7 @@ additional external providers next to it.
   are managed through `/service-accounts/{id}/tokens`. They are authorized like
   any user through tuples, an admin attaches them to projects and groups.
   Owning them by a project or group **(planned)**.
-- `gexec-client` takes the token from `--client-token` or `GEXEC_CLIENT_TOKEN`
+- `gexec-client` takes the token from `--server-token` or `GEXEC_SERVER_TOKEN`
   and sends it as a bearer token. Runner tokens are separate.
 - Not yet: restricting a token to one project, a rate limit key per token (rate
   limiting is planned, the request context carries the token for it).

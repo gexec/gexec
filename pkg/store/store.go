@@ -494,18 +494,6 @@ func postgresDSN(username, password, host, port, database string, meta url.Value
 
 // NewStore initializes a new Bun
 func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, uploads upload.Upload, checker authz.Checker, dispatcher Dispatcher) (*Store, error) {
-	username, err := config.Value(cfg.Username)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse username secret: %w", err)
-	}
-
-	password, err := config.Value(cfg.Password)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse password secret: %w", err)
-	}
-
 	client := &Store{
 		scim:       scim,
 		encrypt:    encrypt,
@@ -514,8 +502,8 @@ func NewStore(cfg config.Database, scim config.Scim, encrypt config.Encrypt, upl
 		dispatcher: dispatcher,
 		driver:     cfg.Driver,
 		database:   cfg.Name,
-		username:   username,
-		password:   password,
+		username:   cfg.Username,
+		password:   cfg.Password,
 		meta:       url.Values{},
 	}
 

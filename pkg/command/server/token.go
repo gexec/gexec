@@ -28,7 +28,7 @@ var (
 so scripts like Terraform or Ansible can start headless without the web
 interface. It works while the server runs and uses the same rules as the API.
 
-  export GEXEC_CLIENT_TOKEN=$(gexec-server token create --name terraform)`,
+  export GEXEC_SERVER_TOKEN=$(gexec-server token create --name terraform)`,
 	}
 
 	tokenCreateCmd = &cobra.Command{
@@ -92,13 +92,7 @@ func tokenOwner(ctx context.Context, storage *store.Store, cmd *cobra.Command) (
 	if name == "" {
 		bootstrap = cfg.Admin.Create
 
-		value, err := config.Value(cfg.Admin.Username)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to parse admin username secret: %w", err)
-		}
-
-		name = value
+		name = cfg.Admin.Username
 	}
 
 	if name == "" {
@@ -109,13 +103,7 @@ func tokenOwner(ctx context.Context, storage *store.Store, cmd *cobra.Command) (
 
 	if errors.Is(err, store.ErrUserNotFound) && bootstrap {
 		// The bootstrap admin exists before the first start of the server.
-		email, verr := config.Value(cfg.Admin.Email)
-
-		if verr != nil {
-			return nil, fmt.Errorf("failed to parse admin email secret: %w", verr)
-		}
-
-		if aerr := storage.Admin(name, email); aerr != nil {
+		if aerr := storage.Admin(name, cfg.Admin.Email); aerr != nil {
 			return nil, aerr
 		}
 
