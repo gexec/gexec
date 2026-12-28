@@ -1033,7 +1033,8 @@ did not run.
   wraps and `task docs:check` verifies it (prettier with the `*.md` override of
   `.prettierrc.json`, then `hack/docs/longlines.py`); the agent definitions in
   `.claude/agents` keep their one-line front matter, so prettier skips them and
-  they are wrapped by hand.
+  they are wrapped by hand. A reference would only hide the target of a badge, a
+  link to localhost or a mail address, those stay inline.
 
 **Hygiene**
 

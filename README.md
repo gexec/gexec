@@ -1,10 +1,11 @@
 # Gexec
 
-[![General Workflow][general-workflow-badge]][general-workflow]
-[![Codacy Badge][codacy-badge]][codacy] [![Discord][discord-badge]][discord]
-[![Go Reference][go-reference-badge]][go-reference]
-[![GitHub Repo][github-repo-badge]][github-repo]
-[![Hosted By: Cloudsmith][hosted-by-cloudsmith-badge]][hosted-by-cloudsmith]
+[![General Workflow](https://github.com/gexec/gexec/actions/workflows/general.yml/badge.svg)](https://github.com/gexec/gexec/actions/workflows/general.yml)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/10812ff088364821976ecaf4341a0225)](https://app.codacy.com/gh/gexec/gexec/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+[![Discord](https://img.shields.io/discord/1335976189025849395)](https://discord.gg/Yda8rD4ZkJ)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gexec/gexec.svg)](https://pkg.go.dev/github.com/gexec/gexec)
+[![GitHub Repo](https://img.shields.io/badge/github-repo-yellowgreen)](https://github.com/gexec/gexec)
+[![Hosted By: Cloudsmith](https://img.shields.io/badge/OSS%20hosting%20by-cloudsmith-blue?logo=cloudsmith&style=flat-square)](https://cloudsmith.com)
 
 <!-- prettier-ignore -->
 > [!CAUTION]
@@ -75,14 +76,15 @@ task watch:frontend
 ```
 
 The development server of the backend should be running on
-[http://localhost:8080][localhost-8080] while the frontend should be running on
-[http://localhost:5173][localhost-5173]. Generally it supports hot reloading
-which means the services are automatically restarted/reloaded on code changes.
+[http://localhost:8080](http://localhost:8080) while the frontend should be
+running on [http://localhost:5173](http://localhost:5173). Generally it supports
+hot reloading which means the services are automatically restarted/reloaded on
+code changes.
 
 ## Security
 
 If you find a security issue please contact
-[gexec@webhippie.de][security-contact] first.
+[gexec@webhippie.de](mailto:gexec@webhippie.de) first.
 
 ## Contributing
 
@@ -134,35 +136,16 @@ Copyright (c) 2025 Thomas Boerger <thomas@webhippie.de>
 
 [asdf]: https://asdf-vm.com/
 [cloudsmith]: https://cloudsmith.com/
-[codacy]:
-  https://app.codacy.com/gh/gexec/gexec/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade
-[codacy-badge]:
-  https://app.codacy.com/project/badge/Grade/10812ff088364821976ecaf4341a0225
 [commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [devcontainer]: https://containers.dev/
-[discord]: https://discord.gg/Yda8rD4ZkJ
-[discord-badge]: https://img.shields.io/discord/1335976189025849395
 [docs]: https://gexec.eu
 [downloads]: http://dl.gexec.eu
-[general-workflow]: https://github.com/gexec/gexec/actions/workflows/general.yml
-[general-workflow-badge]:
-  https://github.com/gexec/gexec/actions/workflows/general.yml/badge.svg
 [ghcr]: https://github.com/orgs/gexec/packages
-[github-repo]: https://github.com/gexec/gexec
-[github-repo-badge]: https://img.shields.io/badge/github-repo-yellowgreen
-[go-reference]: https://pkg.go.dev/github.com/gexec/gexec
-[go-reference-badge]: https://pkg.go.dev/badge/github.com/gexec/gexec.svg
 [gotask]: https://taskfile.dev/installation/
 [homebrew]: https://github.com/gexec/homebrew-gexec
-[hosted-by-cloudsmith]: https://cloudsmith.com
-[hosted-by-cloudsmith-badge]:
-  https://img.shields.io/badge/OSS%20hosting%20by-cloudsmith-blue?logo=cloudsmith&style=flat-square
-[localhost-5173]: http://localhost:5173
-[localhost-8080]: http://localhost:8080
 [mise]: https://mise.jdx.dev/
 [mise-install]: https://mise.jdx.dev/getting-started.html
 [pkgrepo]: https://cloudsmith.io/~gexec/repos/general/groups/
 [releases]: https://github.com/gexec/gexec/releases
-[security-contact]: mailto:gexec@webhippie.de
 [semver]: https://semver.org/
 [thomas-boerger]: https://github.com/tboerger
