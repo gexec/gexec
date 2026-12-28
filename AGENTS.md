@@ -696,6 +696,8 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
    answers 404, a denied platform operation 403, a check the backend cannot decide 503 (counted in
    `authz_check_errors_total`), for every rule kind. New paths go next to related ones, in the
    existing style of the file.
+   The contract has two security schemes only, `Header` (`X-API-Key`) and `Bearer`; both carry a
+   session token or an `gxt_` access token, told apart by the prefix. No Basic scheme.
 5. The frontend `frontend/client/` is now updated automatically — use the new
    typed client methods in your Vue feature modules
 

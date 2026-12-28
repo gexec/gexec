@@ -94,57 +94,35 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		slog.String("operation", operation),
 	)
 
+	var credential string
+
 	switch scheme {
 	case "Header":
-		header := input.RequestValidationInput.Request.Header.Get(
-			input.SecurityScheme.Name,
-		)
-
-		if header == "" {
-			return fmt.Errorf("missing authorization header")
-		}
-
-		t, err := token.Verify(
-			a.config.Auth.Session.Secret,
-			strings.TrimSpace(
-				header,
+		credential = strings.TrimSpace(
+			input.RequestValidationInput.Request.Header.Get(
+				input.SecurityScheme.Name,
 			),
 		)
 
-		if err != nil {
-			return fmt.Errorf("failed to parse auth token")
+		if credential == "" {
+			return fmt.Errorf("missing authorization header")
 		}
 
-		user, err := a.storage.Auth.ByID(
-			ctx,
-			t.Ident,
-		)
+	case "Bearer":
+		credential = bearerToken(input.RequestValidationInput.Request)
 
-		if err != nil {
-			logger.Error(
-				"Failed to find user",
-				slog.Any("error", err),
-				slog.String("user", t.Ident),
-			)
-
-			return fmt.Errorf("failed to find user")
+		if credential == "" {
+			return fmt.Errorf("missing authorization bearer")
 		}
 
-		logger.Debug(
-			"Authentication",
-			slog.String("user", t.Login),
-		)
+	default:
+		return fmt.Errorf("unknown security scheme: %s", scheme)
+	}
 
-		authenticating = user
+	accessToken := token.IsAccess(credential)
 
-	case "Token":
-		text := bearerToken(input.RequestValidationInput.Request)
-
-		if !token.IsAccess(text) {
-			return fmt.Errorf("missing access token")
-		}
-
-		access, user, err := a.storage.Tokens.Authenticate(ctx, text)
+	if accessToken {
+		access, user, err := a.storage.Tokens.Authenticate(ctx, credential)
 
 		if err != nil {
 			if !errors.Is(err, store.ErrTokenInvalid) {
@@ -170,30 +148,10 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		)
 
 		authenticating = user
-
-	case "Bearer":
-		header := input.RequestValidationInput.Request.Header.Get(
-			"Authorization",
-		)
-
-		if header == "" {
-			return fmt.Errorf("missing authorization bearer")
-		}
-
-		if token.IsAccess(bearerToken(input.RequestValidationInput.Request)) {
-			return fmt.Errorf("access tokens use their own scheme")
-		}
-
+	} else {
 		t, err := token.Verify(
 			a.config.Auth.Session.Secret,
-			strings.TrimSpace(
-				strings.Replace(
-					header,
-					"Bearer",
-					"",
-					1,
-				),
-			),
+			credential,
 		)
 
 		if err != nil {
@@ -221,42 +179,9 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		)
 
 		authenticating = user
-
-	case "Basic":
-		username, password, ok := input.RequestValidationInput.Request.BasicAuth()
-
-		if !ok {
-			return fmt.Errorf("missing credentials")
-		}
-
-		user, err := a.storage.Auth.ByCreds(
-			ctx,
-			username,
-			password,
-		)
-
-		if err != nil {
-			logger.Error(
-				"Wrong credentials",
-				slog.Any("error", err),
-				slog.String("user", username),
-			)
-
-			return fmt.Errorf("wrong credentials")
-		}
-
-		logger.Debug(
-			"Authentication",
-			slog.String("user", username),
-		)
-
-		authenticating = user
-
-	default:
-		return fmt.Errorf("unknown security scheme: %s", scheme)
 	}
 
-	if scheme != "Token" && authenticating.Kind == model.UserKindService {
+	if !accessToken && authenticating.Kind == model.UserKindService {
 		return fmt.Errorf("service accounts authenticate with access tokens only")
 	}
 

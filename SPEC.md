@@ -357,7 +357,11 @@ OpenTofu both speak, so that state is stored by Gexec without a plugin.
   the backend configuration through `TF_HTTP_*` environment variables with a
   short-lived, execution-scoped credential; no backend block is needed in the
   user's code. Users who run Terraform on their own machines authenticate with
-  an access token (§7.5).
+  an access token (§7.5). **Documented exception:** the HTTP backend client can
+  only send basic authentication, so the state endpoints (and only they) will
+  also accept `Authorization: Basic` with an access token as the password; the
+  username is ignored and an identity provider password is never accepted.
+  Nothing of this exists in the code yet.
 - **Storage:** metadata, version list and lock in the database
   (`states`, `state_versions`, `state_locks`); the document itself goes through
   `pkg/upload` (filesystem or object storage), **encrypted at rest** with the
@@ -505,9 +509,13 @@ additional external providers next to it.
   Deactivating or deleting the owner (also via SCIM or the identity provider
   sync) ends the use of all tokens at once, the owner is checked on every
   request.
-- Accepted as `Authorization: Bearer gxt_...` (security scheme `Token`),
-  ignoring the session logic completely; the other schemes refuse a `gxt_`
-  token. Operations that hand out credentials are marked `session: true` in
+- The contract has exactly two security schemes, `Header` (apiKey,
+  `X-API-Key`) and `Bearer` (http bearer). Basic authentication is not a
+  scheme: a password cannot work with an external identity provider, not even
+  through Dex. Both schemes carry either a session token or an access token;
+  the authentication tells them apart by the `gxt_` prefix, an access token is
+  looked up by its hash and ignores the session logic completely, anything else
+  is verified as a session token signed with `auth.session.secret`. Operations that hand out credentials are marked `session: true` in
   their `x-authz` rule and answer 403 to a token: creating, listing and
   revoking tokens and `/auth/refresh`. The id of a token, never
   the token, is used in logs and traces.
@@ -519,8 +527,7 @@ additional external providers next to it.
   Owning them by a project or group **(planned)**.
 - `gexec-client` takes the token from `--client-token` or `GEXEC_CLIENT_TOKEN`
   and sends it as a bearer token. Runner tokens are separate.
-- Not yet: restricting a token to one project, tokens as the basic auth
-  password of Terraform's HTTP backend (§6), a rate limit key per token (rate
+- Not yet: restricting a token to one project, a rate limit key per token (rate
   limiting is planned, the request context carries the token for it).
 
 ### 7.6 SCIM 2.0
@@ -1245,6 +1252,7 @@ signatures, goreleaser binaries, release notes from conventional commits
 | 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: every operation carries `x-authz`, the chi routes are registered from the generated server interface and the hand-written route tree and per-route middleware are gone. `gexec-server routes` prints the table. A denied project object answers 404 (before: 403), showing a project needs the `user` relation (before: any authenticated user). |
 | 2026-12-28 | Jobs that exhaust their deliveries or fail permanently move to a dead letter queue (stream `JOBS_DLQ`, `queue.dlq_max_age`) that platform admins manage through `/admin/dead-letters`, the `gexec-client admin dlq` commands and the web interface (§9.4a). |
 | 2026-12-28 | Access tokens are `gxt_pat_` and `gxt_sat_` secrets stored as a SHA-256 hash with scopes `read` and `write`, authorized live as their owner and refused on operations that hand out credentials (`x-authz` `session: true`). Service accounts are users of kind `service` managed by platform admins (§7.5). |
+| 2026-12-28 | The contract keeps two security schemes, `Header` and `Bearer`, each carrying a session token or a `gxt_` access token; Basic authentication and the separate `Token` scheme are removed (§7.5). |
 | 2026-12-28 | The ten year token of `/profile/token` and the whoami of `/auth/verify` are gone: personal access tokens replace the first, `/profile/self` the second. `/auth/login`, `/auth/refresh`, `/auth/redirect`, `/auth/providers`, `/auth/{provider}/request` and `/auth/{provider}/callback` stay until the browser login runs through the OIDC relying party only (§7.1). |
 | 2026-12-24 | Languages: English and German, with catalogs for frontend and backend. |
 

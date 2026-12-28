@@ -333,12 +333,37 @@ func TestServiceAccountsAreManagedByAdminsAndUseTokens(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, env.do(adminJWT, http.MethodGet, "/service-accounts/"+account.ID+"/tokens", nil).Code)
 }
 
-func TestAccessTokenIsNotAcceptedAsHeaderOrBasic(t *testing.T) {
+func TestAccessTokenWorksAsHeaderAndBearerOnly(t *testing.T) {
 	env := newTokenEnv(t)
 	_, secret := env.mint(env.member, "")
 
+	for name, set := range map[string]func(*http.Request){
+		"header": func(r *http.Request) { r.Header.Set("X-API-Key", secret) },
+		"bearer": func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+secret) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
+			set(req)
+
+			res := httptest.NewRecorder()
+			env.router.ServeHTTP(res, req)
+
+			require.Equal(t, http.StatusOK, res.Code)
+
+			// Credentials of a session are still refused for a token.
+			req = httptest.NewRequest(http.MethodGet, "/api/v1/auth/refresh", nil)
+			set(req)
+
+			res = httptest.NewRecorder()
+			env.router.ServeHTTP(res, req)
+
+			require.Equal(t, http.StatusForbidden, res.Code)
+		})
+	}
+
+	// Basic authentication is no scheme of the contract any more.
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
-	req.Header.Set("X-API-Key", secret)
+	req.SetBasicAuth("member", secret)
 
 	res := httptest.NewRecorder()
 	env.router.ServeHTTP(res, req)

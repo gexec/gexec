@@ -67,10 +67,6 @@ func Handle(ccmd *cobra.Command, args []string, fn HandleFunc) {
 				viper.GetString("server.token"),
 			),
 		)),
-		v1.WithRequestEditorFn(WithBasicAuth(
-			viper.GetString("server.username"),
-			viper.GetString("server.password"),
-		)),
 	)
 
 	if err != nil {
@@ -116,19 +112,6 @@ func WithTokenAuth(token string) v1.RequestEditorFn {
 			)
 		}
 
-		return nil
-	}
-}
-
-// WithBasicAuth integrates basic auth into the sdk.
-func WithBasicAuth(username, password string) v1.RequestEditorFn {
-	return func(_ context.Context, req *http.Request) error {
-		if username != "" && password != "" {
-			req.SetBasicAuth(
-				username,
-				password,
-			)
-		}
 		return nil
 	}
 }

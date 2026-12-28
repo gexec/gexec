@@ -70,12 +70,6 @@ func init() {
 
 	rootCmd.PersistentFlags().String("client-token", "", "Access token (gxt_...) of a user or service account, also GEXEC_CLIENT_TOKEN")
 	_ = viper.BindPFlag("client.token", rootCmd.PersistentFlags().Lookup("client-token"))
-
-	rootCmd.PersistentFlags().String("server-username", "", "Server username")
-	_ = viper.BindPFlag("server.username", rootCmd.PersistentFlags().Lookup("server-username"))
-
-	rootCmd.PersistentFlags().String("server-password", "", "Server password")
-	_ = viper.BindPFlag("server.password", rootCmd.PersistentFlags().Lookup("server-password"))
 }
 
 // Run parses the command line arguments and executes the program.
