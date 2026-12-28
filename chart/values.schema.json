@@ -1168,6 +1168,10 @@
               ],
               "description": "Username of an external queue"
             },
+            "dlq_max_age": {
+              "type": "string",
+              "description": "How long a job that could not be worked is kept in the dead letter queue"
+            },
             "tls": {
               "type": "object",
               "properties": {

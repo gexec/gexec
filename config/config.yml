@@ -243,6 +243,8 @@ queue:
     store: file # file|memory
     # Directory of the embedded queue state, on the filesystem.
     path: storage/queue
+  # How long a job that could not be worked is kept in the dead letter queue.
+  dlq_max_age: 720h
 
 # Rate limiting.
 ratelimit:

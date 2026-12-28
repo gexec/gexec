@@ -330,7 +330,7 @@ pkg/
   jobs/             Periodic background jobs on the durable queue
   command/          Cobra sub-command implementations (server/, runner/, client/; `server user` for local user CRUD) (server/, runner/, client/)
   config/           Configuration structs (mapped from env / file)
-  queue/            Broker: notifications (embedded or external NATS) and the durable job queue (JetStream)
+  queue/            Broker: notifications (embedded or external NATS), the durable job queue (JetStream) and its dead letter queue
   frontend/         Embeds the compiled frontend assets into the binary
   handler/          HTTP handler wiring
   manifest/         Manifest and metadata helpers
@@ -549,6 +549,9 @@ queue (`Broker.Enqueue` and `Broker.Work`, JetStream): every replica asks for a 
 the queue keeps one per period and one replica works it. A job is idempotent. Do not add tickers to
 `pkg/command`. Work that belongs to the domain, like the execution of a job by a runner in gexec, is
 not a background job.
+A job that exhausts its deliveries, or whose handler returns `queue.Permanent(err)`, moves to the dead letter
+queue (`JOBS_DLQ`, `queue.dlq_max_age`); platform admins retry or discard it with `gexec-client admin dlq`,
+the web interface or `/admin/dead-letters`. Never put secrets into the errors of a handler.
 
 **Adding a key** (all of it, in one change): the field in `pkg/config` (with a
 doc comment, which becomes the description in the schema, a
@@ -574,7 +577,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | `database` | `GEXEC_DATABASE_*` | Driver, host, credentials (SQLite by default) |
 | `auth` | `GEXEC_AUTH_*` | `session.secret` and `session.expire`, `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `GEXEC_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
-| `queue` | `GEXEC_QUEUE_*` | `driver` embedded or nats; `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
+| `queue` | `GEXEC_QUEUE_*` | `driver` embedded or nats; `dlq_max_age` (default `720h`); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `GEXEC_UPLOAD_*` | File storage (`file` or `s3`) |
 | `ratelimit` | `GEXEC_RATELIMIT_*` | Optional rate limiting (`memory` or `redis`) |
 | `scim` | `GEXEC_SCIM_*` | SCIM provisioning |

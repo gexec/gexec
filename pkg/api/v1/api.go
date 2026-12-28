@@ -41,6 +41,7 @@ func New(
 	uploads upload.Upload,
 	storage *store.Store,
 	stream ExecutionStream,
+	jobs DeadLetterQueue,
 ) *API {
 	return &API{
 		config:   cfg,
@@ -49,6 +50,7 @@ func New(
 		uploads:  uploads,
 		storage:  storage,
 		stream:   stream,
+		jobs:     jobs,
 	}
 }
 
@@ -60,6 +62,7 @@ type API struct {
 	uploads  upload.Upload
 	storage  *store.Store
 	stream   ExecutionStream
+	jobs     DeadLetterQueue
 }
 
 // RenderNotify is a helper to set a correct status for notifications.

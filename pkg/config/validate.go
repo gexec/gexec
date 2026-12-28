@@ -53,6 +53,10 @@ func (c *Config) Validate() error {
 		problem("authz.api is required with authz.mode=external")
 	}
 
+	if c.Queue.DLQMaxAge <= 0 {
+		problem("queue.dlq_max_age must be positive")
+	}
+
 	oneOf("queue.driver", c.Queue.Driver, QueueDriverEmbedded, QueueDriverNATS)
 	oneOf("queue.embedded.store", c.Queue.Embedded.Store, QueueStoreFile, QueueStoreMemory)
 

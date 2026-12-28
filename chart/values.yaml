@@ -591,6 +591,9 @@ config:
     # -- (string) Username of an external queue
     username: ~
 
+    # -- (string) How long a job that could not be worked is kept in the dead letter queue
+    dlq_max_age: 720h
+
     # -- (object) TLS to an external queue
     tls:
       # -- (bool) Use TLS

@@ -554,6 +554,43 @@ func ToSortOrderParam(val string) (SortOrderParam, error) {
 	return SortOrderParam(""), ErrSortOrderParam
 }
 
+// Defines values for ListDeadLettersParamsOrder.
+const (
+	ListDeadLettersParamsOrderAsc  ListDeadLettersParamsOrder = "asc"
+	ListDeadLettersParamsOrderDesc ListDeadLettersParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListDeadLettersParamsOrder enum.
+func (e ListDeadLettersParamsOrder) Valid() bool {
+	switch e {
+	case ListDeadLettersParamsOrderAsc:
+		return true
+	case ListDeadLettersParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrListDeadLettersParamsOrder defines an error if an invalid value gets mapped.
+	ErrListDeadLettersParamsOrder = fmt.Errorf("invalid type for ListDeadLettersParamsOrder")
+
+	stringToListDeadLettersParamsOrder = map[string]ListDeadLettersParamsOrder{
+		"asc":  ListDeadLettersParamsOrderAsc,
+		"desc": ListDeadLettersParamsOrderDesc,
+	}
+)
+
+// ToListDeadLettersParamsOrder acts as a helper to map a string to the defined enum.
+func ToListDeadLettersParamsOrder(val string) (ListDeadLettersParamsOrder, error) {
+	if res, ok := stringToListDeadLettersParamsOrder[val]; ok {
+		return res, nil
+	}
+
+	return ListDeadLettersParamsOrder(""), ErrListDeadLettersParamsOrder
+}
+
 // Defines values for ListGroupsParamsOrder.
 const (
 	ListGroupsParamsOrderAsc  ListGroupsParamsOrder = "asc"
@@ -1266,6 +1303,18 @@ type CredentialShell struct {
 	Username   *string `json:"username,omitempty"`
 }
 
+// DeadLetter A job of the queue that could not be worked, without its payload
+type DeadLetter struct {
+	Attempts  int       `json:"attempts"`
+	Error     string    `json:"error"`
+	FailedAt  time.Time `json:"failed_at"`
+	MessageID *string   `json:"message_id,omitempty"`
+	Queue     string    `json:"queue"`
+	Sequence  int64     `json:"sequence"`
+	Size      int64     `json:"size"`
+	TraceID   *string   `json:"trace_id,omitempty"`
+}
+
 // Environment Model to represent environment
 type Environment struct {
 	CreatedAt *time.Time           `json:"created_at,omitempty"`
@@ -1640,6 +1689,9 @@ type AuthStateParam = string
 // CredentialID defines model for CredentialParam.
 type CredentialID = string
 
+// DeadLetterParam defines model for DeadLetterParam.
+type DeadLetterParam = int64
+
 // EnvironmentID defines model for EnvironmentParam.
 type EnvironmentID = string
 
@@ -1708,6 +1760,14 @@ type BadCredentialsError = Notification
 
 // BadRequestError Generic response for errors and validations
 type BadRequestError = Notification
+
+// DeadLettersResponse defines model for DeadLettersResponse.
+type DeadLettersResponse struct {
+	DeadLetters []DeadLetter `json:"dead_letters"`
+	Limit       int64        `json:"limit"`
+	Offset      int64        `json:"offset"`
+	Total       int64        `json:"total"`
+}
 
 // GlobalEventsResponse defines model for GlobalEventsResponse.
 type GlobalEventsResponse struct {
@@ -2371,6 +2431,21 @@ type UserProjectPermBody struct {
 	Perm    string `json:"perm"`
 	Project string `json:"project"`
 }
+
+// ListDeadLettersParams defines parameters for ListDeadLetters.
+type ListDeadLettersParams struct {
+	// Order Sorting order
+	Order *ListDeadLettersParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+
+	// Limit Paging limit
+	Limit *PagingLimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Paging offset
+	Offset *PagingOffsetParam `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListDeadLettersParamsOrder defines parameters for ListDeadLetters.
+type ListDeadLettersParamsOrder string
 
 // LoginAuthJSONBody defines body for LoginAuth for application/json ContentType.
 type LoginAuthJSONBody struct {
@@ -3416,6 +3491,21 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// ListDeadLetters Fetch all dead letters of the job queue
+	//
+	// Corresponds with GET /admin/dead-letters (the `ListDeadLetters` operationId).
+	ListDeadLetters(ctx context.Context, params *ListDeadLettersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DiscardDeadLetter Discard a dead letter for good
+	//
+	// Corresponds with DELETE /admin/dead-letters/{sequence} (the `DiscardDeadLetter` operationId).
+	DiscardDeadLetter(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetryDeadLetter Put a dead letter back on its queue as a new job
+	//
+	// Corresponds with POST /admin/dead-letters/{sequence}/retry (the `RetryDeadLetter` operationId).
+	RetryDeadLetter(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// LoginAuthWithBody Authenticate an user by credentials
 	//
 	// Takes any type of body and a specified content type.
@@ -4435,6 +4525,51 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /users/{user_id}/projects (the `PermitUserProject` operationId).
 	PermitUserProject(ctx context.Context, userID UserID, body PermitUserProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// ListDeadLetters Fetch all dead letters of the job queue
+//
+// Corresponds with GET /admin/dead-letters (the `ListDeadLetters` operationId).
+func (c *Client) ListDeadLetters(ctx context.Context, params *ListDeadLettersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDeadLettersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DiscardDeadLetter Discard a dead letter for good
+//
+// Corresponds with DELETE /admin/dead-letters/{sequence} (the `DiscardDeadLetter` operationId).
+func (c *Client) DiscardDeadLetter(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiscardDeadLetterRequest(c.Server, sequence)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetryDeadLetter Put a dead letter back on its queue as a new job
+//
+// Corresponds with POST /admin/dead-letters/{sequence}/retry (the `RetryDeadLetter` operationId).
+func (c *Client) RetryDeadLetter(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetryDeadLetterRequest(c.Server, sequence)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // LoginAuthWithBody Authenticate an user by credentials
@@ -7075,6 +7210,152 @@ func (c *Client) PermitUserProject(ctx context.Context, userID UserID, body Perm
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewListDeadLettersRequest constructs an http.Request for the ListDeadLetters method
+func NewListDeadLettersRequest(server string, params *ListDeadLettersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/admin/dead-letters"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Order != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "order", *params.Order, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDiscardDeadLetterRequest constructs an http.Request for the DiscardDeadLetter method
+func NewDiscardDeadLetterRequest(server string, sequence DeadLetterParam) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sequence", sequence, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/admin/dead-letters/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRetryDeadLetterRequest constructs an http.Request for the RetryDeadLetter method
+func NewRetryDeadLetterRequest(server string, sequence DeadLetterParam) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sequence", sequence, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/admin/dead-letters/" + pathParam0 + "/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewLoginAuthRequest calls the generic LoginAuth builder with application/json body
@@ -13231,6 +13512,27 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// ListDeadLettersWithResponse Fetch all dead letters of the job queue
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/dead-letters (the `ListDeadLetters` operationId).
+	ListDeadLettersWithResponse(ctx context.Context, params *ListDeadLettersParams, reqEditors ...RequestEditorFn) (*ListDeadLettersResponse, error)
+
+	// DiscardDeadLetterWithResponse Discard a dead letter for good
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /admin/dead-letters/{sequence} (the `DiscardDeadLetter` operationId).
+	DiscardDeadLetterWithResponse(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*DiscardDeadLetterResponse, error)
+
+	// RetryDeadLetterWithResponse Put a dead letter back on its queue as a new job
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/dead-letters/{sequence}/retry (the `RetryDeadLetter` operationId).
+	RetryDeadLetterWithResponse(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*RetryDeadLetterResponse, error)
+
 	// LoginAuthWithBodyWithResponse Authenticate an user by credentials
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -14366,6 +14668,185 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /users/{user_id}/projects (the `PermitUserProject` operationId).
 	PermitUserProjectWithResponse(ctx context.Context, userID UserID, body PermitUserProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*PermitUserProjectResponse, error)
+}
+
+type ListDeadLettersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DeadLettersResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDeadLettersResponse) GetJSON200() *DeadLettersResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListDeadLettersResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListDeadLettersResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDeadLettersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDeadLettersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDeadLettersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDeadLettersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DiscardDeadLetterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SuccessMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DiscardDeadLetterResponse) GetJSON200() *SuccessMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DiscardDeadLetterResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DiscardDeadLetterResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DiscardDeadLetterResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DiscardDeadLetterResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DiscardDeadLetterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DiscardDeadLetterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DiscardDeadLetterResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetryDeadLetterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SuccessMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RetryDeadLetterResponse) GetJSON200() *SuccessMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetryDeadLetterResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetryDeadLetterResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r RetryDeadLetterResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r RetryDeadLetterResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetryDeadLetterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetryDeadLetterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetryDeadLetterResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type LoginAuthResponse struct {
@@ -21909,6 +22390,45 @@ func (r PermitUserProjectResponse) ContentType() string {
 	return ""
 }
 
+// ListDeadLettersWithResponse Fetch all dead letters of the job queue
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/dead-letters (the `ListDeadLetters` operationId).
+func (c *ClientWithResponses) ListDeadLettersWithResponse(ctx context.Context, params *ListDeadLettersParams, reqEditors ...RequestEditorFn) (*ListDeadLettersResponse, error) {
+	rsp, err := c.ListDeadLetters(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDeadLettersResponse(rsp)
+}
+
+// DiscardDeadLetterWithResponse Discard a dead letter for good
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /admin/dead-letters/{sequence} (the `DiscardDeadLetter` operationId).
+func (c *ClientWithResponses) DiscardDeadLetterWithResponse(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*DiscardDeadLetterResponse, error) {
+	rsp, err := c.DiscardDeadLetter(ctx, sequence, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiscardDeadLetterResponse(rsp)
+}
+
+// RetryDeadLetterWithResponse Put a dead letter back on its queue as a new job
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/dead-letters/{sequence}/retry (the `RetryDeadLetter` operationId).
+func (c *ClientWithResponses) RetryDeadLetterWithResponse(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*RetryDeadLetterResponse, error) {
+	rsp, err := c.RetryDeadLetter(ctx, sequence, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetryDeadLetterResponse(rsp)
+}
+
 // LoginAuthWithBodyWithResponse Authenticate an user by credentials
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -24015,6 +24535,140 @@ func (c *ClientWithResponses) PermitUserProjectWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParsePermitUserProjectResponse(rsp)
+}
+
+// ParseListDeadLettersResponse parses an HTTP response from a ListDeadLettersWithResponse call
+func ParseListDeadLettersResponse(rsp *http.Response) (*ListDeadLettersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDeadLettersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DeadLettersResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDiscardDeadLetterResponse parses an HTTP response from a DiscardDeadLetterWithResponse call
+func ParseDiscardDeadLetterResponse(rsp *http.Response) (*DiscardDeadLetterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DiscardDeadLetterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SuccessMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetryDeadLetterResponse parses an HTTP response from a RetryDeadLetterWithResponse call
+func ParseRetryDeadLetterResponse(rsp *http.Response) (*RetryDeadLetterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetryDeadLetterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SuccessMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseLoginAuthResponse parses an HTTP response from a LoginAuthWithResponse call
@@ -29904,6 +30558,15 @@ func ParsePermitUserProjectResponse(rsp *http.Response) (*PermitUserProjectRespo
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListDeadLetters Fetch all dead letters of the job queue
+	// (GET /admin/dead-letters)
+	ListDeadLetters(w http.ResponseWriter, r *http.Request, params ListDeadLettersParams)
+	// DiscardDeadLetter Discard a dead letter for good
+	// (DELETE /admin/dead-letters/{sequence})
+	DiscardDeadLetter(w http.ResponseWriter, r *http.Request, sequence DeadLetterParam)
+	// RetryDeadLetter Put a dead letter back on its queue as a new job
+	// (POST /admin/dead-letters/{sequence}/retry)
+	RetryDeadLetter(w http.ResponseWriter, r *http.Request, sequence DeadLetterParam)
 	// LoginAuth Authenticate an user by credentials
 	// (POST /auth/login)
 	LoginAuth(w http.ResponseWriter, r *http.Request)
@@ -30238,6 +30901,24 @@ type ServerInterface interface {
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
+
+// ListDeadLetters Fetch all dead letters of the job queue
+// (GET /admin/dead-letters)
+func (_ Unimplemented) ListDeadLetters(w http.ResponseWriter, r *http.Request, params ListDeadLettersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DiscardDeadLetter Discard a dead letter for good
+// (DELETE /admin/dead-letters/{sequence})
+func (_ Unimplemented) DiscardDeadLetter(w http.ResponseWriter, r *http.Request, sequence DeadLetterParam) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RetryDeadLetter Put a dead letter back on its queue as a new job
+// (POST /admin/dead-letters/{sequence}/retry)
+func (_ Unimplemented) RetryDeadLetter(w http.ResponseWriter, r *http.Request, sequence DeadLetterParam) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // LoginAuth Authenticate an user by credentials
 // (POST /auth/login)
@@ -30907,6 +31588,117 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListDeadLetters operation middleware
+func (siw *ServerInterfaceWrapper) ListDeadLetters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDeadLettersParams
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDeadLetters(w, r, params)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DiscardDeadLetter operation middleware
+func (siw *ServerInterfaceWrapper) DiscardDeadLetter(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sequence" -------------
+	var sequence DeadLetterParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sequence", chi.URLParam(r, "sequence"), &sequence, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sequence", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiscardDeadLetter(w, r, sequence)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryDeadLetter operation middleware
+func (siw *ServerInterfaceWrapper) RetryDeadLetter(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sequence" -------------
+	var sequence DeadLetterParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sequence", chi.URLParam(r, "sequence"), &sequence, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sequence", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryDeadLetter(w, r, sequence)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // LoginAuth operation middleware
 func (siw *ServerInterfaceWrapper) LoginAuth(w http.ResponseWriter, r *http.Request) {
@@ -35774,6 +36566,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/users/{user_id}/projects", wrapper.PermitUserProject)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/dead-letters", wrapper.ListDeadLetters)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/dead-letters/{sequence}", wrapper.DiscardDeadLetter)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/dead-letters/{sequence}/retry", wrapper.RetryDeadLetter)
+	})
 
 	return r
 }
@@ -35783,143 +36584,149 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"h5f+0+3T/w8A",
+	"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",
+	"n/53AA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

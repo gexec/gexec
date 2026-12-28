@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/gexec/gexec/pkg/tracing"
@@ -30,12 +31,39 @@ const (
 	// handed to another worker.
 	jobAckWait = 2 * time.Minute
 
-	// jobMaxDeliver is how often a failing job is tried before it is dropped.
+	// jobMaxDeliver is how often a failing job is tried before it is moved to
+	// the dead letter queue.
 	jobMaxDeliver = 5
 )
 
-// jobRetryDelay is the pause before a failed job is tried again.
-var jobRetryDelay = 30 * time.Second
+var (
+	// jobRetryDelay is the pause before a failed job is tried again.
+	jobRetryDelay = 30 * time.Second
+
+	// jobAckWaitFor and jobMaxDeliverFor are the limits a new worker gets,
+	// tests shorten them.
+	jobAckWaitFor    = jobAckWait
+	jobMaxDeliverFor = jobMaxDeliver
+)
+
+// permanentError marks a failure that no retry can fix.
+type permanentError struct {
+	err error
+}
+
+func (p *permanentError) Error() string { return p.err.Error() }
+func (p *permanentError) Unwrap() error { return p.err }
+
+// Permanent wraps the error of a handler that retrying cannot fix, like a
+// payload that does not parse. The job is moved to the dead letter queue at
+// once instead of being tried again.
+func Permanent(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	return &permanentError{err: err}
+}
 
 // SetRetryDelay changes the pause before a failed job is tried again, tests
 // shorten it.
@@ -52,10 +80,16 @@ type Handler func(ctx context.Context, payload []byte) error
 // connection.
 type durable struct {
 	js jetstream.JetStream
+	nc *nats.Conn
+
+	mu   sync.RWMutex
+	hook func(queue string)
+
+	stopAdvisory func() error
 }
 
 // newDurable makes sure the stream of the job queues exists.
-func newDurable(ctx context.Context, nc *nats.Conn, storage jetstream.StorageType) (*durable, error) {
+func newDurable(ctx context.Context, nc *nats.Conn, storage jetstream.StorageType, maxAge time.Duration) (*durable, error) {
 	js, err := jetstream.New(nc)
 
 	if err != nil {
@@ -72,7 +106,28 @@ func newDurable(ctx context.Context, nc *nats.Conn, storage jetstream.StorageTyp
 		return nil, fmt.Errorf("failed to create the stream of the job queues: %w", err)
 	}
 
-	return &durable{js: js}, nil
+	if maxAge <= 0 {
+		maxAge = defaultDeadLetterMaxAge
+	}
+
+	if _, err := js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
+		Name:       deadStream,
+		Subjects:   []string{deadPrefix + ">"},
+		Retention:  jetstream.LimitsPolicy,
+		Storage:    storage,
+		MaxAge:     maxAge,
+		Duplicates: min(jobDedupe, maxAge),
+	}); err != nil {
+		return nil, fmt.Errorf("failed to create the stream of the dead letters: %w", err)
+	}
+
+	d := &durable{js: js, nc: nc}
+
+	if err := d.watchExhausted(); err != nil {
+		return nil, err
+	}
+
+	return d, nil
 }
 
 // Enqueue stores a job durably. A job whose id was enqueued before, inside the
@@ -113,8 +168,8 @@ func (d *durable) Work(ctx context.Context, name string, handler Handler) (func(
 		Durable:       name,
 		FilterSubject: jobPrefix + name,
 		AckPolicy:     jetstream.AckExplicitPolicy,
-		AckWait:       jobAckWait,
-		MaxDeliver:    jobMaxDeliver,
+		AckWait:       jobAckWaitFor,
+		MaxDeliver:    jobMaxDeliverFor,
 	})
 
 	if err != nil {
@@ -122,7 +177,7 @@ func (d *durable) Work(ctx context.Context, name string, handler Handler) (func(
 	}
 
 	cc, err := consumer.Consume(func(msg jetstream.Msg) {
-		work(name, handler, msg)
+		d.work(name, handler, msg)
 	})
 
 	if err != nil {
@@ -136,9 +191,10 @@ func (d *durable) Work(ctx context.Context, name string, handler Handler) (func(
 	}, nil
 }
 
-// work runs one job and settles the message.
-func work(name string, handler Handler, msg jetstream.Msg) {
-	ctx, cancel := context.WithTimeout(context.Background(), jobAckWait)
+// work runs one job and settles the message. A job that fails for its last
+// delivery, or with a permanent error, is moved to the dead letter queue.
+func (d *durable) work(name string, handler Handler, msg jetstream.Msg) {
+	ctx, cancel := context.WithTimeout(context.Background(), jobAckWaitFor)
 	defer cancel()
 
 	header := msg.Headers()
@@ -164,11 +220,35 @@ func work(name string, handler Handler, msg jetstream.Msg) {
 		slog.String("job", name),
 	)
 
-	if meta, merr := msg.Metadata(); merr == nil && meta.NumDelivered >= jobMaxDeliver {
+	attempts := uint64(1)
+
+	if meta, merr := msg.Metadata(); merr == nil {
+		attempts = meta.NumDelivered
+	}
+
+	var permanent *permanentError
+
+	if errors.As(err, &permanent) || attempts >= uint64(jobMaxDeliverFor) {
+		reason := err.Error()
+
+		if err := d.deadLetter(ctx, name, msg.Data(), header, reason, int(attempts), ""); err != nil {
+			slog.Error(
+				"Failed to move job to the dead letter queue",
+				slog.Any("error", err),
+				slog.String("job", name),
+			)
+
+			// The delivery limit decides: the job stays in the queue and
+			// the advisory of the exhausted deliveries moves it later.
+			_ = msg.NakWithDelay(jobRetryDelay)
+
+			return
+		}
+
 		slog.Error(
-			"Dropped job after too many tries",
+			"Moved job to the dead letter queue",
 			slog.String("job", name),
-			slog.Uint64("tries", meta.NumDelivered),
+			slog.Uint64("tries", attempts),
 		)
 
 		_ = msg.Term()

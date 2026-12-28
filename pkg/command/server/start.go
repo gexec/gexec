@@ -125,6 +125,8 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		metrics.WithToken(cfg.Metrics.Token),
 	)
 
+	registry.Registry.MustRegister(queue.NewDeadLetterMetrics(registry.Namespace, broker))
+
 	hub := dispatch.NewHub(broker, registry)
 
 	storage, err := store.NewStore(
@@ -267,6 +269,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 				uploads,
 				storage,
 				hub,
+				broker,
 			),
 			ReadTimeout:  5 * time.Second,
 			WriteTimeout: 10 * time.Second,

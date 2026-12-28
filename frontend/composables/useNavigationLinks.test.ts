@@ -91,6 +91,7 @@ describe('useNavigationLinks', () => {
       '/admin/groups',
       '/admin/runners',
       '/admin/events',
+      '/admin/dead-letters',
     ])
   })
 })

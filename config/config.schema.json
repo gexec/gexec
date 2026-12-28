@@ -945,6 +945,13 @@
             "null"
           ]
         },
+        "dlq_max_age": {
+          "description": "How long a job that could not be worked is kept in the dead letter queue.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "driver": {
           "description": "Queue driver: embedded or nats.",
           "enum": [

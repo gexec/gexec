@@ -44,7 +44,7 @@ func newExternal(cfg config.Queue) (Broker, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	jobs, err := newDurable(ctx, nc, jetstream.FileStorage)
+	jobs, err := newDurable(ctx, nc, jetstream.FileStorage, cfg.DLQMaxAge)
 
 	if err != nil {
 		nc.Close()
@@ -87,6 +87,10 @@ func (e *external) Ready(ctx context.Context) error {
 }
 
 func (e *external) Close() error {
+	if e.stopAdvisory != nil {
+		_ = e.stopAdvisory()
+	}
+
 	if err := e.nc.Drain(); err != nil {
 		e.nc.Close()
 	}

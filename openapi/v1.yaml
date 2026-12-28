@@ -2803,6 +2803,69 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /admin/dead-letters:
+    get:
+      summary: "Fetch all dead letters of the job queue"
+      operationId: "ListDeadLetters"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/DeadLettersResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters/{sequence}:
+    delete:
+      summary: "Discard a dead letter for good"
+      operationId: "DiscardDeadLetter"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/DeadLetterParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters/{sequence}/retry:
+    post:
+      summary: "Put a dead letter back on its queue as a new job"
+      operationId: "RetryDeadLetter"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/DeadLetterParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
 components:
   securitySchemes:
     Header:
@@ -3022,6 +3085,17 @@ components:
       required: true
       x-example: "jdoe"
       x-go-name: "UserID"
+
+    DeadLetterParam:
+      in: "path"
+      name: "sequence"
+      description: "The sequence of a dead letter"
+      schema:
+        type: "integer"
+        format: "int64"
+        minimum: 1
+      required: true
+      x-example: 1
 
   requestBodies:
     RedirectAuthBody:
@@ -4937,6 +5011,32 @@ components:
                 items:
                   $ref: "#/components/schemas/UserProject"
 
+    DeadLettersResponse:
+      description: "A collection of dead letters"
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "total"
+              - "limit"
+              - "offset"
+              - "dead_letters"
+            properties:
+              total:
+                type: integer
+                format: int64
+              limit:
+                type: integer
+                format: int64
+              offset:
+                type: integer
+                format: int64
+              dead_letters:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/DeadLetter"
+
   schemas:
     AuthToken:
       type: "object"
@@ -5925,6 +6025,42 @@ components:
           type: "array"
           items:
             $ref: "#/components/schemas/Validation"
+
+    DeadLetter:
+      title: "DeadLetter"
+      description: "A job of the queue that could not be worked, without its payload"
+      type: "object"
+      required:
+        - "sequence"
+        - "queue"
+        - "error"
+        - "attempts"
+        - "failed_at"
+        - "size"
+      properties:
+        sequence:
+          type: "integer"
+          format: "int64"
+        queue:
+          type: "string"
+        error:
+          type: "string"
+        attempts:
+          type: "integer"
+        failed_at:
+          type: "string"
+          format: "date-time"
+        trace_id:
+          type: "string"
+          x-omitempty: true
+          x-go-name: "TraceID"
+        message_id:
+          type: "string"
+          x-omitempty: true
+          x-go-name: "MessageID"
+        size:
+          type: "integer"
+          format: "int64"
 
     Validation:
       title: "Validation"

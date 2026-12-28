@@ -13,6 +13,7 @@ import {
   History,
   Play,
   Server,
+  OctagonAlert,
 } from 'lucide-vue-next'
 import { computed, unref } from 'vue'
 
@@ -100,6 +101,11 @@ export function useNavigationLinks() {
           name: 'Events',
           url: '/admin/events',
           icon: History,
+        },
+        {
+          name: 'Dead letters',
+          url: '/admin/dead-letters',
+          icon: OctagonAlert,
         },
       ],
     }

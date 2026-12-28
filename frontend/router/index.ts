@@ -131,6 +131,12 @@ const routes = [
     component: () => import('../feature/events/views/GlobalEvents.vue'),
     meta: { auth: true },
   },
+  {
+    name: 'dead-letters',
+    path: '/admin/dead-letters',
+    component: () => import('../feature/dead-letters/views/DeadLetters.vue'),
+    meta: { auth: true },
+  },
 
   {
     path: '/:pathMatch(.*)*',

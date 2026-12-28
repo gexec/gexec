@@ -20,6 +20,7 @@ import (
 	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/middleware/current"
 	"github.com/gexec/gexec/pkg/middleware/header"
+	"github.com/gexec/gexec/pkg/queue"
 	"github.com/gexec/gexec/pkg/scim"
 	"github.com/gexec/gexec/pkg/store"
 	"github.com/gexec/gexec/pkg/tracing"
@@ -39,6 +40,7 @@ func Server(
 	uploads upload.Upload,
 	storage *store.Store,
 	hub *dispatch.Hub,
+	jobs queue.Broker,
 ) *chi.Mux {
 	mux := chi.NewRouter()
 
@@ -163,6 +165,7 @@ func Server(
 				uploads,
 				storage,
 				hub,
+				jobs,
 			)
 
 			operations, err := v1.LoadOperations(swagger)

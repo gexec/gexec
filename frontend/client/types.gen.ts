@@ -493,6 +493,22 @@ export type Notification = {
 }
 
 /**
+ * DeadLetter
+ *
+ * A job of the queue that could not be worked, without its payload
+ */
+export type DeadLetter = {
+  sequence: number
+  queue: string
+  error: string
+  attempts: number
+  failed_at: string
+  trace_id?: string
+  message_id?: string
+  size: number
+}
+
+/**
  * Validation
  *
  * General structure to show validation errors
@@ -900,6 +916,11 @@ export type GroupParam = string
  * A user identifier or slug
  */
 export type UserParam = string
+
+/**
+ * The sequence of a dead letter
+ */
+export type DeadLetterParam = number
 
 /**
  * The redirect token to authenticate
@@ -6924,3 +6945,132 @@ export type PermitUserProjectResponses = {
 
 export type PermitUserProjectResponse =
   PermitUserProjectResponses[keyof PermitUserProjectResponses]
+
+export type ListDeadLettersData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/admin/dead-letters'
+}
+
+export type ListDeadLettersErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListDeadLettersError =
+  ListDeadLettersErrors[keyof ListDeadLettersErrors]
+
+export type ListDeadLettersResponses = {
+  /**
+   * A collection of dead letters
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    dead_letters: Array<DeadLetter>
+  }
+}
+
+export type ListDeadLettersResponse =
+  ListDeadLettersResponses[keyof ListDeadLettersResponses]
+
+export type DiscardDeadLetterData = {
+  body?: never
+  path: {
+    /**
+     * The sequence of a dead letter
+     */
+    sequence: number
+  }
+  query?: never
+  url: '/admin/dead-letters/{sequence}'
+}
+
+export type DiscardDeadLetterErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DiscardDeadLetterError =
+  DiscardDeadLetterErrors[keyof DiscardDeadLetterErrors]
+
+export type DiscardDeadLetterResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DiscardDeadLetterResponse =
+  DiscardDeadLetterResponses[keyof DiscardDeadLetterResponses]
+
+export type RetryDeadLetterData = {
+  body?: never
+  path: {
+    /**
+     * The sequence of a dead letter
+     */
+    sequence: number
+  }
+  query?: never
+  url: '/admin/dead-letters/{sequence}/retry'
+}
+
+export type RetryDeadLetterErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type RetryDeadLetterError =
+  RetryDeadLetterErrors[keyof RetryDeadLetterErrors]
+
+export type RetryDeadLetterResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type RetryDeadLetterResponse =
+  RetryDeadLetterResponses[keyof RetryDeadLetterResponses]
