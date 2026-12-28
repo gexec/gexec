@@ -19,6 +19,9 @@ export type AuthConfig = {
  * Model to represent profile
  */
 export type Profile = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
@@ -87,6 +90,9 @@ export type Output = {
  * Model to represent project
  */
 export type Project = {
+  /**
+   * A ULID
+   */
   id?: string
   slug?: string
   name?: string
@@ -100,6 +106,9 @@ export type Project = {
  * Model to represent credential
  */
 export type Credential = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   slug?: string
@@ -139,6 +148,9 @@ export type CredentialLogin = {
  * Model to represent repository
  */
 export type Repository = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   credential_id?: string
@@ -157,6 +169,9 @@ export type Repository = {
  * Model to represent inventory
  */
 export type Inventory = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   repository_id?: string
@@ -179,6 +194,9 @@ export type Inventory = {
  * Model to represent environment
  */
 export type Environment = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   slug?: string
@@ -195,6 +213,9 @@ export type Environment = {
  * Model to represent environment secret
  */
 export type EnvironmentSecret = {
+  /**
+   * A ULID
+   */
   id?: string
   name?: string
   kind?: 'var' | 'env'
@@ -207,6 +228,9 @@ export type EnvironmentSecret = {
  * Model to represent environment value
  */
 export type EnvironmentValue = {
+  /**
+   * A ULID
+   */
   id?: string
   name?: string
   kind?: 'var' | 'env'
@@ -219,6 +243,9 @@ export type EnvironmentValue = {
  * Model to represent template
  */
 export type Template = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   repository_id?: string
@@ -248,6 +275,9 @@ export type Template = {
  * Model to represent template survey
  */
 export type TemplateSurvey = {
+  /**
+   * A ULID
+   */
   id?: string
   name?: string
   title?: string
@@ -263,6 +293,9 @@ export type TemplateSurvey = {
  * Model to represent template value
  */
 export type TemplateValue = {
+  /**
+   * A ULID
+   */
   id?: string
   name?: string
   value?: string
@@ -274,6 +307,9 @@ export type TemplateValue = {
  * Model to represent template vault
  */
 export type TemplateVault = {
+  /**
+   * A ULID
+   */
   id?: string
   credential_id?: string
   credential?: Credential
@@ -288,6 +324,9 @@ export type TemplateVault = {
  * Model to represent schedule
  */
 export type Schedule = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   template_id?: string
@@ -314,6 +353,9 @@ export type Schedule = {
  * Model to represent runner
  */
 export type Runner = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   project?: Project
@@ -330,6 +372,9 @@ export type Runner = {
  * Model to represent execution
  */
 export type Execution = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   template_id?: string
@@ -352,6 +397,9 @@ export type Execution = {
  * Model to represent group
  */
 export type Group = {
+  /**
+   * A ULID
+   */
   id?: string
   slug?: string
   name?: string
@@ -380,6 +428,9 @@ export type GroupProject = {
  * Model to represent user
  */
 export type User = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
@@ -499,6 +550,9 @@ export type Notification = {
  * An access token without its secret
  */
 export type AccessToken = {
+  /**
+   * A ULID
+   */
   id: string
   name: string
   prefix: string
@@ -523,6 +577,9 @@ export type AccessTokenCreated = AccessToken & {
  * A non-interactive user for automation
  */
 export type ServiceAccount = {
+  /**
+   * A ULID
+   */
   id: string
   username: string
   fullname?: string
@@ -563,6 +620,9 @@ export type Validation = {
  * Model to represent profile
  */
 export type ProfileWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string
@@ -620,6 +680,9 @@ export type OutputWritable = {
  * Model to represent project
  */
 export type ProjectWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   slug?: string
   name?: string
@@ -631,6 +694,9 @@ export type ProjectWritable = {
  * Model to represent credential
  */
 export type CredentialWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   slug?: string
@@ -647,6 +713,9 @@ export type CredentialWritable = {
  * Model to represent repository
  */
 export type RepositoryWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   credential_id?: string
@@ -662,6 +731,9 @@ export type RepositoryWritable = {
  * Model to represent inventory
  */
 export type InventoryWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   repository_id?: string
@@ -679,6 +751,9 @@ export type InventoryWritable = {
  * Model to represent environment
  */
 export type EnvironmentWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   slug?: string
@@ -693,6 +768,9 @@ export type EnvironmentWritable = {
  * Model to represent template
  */
 export type TemplateWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   repository_id?: string
@@ -717,6 +795,9 @@ export type TemplateWritable = {
  * Model to represent template vault
  */
 export type TemplateVaultWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   credential_id?: string
   name?: string
@@ -730,6 +811,9 @@ export type TemplateVaultWritable = {
  * Model to represent schedule
  */
 export type ScheduleWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   template_id?: string
@@ -745,6 +829,9 @@ export type ScheduleWritable = {
  * Model to represent runner
  */
 export type RunnerWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   slug?: string
@@ -758,6 +845,9 @@ export type RunnerWritable = {
  * Model to represent execution
  */
 export type ExecutionWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   project_id?: string
   template_id?: string
@@ -777,6 +867,9 @@ export type ExecutionWritable = {
  * Model to represent group
  */
 export type GroupWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   slug?: string
   name?: string
@@ -799,6 +892,9 @@ export type GroupProjectWritable = {
  * Model to represent user
  */
 export type UserWritable = {
+  /**
+   * A ULID
+   */
   id?: string
   username?: string
   password?: string

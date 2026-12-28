@@ -20,8 +20,10 @@ func init() {
 			TokenHash  string     `bun:"type:varchar(64)"`
 			Status     string     `bun:"type:varchar(32),default:'offline'"`
 			LastSeenAt *time.Time `bun:",nullzero"`
-			CreatedAt  time.Time  `bun:",nullzero,notnull,default:current_timestamp"`
-			UpdatedAt  time.Time  `bun:",nullzero,notnull,default:current_timestamp"`
+			// ConnectionID is the connection that most recently registered.
+			ConnectionID string    `bun:",nullzero,type:varchar(26)"`
+			CreatedAt    time.Time `bun:",nullzero,notnull,default:current_timestamp"`
+			UpdatedAt    time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 		}
 
 		if _, err := db.NewCreateTable().

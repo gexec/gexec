@@ -12,14 +12,16 @@ func init() {
 		type User struct {
 			bun.BaseModel `bun:"table:users"`
 
-			ID        string    `bun:",pk,type:varchar(26)"`
-			Scim      string    `bun:"type:varchar(255)"`
-			Username  string    `bun:",unique,type:varchar(255)"`
-			Hashword  string    `bun:"type:varchar(255)"`
-			Email     string    `bun:"type:varchar(255)"`
-			Fullname  string    `bun:"type:varchar(255)"`
-			Active    bool      `bun:"default:false"`
-			Admin     bool      `bun:"default:false"`
+			ID       string `bun:",pk,type:varchar(26)"`
+			Scim     string `bun:"type:varchar(255)"`
+			Username string `bun:",unique,type:varchar(255)"`
+			Hashword string `bun:"type:varchar(255)"`
+			Email    string `bun:"type:varchar(255)"`
+			Fullname string `bun:"type:varchar(255)"`
+			Active   bool   `bun:"default:false"`
+			Admin    bool   `bun:"default:false"`
+			// Kind tells a person (user) from a service account (service).
+			Kind      string    `bun:"type:varchar(16),notnull,default:'user'"`
 			CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 			UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 		}
