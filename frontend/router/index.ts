@@ -3,6 +3,7 @@ import NotFound from '@/feature/not-found/views/NotFound.vue'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { unref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
+import { homeRoute } from './home'
 
 const routes = [
   {
@@ -225,17 +226,11 @@ router.beforeEach(async (to) => {
   }
 
   if (to.path === '/') {
-    return {
-      name: 'dashboard',
-      params: { project_slug: unref(projectsStore.projects).at(0)!.slug },
-    }
+    return homeRoute(unref(projectsStore.projects))
   }
 
   if (to.name === 'signin' && unref(authStore.isAuthenticated)) {
-    return {
-      name: 'dashboard',
-      params: { project_slug: unref(projectsStore.projects).at(0)!.slug },
-    }
+    return homeRoute(unref(projectsStore.projects))
   }
 })
 
