@@ -24,6 +24,8 @@ x-server: &server
     GEXEC_DATABASE_USERNAME: gexec
     GEXEC_DATABASE_PASSWORD: gexec
     GEXEC_DATABASE_NAME: gexec
+    # The servers never migrate on start, the migrate service does it once.
+    GEXEC_DATABASE_MIGRATE: "false"
     # The embedded authz keeps its tuples in a database of its own, which is
     # shared that way. A sqlite file would be private to each server.
     GEXEC_AUTHZ_DRIVER: postgres
@@ -47,6 +49,8 @@ x-server: &server
     timeout: 2s
     retries: 30
   depends_on:
+    migrate:
+      condition: service_completed_successfully
     postgres:
       condition: service_healthy
     nats-1:
@@ -84,6 +88,17 @@ services:
   nats-3:
     <<: *nats
     command: ["-n", "nats-3", "--cluster_name", "gexec", "--cluster", "nats://0.0.0.0:6222", "--routes", "nats://nats-1:6222,nats://nats-2:6222"]
+
+  # Migrates the database and the embedded authz datastore once, before any
+  # server starts.
+  migrate:
+    <<: *server
+    command: ["database", "migrate"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   server-1:
     <<: *server
