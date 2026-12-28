@@ -2,7 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../providers/GlobalEventsProvider', () => ({
-  default: { template: '<div data-provider="GlobalEventsProvider"><slot /></div>' },
+  default: {
+    template: '<div data-provider="GlobalEventsProvider"><slot /></div>',
+  },
 }))
 
 vi.mock('../components/GlobalEventsList', () => ({
@@ -21,6 +23,12 @@ describe('GlobalEvents', () => {
   it('nests the list inside its providers in order', () => {
     const wrapper = mount(GlobalEvents)
 
-    expect(wrapper.find('[data-provider="GlobalEventsProvider"] [data-list="GlobalEventsList"]').exists()).toBe(true)
+    expect(
+      wrapper
+        .find(
+          '[data-provider="GlobalEventsProvider"] [data-list="GlobalEventsList"]'
+        )
+        .exists()
+    ).toBe(true)
   })
 })

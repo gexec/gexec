@@ -25,8 +25,7 @@ import DialogNewGlobalRunner from '../DialogNewGlobalRunner'
 import DialogEditGlobalRunner from '../DialogEditGlobalRunner'
 import DialogDeleteGlobalRunner from '../DialogDeleteGlobalRunner'
 
-const { runners, loadRunners, updateRunner, removeRunner } =
-  useGlobalRunners()
+const { runners, loadRunners, updateRunner, removeRunner } = useGlobalRunners()
 
 const features = tableFeatures({
   columnFilteringFeature,

@@ -21,6 +21,10 @@ describe('Events', () => {
   it('nests the list inside its providers in order', () => {
     const wrapper = mount(Events)
 
-    expect(wrapper.find('[data-provider="EventsProvider"] [data-list="EventsList"]').exists()).toBe(true)
+    expect(
+      wrapper
+        .find('[data-provider="EventsProvider"] [data-list="EventsList"]')
+        .exists()
+    ).toBe(true)
   })
 })

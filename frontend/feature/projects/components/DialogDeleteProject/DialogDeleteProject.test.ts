@@ -63,7 +63,9 @@ describe('DialogDeleteProject', () => {
     deleteButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
 
-    expect(deleteProjectMock).toHaveBeenCalledWith({ path: { project_id: '1' } })
+    expect(deleteProjectMock).toHaveBeenCalledWith({
+      path: { project_id: '1' },
+    })
     expect(wrapper.emitted('deleted')).toBeTruthy()
 
     wrapper.unmount()
@@ -101,7 +103,9 @@ describe('DialogDeleteProject', () => {
       .trigger('click', { shiftKey: true })
     await flushPromises()
 
-    expect(deleteProjectMock).toHaveBeenCalledWith({ path: { project_id: '1' } })
+    expect(deleteProjectMock).toHaveBeenCalledWith({
+      path: { project_id: '1' },
+    })
     expect(wrapper.emitted('deleted')).toBeTruthy()
     expect(document.body.textContent).not.toContain('Are you sure')
 

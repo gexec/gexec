@@ -27,9 +27,7 @@ async function openDialog(credential: typeof loginCredential) {
     attachTo: document.body,
   })
 
-  await wrapper
-    .find('button[aria-label="Edit credential"]')
-    .trigger('click')
+  await wrapper.find('button[aria-label="Edit credential"]').trigger('click')
   await flushPromises()
 
   return wrapper

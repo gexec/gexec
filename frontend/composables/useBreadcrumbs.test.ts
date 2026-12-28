@@ -11,7 +11,9 @@ vi.mock('vue-router', () => ({
   useRoute: () => route,
 }))
 
-const projectsStore = reactive({ projects: [] as Array<{ name: string; slug: string }> })
+const projectsStore = reactive({
+  projects: [] as Array<{ name: string; slug: string }>,
+})
 
 vi.mock('@/feature/projects/store/projects', () => ({
   useProjectsStore: () => projectsStore,
@@ -30,7 +32,9 @@ describe('useBreadcrumbs', () => {
   it('returns only the route crumb when no project slug is present', () => {
     const { breadcrumbs } = useBreadcrumbs()
 
-    expect(breadcrumbs.value).toEqual([{ name: 'Templates', url: '/undefined' }])
+    expect(breadcrumbs.value).toEqual([
+      { name: 'Templates', url: '/undefined' },
+    ])
   })
 
   it('prepends the matching project when the slug is known', () => {

@@ -12,19 +12,31 @@ vi.mock('@/feature/projects/store/projects', () => ({
 }))
 
 vi.mock('@/feature/repositories/providers/RepositoriesProvider', () => ({
-  useRepositories: () => ({ repositories: { value: [] }, loadRepositories: vi.fn() }),
+  useRepositories: () => ({
+    repositories: { value: [] },
+    loadRepositories: vi.fn(),
+  }),
 }))
 
 vi.mock('@/feature/inventories/providers/InventoriesProvider', () => ({
-  useInventories: () => ({ inventories: { value: [] }, loadInventories: vi.fn() }),
+  useInventories: () => ({
+    inventories: { value: [] },
+    loadInventories: vi.fn(),
+  }),
 }))
 
 vi.mock('@/feature/environments/providers/EnvironmentsProvider', () => ({
-  useEnvironments: () => ({ environments: { value: [] }, loadEnvironments: vi.fn() }),
+  useEnvironments: () => ({
+    environments: { value: [] },
+    loadEnvironments: vi.fn(),
+  }),
 }))
 
 vi.mock('@/feature/credentials/providers/CredentialsProvider', () => ({
-  useCredentials: () => ({ credentials: { value: [] }, loadCredentials: vi.fn() }),
+  useCredentials: () => ({
+    credentials: { value: [] },
+    loadCredentials: vi.fn(),
+  }),
 }))
 
 vi.mock('../../../../client', () => ({

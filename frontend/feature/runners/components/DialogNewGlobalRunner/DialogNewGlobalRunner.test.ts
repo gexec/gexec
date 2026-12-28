@@ -70,8 +70,9 @@ describe('DialogNewGlobalRunner', () => {
     slugInput.value = 'global-runner'
     slugInput.dispatchEvent(new Event('input'))
 
-    const tokenInput =
-      document.querySelector<HTMLInputElement>('input[name="token"]')!
+    const tokenInput = document.querySelector<HTMLInputElement>(
+      'input[name="token"]'
+    )!
     tokenInput.value = 'tok'
     tokenInput.dispatchEvent(new Event('input'))
     await flushPromises()
@@ -97,8 +98,9 @@ describe('DialogNewGlobalRunner', () => {
     nameInput.value = 'Global runner'
     nameInput.dispatchEvent(new Event('input'))
 
-    const tokenInput =
-      document.querySelector<HTMLInputElement>('input[name="token"]')!
+    const tokenInput = document.querySelector<HTMLInputElement>(
+      'input[name="token"]'
+    )!
     tokenInput.value = 'tok'
     tokenInput.dispatchEvent(new Event('input'))
 

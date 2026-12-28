@@ -170,9 +170,8 @@ describe('DialogEditTemplate', () => {
   it('prefills scalar fields and renders existing survey/vault rows', async () => {
     const wrapper = await openDialog()
 
-    const nameInput = document.querySelector<HTMLInputElement>(
-      'input[name="name"]'
-    )
+    const nameInput =
+      document.querySelector<HTMLInputElement>('input[name="name"]')
     expect(nameInput?.value).toBe('Deploy')
 
     const surveyNameInput = document.querySelector<HTMLInputElement>(

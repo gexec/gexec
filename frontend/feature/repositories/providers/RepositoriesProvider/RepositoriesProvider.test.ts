@@ -71,8 +71,7 @@ describe('RepositoriesProvider', () => {
   })
 
   it('updates an existing repository by id', () => {
-    const { repositories, addRepository, updateRepository } =
-      mountWithContext()
+    const { repositories, addRepository, updateRepository } = mountWithContext()
 
     addRepository({ id: '1', name: 'Main' })
     updateRepository({ id: '1', name: 'Renamed' })
@@ -81,8 +80,7 @@ describe('RepositoriesProvider', () => {
   })
 
   it('removes a repository by id', () => {
-    const { repositories, addRepository, removeRepository } =
-      mountWithContext()
+    const { repositories, addRepository, removeRepository } = mountWithContext()
 
     addRepository({ id: '1', name: 'Main' })
     removeRepository('1')

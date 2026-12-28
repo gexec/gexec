@@ -34,10 +34,16 @@ const formSchema = z.object({
   token: z.string().min(3).max(255),
 })
 
-const { handleSubmit, isSubmitting, isValidating, values, setFieldValue, setFieldError } =
-  useForm({
-    validationSchema: formSchema,
-  })
+const {
+  handleSubmit,
+  isSubmitting,
+  isValidating,
+  values,
+  setFieldValue,
+  setFieldError,
+} = useForm({
+  validationSchema: formSchema,
+})
 
 const isOpen = ref(false)
 

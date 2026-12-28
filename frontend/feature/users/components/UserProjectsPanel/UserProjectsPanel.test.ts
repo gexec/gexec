@@ -10,8 +10,7 @@ const listProjectsMock = vi.fn()
 
 vi.mock('../../../../client', () => ({
   listUserProjects: (...args: unknown[]) => listUserProjectsMock(...args),
-  attachUserToProject: (...args: unknown[]) =>
-    attachUserToProjectMock(...args),
+  attachUserToProject: (...args: unknown[]) => attachUserToProjectMock(...args),
   permitUserProject: (...args: unknown[]) => permitUserProjectMock(...args),
   deleteUserFromProject: (...args: unknown[]) =>
     deleteUserFromProjectMock(...args),

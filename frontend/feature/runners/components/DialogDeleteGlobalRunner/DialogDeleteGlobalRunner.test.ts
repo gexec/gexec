@@ -31,9 +31,9 @@ describe('DialogDeleteGlobalRunner', () => {
     await wrapper.find('button').trigger('click')
     await flushPromises()
 
-    const deleteButton = Array.from(
-      document.querySelectorAll('button')
-    ).find((button) => button.textContent === 'Delete')!
+    const deleteButton = Array.from(document.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Delete'
+    )!
     deleteButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
 

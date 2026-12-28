@@ -72,7 +72,8 @@ const columns: ColumnDef<typeof features, Environment>[] = [
       h('div', { class: 'flex items-center justify-end gap-1' }, [
         h(DialogEditEnvironment, {
           environment: row.original,
-          onUpdated: (environment: Environment) => updateEnvironment(environment),
+          onUpdated: (environment: Environment) =>
+            updateEnvironment(environment),
         }),
         h(DialogDeleteEnvironment, {
           environment: row.original,

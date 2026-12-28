@@ -12,8 +12,7 @@ vi.mock('../../../../client', () => ({
   listUserGroups: (...args: unknown[]) => listUserGroupsMock(...args),
   attachUserToGroup: (...args: unknown[]) => attachUserToGroupMock(...args),
   permitUserGroup: (...args: unknown[]) => permitUserGroupMock(...args),
-  deleteUserFromGroup: (...args: unknown[]) =>
-    deleteUserFromGroupMock(...args),
+  deleteUserFromGroup: (...args: unknown[]) => deleteUserFromGroupMock(...args),
   listGroups: (...args: unknown[]) => listGroupsMock(...args),
 }))
 

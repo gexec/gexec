@@ -95,9 +95,7 @@ describe('InventoriesList', () => {
     const wrapper = mountInventoriesList()
     await flushPromises()
 
-    await wrapper
-      .find('button[aria-label="Delete inventory"]')
-      .trigger('click')
+    await wrapper.find('button[aria-label="Delete inventory"]').trigger('click')
     await flushPromises()
 
     const deleteButton = Array.from(document.querySelectorAll('button')).find(

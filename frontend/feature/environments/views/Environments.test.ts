@@ -2,7 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../providers/EnvironmentsProvider', () => ({
-  default: { template: '<div data-provider="EnvironmentsProvider"><slot /></div>' },
+  default: {
+    template: '<div data-provider="EnvironmentsProvider"><slot /></div>',
+  },
 }))
 
 vi.mock('../components/EnvironmentsList', () => ({
@@ -21,6 +23,12 @@ describe('Environments', () => {
   it('nests the list inside its providers in order', () => {
     const wrapper = mount(Environments)
 
-    expect(wrapper.find('[data-provider="EnvironmentsProvider"] [data-list="EnvironmentsList"]').exists()).toBe(true)
+    expect(
+      wrapper
+        .find(
+          '[data-provider="EnvironmentsProvider"] [data-list="EnvironmentsList"]'
+        )
+        .exists()
+    ).toBe(true)
   })
 })

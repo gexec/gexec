@@ -45,18 +45,32 @@ const formSchema = z.object({
   slug: z.string().min(0).max(255).optional(),
 })
 
-const { handleSubmit, isSubmitting, isValidating, values, setFieldValue, setFieldError } =
-  useForm({
-    validationSchema: formSchema,
-  })
+const {
+  handleSubmit,
+  isSubmitting,
+  isValidating,
+  values,
+  setFieldValue,
+  setFieldError,
+} = useForm({
+  validationSchema: formSchema,
+})
 
 const isOpen = ref(false)
 
 const secretRows = ref<EnvironmentSecret[]>([])
-const newSecret = reactive({ name: '', kind: 'var' as 'var' | 'env', content: '' })
+const newSecret = reactive({
+  name: '',
+  kind: 'var' as 'var' | 'env',
+  content: '',
+})
 
 const valueRows = ref<EnvironmentValue[]>([])
-const newValue = reactive({ name: '', kind: 'var' as 'var' | 'env', content: '' })
+const newValue = reactive({
+  name: '',
+  kind: 'var' as 'var' | 'env',
+  content: '',
+})
 
 function addSecretRow() {
   if (!newSecret.name) {

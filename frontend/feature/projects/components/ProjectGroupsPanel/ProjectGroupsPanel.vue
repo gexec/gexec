@@ -91,11 +91,7 @@ async function onAttach() {
     return
   }
 
-  await attachTarget(
-    props.projectId,
-    selectedGroupId.value,
-    selectedPerm.value
-  )
+  await attachTarget(props.projectId, selectedGroupId.value, selectedPerm.value)
   selectedGroupId.value = ''
   selectedPerm.value = 'user'
 }

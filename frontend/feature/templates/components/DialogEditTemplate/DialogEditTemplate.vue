@@ -183,9 +183,9 @@ const onSubmit = handleSubmit(async (values) => {
 
 // --- Surveys ---
 const surveyRows = ref<SurveyRow[]>([])
-const surveyValueDrafts = reactive<Record<string, { name: string; value: string }>>(
-  {}
-)
+const surveyValueDrafts = reactive<
+  Record<string, { name: string; value: string }>
+>({})
 const newSurvey = reactive<{
   name: string
   title: string
@@ -290,7 +290,9 @@ async function deleteSurvey(row: SurveyRow) {
     return
   }
 
-  surveyRows.value = surveyRows.value.filter((existing) => existing.id !== row.id)
+  surveyRows.value = surveyRows.value.filter(
+    (existing) => existing.id !== row.id
+  )
   delete surveyValueDrafts[row.id]
   syncTemplate()
 
@@ -694,11 +696,7 @@ watch(isOpen, (value) => {
           class="grid gap-2 rounded-md border p-2"
         >
           <div class="flex items-end gap-2">
-            <Input
-              v-model="row.name"
-              class="flex-1"
-              aria-label="Survey name"
-            />
+            <Input v-model="row.name" class="flex-1" aria-label="Survey name" />
             <Input
               v-model="row.title"
               class="flex-1"

@@ -105,9 +105,9 @@ function onTriggerClick(event: MouseEvent) {
         <DialogTitle>Delete execution</DialogTitle>
         <DialogDescription>
           Are you sure you want to delete
-          <strong>{{ execution.name || execution.id }}</strong
-          >? This action cannot be undone. Tip: hold Shift while clicking delete
-          to skip this confirmation.
+          <strong>{{ execution.name || execution.id }}</strong>? This action
+          cannot be undone. Tip: hold Shift while clicking delete to skip this
+          confirmation.
         </DialogDescription>
       </DialogHeader>
 

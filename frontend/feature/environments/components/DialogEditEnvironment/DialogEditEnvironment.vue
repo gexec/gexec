@@ -222,7 +222,9 @@ async function deleteSecret(row: SecretRow) {
     return
   }
 
-  secretRows.value = secretRows.value.filter((existing) => existing.id !== row.id)
+  secretRows.value = secretRows.value.filter(
+    (existing) => existing.id !== row.id
+  )
   delete secretEdits[row.id]
   syncEnvironment()
 

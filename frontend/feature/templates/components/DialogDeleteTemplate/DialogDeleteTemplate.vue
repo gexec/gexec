@@ -105,9 +105,8 @@ function onTriggerClick(event: MouseEvent) {
         <DialogTitle>Delete template</DialogTitle>
         <DialogDescription>
           Are you sure you want to delete
-          <strong>{{ template.name }}</strong
-          >? This action cannot be undone. Tip: hold Shift while clicking
-          delete to skip this confirmation.
+          <strong>{{ template.name }}</strong>? This action cannot be undone.
+          Tip: hold Shift while clicking delete to skip this confirmation.
         </DialogDescription>
       </DialogHeader>
 

@@ -42,12 +42,10 @@ describe('ProjectsList', () => {
     expect(
       wrapper.findAll('button[aria-label="View project details"]')
     ).toHaveLength(1)
-    expect(wrapper.findAll('button[aria-label="Edit project"]')).toHaveLength(
+    expect(wrapper.findAll('button[aria-label="Edit project"]')).toHaveLength(1)
+    expect(wrapper.findAll('button[aria-label="Delete project"]')).toHaveLength(
       1
     )
-    expect(
-      wrapper.findAll('button[aria-label="Delete project"]')
-    ).toHaveLength(1)
   })
 
   it('navigates to the project detail page when "details" is clicked', async () => {

@@ -174,7 +174,9 @@ function prevPage() {
     </div>
 
     <div class="flex items-center justify-between gap-4 py-4">
-      <div class="text-sm text-muted-foreground">{{ total }} event(s) total</div>
+      <div class="text-sm text-muted-foreground">
+        {{ total }} event(s) total
+      </div>
 
       <div class="flex items-center gap-2">
         <Button

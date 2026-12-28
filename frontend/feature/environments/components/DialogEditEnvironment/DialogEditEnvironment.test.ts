@@ -56,9 +56,7 @@ async function openDialog() {
     attachTo: document.body,
   })
 
-  await wrapper
-    .find('button[aria-label="Edit environment"]')
-    .trigger('click')
+  await wrapper.find('button[aria-label="Edit environment"]').trigger('click')
   await flushPromises()
 
   return wrapper

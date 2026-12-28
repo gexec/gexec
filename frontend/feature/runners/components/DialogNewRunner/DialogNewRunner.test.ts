@@ -67,8 +67,9 @@ describe('DialogNewRunner', () => {
     slugInput.value = 'primary-runner'
     slugInput.dispatchEvent(new Event('input'))
 
-    const tokenInput =
-      document.querySelector<HTMLInputElement>('input[name="token"]')!
+    const tokenInput = document.querySelector<HTMLInputElement>(
+      'input[name="token"]'
+    )!
     tokenInput.value = 'secret-token'
     tokenInput.dispatchEvent(new Event('input'))
     await flushPromises()

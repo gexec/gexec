@@ -20,7 +20,9 @@ export interface PermAttachmentsConfig<TItem> {
   drop: (ownerId: string, targetId: string) => Promise<{ error?: unknown }>
 }
 
-export function usePermAttachments<TItem>(config: PermAttachmentsConfig<TItem>) {
+export function usePermAttachments<TItem>(
+  config: PermAttachmentsConfig<TItem>
+) {
   const items: Ref<TItem[]> = ref([])
   const total = ref(0)
   const isLoading = ref(false)

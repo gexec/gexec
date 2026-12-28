@@ -60,8 +60,9 @@ describe('DialogEditRunner', () => {
 
     const nameInput =
       document.querySelector<HTMLInputElement>('input[name="name"]')!
-    const tokenInput =
-      document.querySelector<HTMLInputElement>('input[name="token"]')!
+    const tokenInput = document.querySelector<HTMLInputElement>(
+      'input[name="token"]'
+    )!
 
     expect(nameInput.value).toBe('Runner 1')
     expect(tokenInput.value).toBe('old-token')
