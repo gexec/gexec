@@ -918,6 +918,9 @@ never claim something works that you did not run.
 - Log with `log/slog` and write every call with one argument per line: the message first, then one
   `slog.*` attribute per line, an error as `slog.Any("error", err)`. A failure that stops the process
   logs at error level and calls `os.Exit(1)`; there is no fatal or panic level.
+- Markdown you write or change wraps at 80 characters and links reference-style:
+  `[linkname]` in the text, the `[linkname]: https://…` definitions at the bottom of
+  the file (tables and code blocks may be wider). Do not rewrap existing documents.
 
 **Hygiene**
 - `task check` is the only "done" signal; never self-certify.

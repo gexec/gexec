@@ -32,6 +32,9 @@ import (
 	cgmw "github.com/oapi-codegen/nethttp-middleware"
 )
 
+// loadContract is where the router gets the contract from, tests replace it.
+var loadContract = v1.GetSpec
+
 // Server initializes the routing of the server. It fails when the contract or
 // its authorization rules cannot be loaded, the caller must not serve then.
 func Server(
@@ -101,7 +104,7 @@ func Server(
 		scimServer = srv
 	}
 
-	swagger, err := v1.GetSpec()
+	swagger, err := loadContract()
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to load the openapi spec: %w", err)

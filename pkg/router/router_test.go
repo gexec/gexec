@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/gexec/gexec/pkg/api/v1"
 	"github.com/gexec/gexec/pkg/authn"
 	"github.com/gexec/gexec/pkg/authn/dex"
 	"github.com/gexec/gexec/pkg/authz"
@@ -143,4 +145,50 @@ func TestEmbeddedIssuerThroughTheRouter(t *testing.T) {
 
 	require.Equal(t, http.StatusUnauthorized, get("/api/v1/profile/self", "").Code)
 	require.Equal(t, http.StatusUnauthorized, get("/api/v1/profile/self", body.IDToken+"x").Code)
+}
+
+// A contract whose operations cannot be authorized must not be served, the
+// router reports it and the start command ends the process.
+func TestServerFailsWhenTheContractCannotBeLoaded(t *testing.T) {
+	cfg := config.Defaults()
+
+	for name, tc := range map[string]struct {
+		change func(*openapi3.T)
+		want   error
+	}{
+		"operation without a rule": {
+			change: func(spec *openapi3.T) {
+				delete(spec.Paths.Find("/projects").Get.Extensions, v1.ExtensionAuthz)
+			},
+			want: v1.ErrNoAuthz,
+		},
+		"rule with an unknown key": {
+			change: func(spec *openapi3.T) {
+				spec.Paths.Find("/projects").Get.Extensions[v1.ExtensionAuthz] = map[string]any{"authenticated": true, "bogus": 1}
+			},
+			want: v1.ErrInvalidAuthz,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			original := loadContract
+
+			t.Cleanup(func() { loadContract = original })
+
+			loadContract = func() (*openapi3.T, error) {
+				spec, err := original()
+
+				if err == nil {
+					tc.change(spec)
+				}
+
+				return spec, err
+			}
+
+			mux, err := Server(cfg, nil, nil, nil, nil, nil, nil, nil, nil)
+
+			require.Error(t, err)
+			require.Nil(t, mux)
+			require.ErrorIs(t, err, tc.want)
+		})
+	}
 }
