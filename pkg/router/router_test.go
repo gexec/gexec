@@ -61,9 +61,8 @@ func TestEmbeddedIssuerThroughTheRouter(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Server.Host = "http://gexec.test"
 	cfg.Auth.Mode = config.AuthModeEmbedded
-	cfg.Auth.Dex.Storage.Driver = "memory"
 
-	embedded, err := dex.New(ctx, cfg, cfg.Database, dex.Options{
+	embedded, err := dex.New(ctx, cfg, storage.Handle(), dex.Options{
 		PasswordGrant: true,
 		Logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})

@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"time"
 
@@ -19,10 +18,10 @@ import (
 	"github.com/dexidp/dex/server/signer"
 	"github.com/dexidp/dex/server/tokens"
 	"github.com/dexidp/dex/storage"
-	"github.com/dexidp/dex/storage/memory"
-	dexsql "github.com/dexidp/dex/storage/sql"
 	"github.com/gexec/gexec/pkg/authn"
+	dexstore "github.com/gexec/gexec/pkg/authn/dex/store"
 	"github.com/gexec/gexec/pkg/config"
+	"github.com/uptrace/bun"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -46,21 +45,18 @@ type Options struct {
 	Redirects []string
 }
 
-// New opens the storage of Dex and starts it: connectors from the providers
+// New starts Dex on the database, whose table dex_objects the migrations
+// create, with: connectors from the providers
 // and the connectors of the configuration, the public client of the web
 // interface and the local users of auth.dex.static_users.
-func New(ctx context.Context, cfg *config.Config, db config.Database, opts Options) (*Embedded, error) {
+func New(ctx context.Context, cfg *config.Config, db *bun.DB, opts Options) (*Embedded, error) {
 	logger := opts.Logger
 
 	if logger == nil {
 		logger = slog.Default()
 	}
 
-	store, err := openStorage(cfg.Auth.Dex.Storage, db, logger)
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to open the storage of Dex: %w", err)
-	}
+	var store storage.Storage = dexstore.New(db)
 
 	issuer := authn.DexIssuerURL(cfg)
 
@@ -276,61 +272,4 @@ func (t inProcess) RoundTrip(r *http.Request) (*http.Response, error) {
 	res.Request = r
 
 	return res, nil
-}
-
-func openStorage(cfg config.AuthDexStorage, db config.Database, logger *slog.Logger) (storage.Storage, error) {
-	driver := cfg.Driver
-
-	if driver == "" {
-		driver = db.Driver
-		cfg = config.AuthDexStorage{
-			Address:  db.Address,
-			Port:     db.Port,
-			Username: db.Username,
-			Password: db.Password,
-			Name:     db.Name,
-			Options:  db.Options,
-		}
-	}
-
-	switch driver {
-	case "memory":
-		return memory.New(logger), nil
-	case "sqlite", "sqlite3":
-		if !sqliteAvailable {
-			return nil, errors.New("SQLite needs a build with CGO, use auth.dex.storage.driver postgres, mysql or memory")
-		}
-
-		return (&dexsql.SQLite3{File: cfg.Name + ".dex"}).Open(logger)
-	case "postgres", "postgresql":
-		mode := cfg.Options["sslmode"]
-
-		if mode == "" {
-			mode = "disable"
-		}
-
-		return (&dexsql.Postgres{NetworkDB: network(cfg), SSL: dexsql.SSL{Mode: mode}}).Open(logger)
-	case "mysql", "mariadb":
-		mode := cfg.Options["tls"]
-
-		if mode == "" {
-			mode = "false"
-		}
-
-		return (&dexsql.MySQL{NetworkDB: network(cfg), SSL: dexsql.SSL{Mode: mode}}).Open(logger)
-	}
-
-	return nil, fmt.Errorf("the driver %q is not supported", driver)
-}
-
-func network(cfg config.AuthDexStorage) dexsql.NetworkDB {
-	port, _ := strconv.Atoi(cfg.Port)
-
-	return dexsql.NetworkDB{
-		Database: cfg.Name,
-		User:     cfg.Username,
-		Password: cfg.Password,
-		Host:     cfg.Address,
-		Port:     uint16(port),
-	}
 }

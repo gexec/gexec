@@ -90,13 +90,12 @@ func newTokenEnvWith(t *testing.T, mutate func(*config.Config)) *tokenEnv {
 	cfg.Server.Host = "http://gexec.test"
 	cfg.Auth.Mode = config.AuthModeEmbedded
 	cfg.Auth.Dex.LocalUsers = true
-	cfg.Auth.Dex.Storage.Driver = "memory"
 
 	if mutate != nil {
 		mutate(cfg)
 	}
 
-	issuer, err := dex.New(context.Background(), cfg, cfg.Database, dex.Options{PasswordGrant: true, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	issuer, err := dex.New(context.Background(), cfg, storage.Handle(), dex.Options{PasswordGrant: true, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	require.NoError(t, err)
 	t.Cleanup(issuer.Close)
 

@@ -457,12 +457,17 @@ The server embeds [Dex](https://dexidp.io/) as a Go library
 - **Configuration:** Gexec's `auth.dex.*` settings (connectors in `auth.dex.connectors`) are translated into Dex's `server.Config`. Connectors are plain
   Dex connector definitions, so the entire Dex connector catalogue is
   available without Gexec code. Secrets use `file://` / `base64://`.
-- **Storage:** Dex needs its own persistent store (clients, refresh tokens,
-  keys). Default is the **same database as Gexec** through Dex's SQL storage
-  (SQLite, PostgreSQL, MySQL) with its own tables and migrations, which are
-  independent from `pkg/migrations`; `auth.dex.storage.*` can point it elsewhere.
-  Signing keys rotate and are shared across replicas through that storage. MariaDB
-  behaviour of Dex's SQL storage is part of the compatibility test matrix (§19.1).
+- **Storage:** Dex keeps clients, refresh tokens, sessions and signing keys in
+  the **same database as Gexec**, always. `pkg/authn/dex/store` implements
+  Dex's whole `storage.Storage` interface on bun for SQLite, PostgreSQL and
+  MariaDB, on one table `dex_objects` (kind, id, JSON data, expiry, version)
+  that a normal migration creates. It needs no driver of its own and no CGO, so
+  the static `CGO_ENABLED=0` binary supports every database. Updates compare a
+  version and run again when they lost against a concurrent one. Signing keys
+  rotate and are shared across replicas through that table. Dex's own
+  conformance suite (`storage/conformance`) runs against the store on SQLite,
+  PostgreSQL and MariaDB; a Dex update that changes the `Storage` interface
+  breaks the build on purpose and the suite must pass again before it is merged.
 - **Bootstrapping:** with no connector configured, Dex runs with a static local
   password connector (`auth.dex.static_users`) **only** when `auth.dex.development: true`
   or when explicitly enabled; the server warns loudly. Production configures at
@@ -1085,7 +1090,7 @@ combination names the offending key and stops the process.
 | `tracing` | `endpoint`, `sample_ratio` |
 | `log` | `level` (`info`), `pretty`, `color` |
 | `database` | `driver` (`sqlite3`; `postgres`, `mysql`, `mariadb`), `address`, `port`, `username`, `password`, `name`, `options` |
-| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `token.max_lifetime` (`8760h`, longest lifetime of an access token, restart), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `expiry.id_tokens` (`24h`), `expiry.refresh_idle` (`168h`), `expiry.refresh_absolute` (`720h`); the session lifetime of the embedded Dex, ignored with `auth.mode=external`, restart) |
+| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `token.max_lifetime` (`8760h`, longest lifetime of an access token, restart), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `static_users`, `local_users` (`true`), `development`, `theme.*`, `expiry.id_tokens` (`24h`), `expiry.refresh_idle` (`168h`), `expiry.refresh_absolute` (`720h`); the session lifetime of the embedded Dex, ignored with `auth.mode=external`, restart) |
 | `authz` | `mode` (`embedded`; `external`); embedded datastore `driver`, `address`, `port`, `username`, `password`, `name`, `options` (empty: the main database, SQLite gets its own file); external `api`, `store`, `token`, `tls.*` |
 | `queue` | `driver` (`embedded`; `nats`), `address`, `username`, `password`, `token`, `tls.*`; `dlq_max_age` (`720h`, restart); embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
 | `upload` | `driver` (`file`; `s3`), `path` (`storage/uploads`), `perms`, `endpoint`, `bucket`, `region`, `access`, `secret`, `pathstyle`, `proxy` |
@@ -1275,6 +1280,7 @@ signatures, goreleaser binaries, release notes from conventional commits
 | 2026-12-28 | The SPA is a public client `web` with authorization code and PKCE, scopes `openid profile email groups offline_access`. Embedded: issuer `{server.host}{server.root}/dex`, verified in process. External: the `oidc` and `entraid` providers are the issuers; other drivers (`github`, `gitlab`, `gitea`, `google`) are refused there and map to Dex connectors with `auth.mode=embedded`. Admin claims are only granted, never revoked; unverified e-mails never link a user or match an admin rule. A user is found by (issuer, sub), then by `auth.link_by`, else provisioned (`auth.provision`). Embedded Dex stores in memory, in the main database (postgres, mysql) or, with a CGO build only, in `<db>.dex` for SQLite. |
 | 2026-12-28 | `gexec-server token create` (also `list`, `revoke`) creates personal access tokens straight in the database for scripting (Terraform, Ansible) without the web interface; it prints only the token on stdout. |
 | 2026-12-28 | The lifetime of a browser session is the one of the embedded Dex: `auth.dex.expiry.id_tokens` (`24h`) is the validity of an id token, `auth.dex.expiry.refresh_idle` (`168h`, Dex `validIfNotUsedFor`) ends a session that is not used, `auth.dex.expiry.refresh_absolute` (`720h`, Dex `absoluteLifetime`) ends it at the latest, idle must not exceed absolute. With `auth.mode=external` the issuer decides and the keys are ignored. The SPA follows `expires_in` of the issuer and renews through the refresh token; an API answer 401 renews once and retries once, then the user signs in again. |
+| 2026-12-28 | The embedded Dex always stores in the main database through `pkg/authn/dex/store`, our own implementation of Dex's `storage.Storage` on bun (SQLite, PostgreSQL, MariaDB) on the table `dex_objects`, so no Dex SQL storage, no `mattn/go-sqlite3` and no CGO are involved. The keys `auth.dex.storage.*` and the `<db>.dex` file are gone. Dex's conformance suite must pass against it on all three databases; a Dex update that changes the `Storage` interface fails the build on purpose. |
 
 ### 20.3 Open questions
 

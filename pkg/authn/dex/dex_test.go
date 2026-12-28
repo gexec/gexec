@@ -2,15 +2,21 @@ package dex
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/gexec/gexec/pkg/authn"
+	dexstore "github.com/gexec/gexec/pkg/authn/dex/store"
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect/sqlitedialect"
+	"github.com/uptrace/bun/driver/sqliteshim"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -22,15 +28,29 @@ func testConfig(t *testing.T) *config.Config {
 	cfg.Server.Root = "/"
 	cfg.Auth.Mode = config.AuthModeEmbedded
 	cfg.Auth.Dex.LocalUsers = true
-	cfg.Auth.Dex.Storage.Driver = "memory"
 
 	return cfg
+}
+
+// testDB is an empty SQLite database with the table of the storage.
+func testDB(t *testing.T) *bun.DB {
+	t.Helper()
+
+	sqldb, err := sql.Open(sqliteshim.ShimName, "file:"+filepath.Join(t.TempDir(), "dex.sqlite3")+"?_pragma=busy_timeout(5000)")
+	require.NoError(t, err)
+
+	db := bun.NewDB(sqldb, sqlitedialect.New())
+	t.Cleanup(func() { _ = db.Close() })
+
+	require.NoError(t, dexstore.CreateTable(context.Background(), db))
+
+	return db
 }
 
 func start(t *testing.T, cfg *config.Config) *Embedded {
 	t.Helper()
 
-	e, err := New(context.Background(), cfg, cfg.Database, Options{PasswordGrant: true})
+	e, err := New(context.Background(), cfg, testDB(t), Options{PasswordGrant: true})
 	require.NoError(t, err)
 	t.Cleanup(e.Close)
 
@@ -218,4 +238,41 @@ func TestShortRefreshLifetimeEndsTheSession(t *testing.T) {
 		"refresh_token": {body["refresh_token"].(string)},
 	})
 	require.NotEqual(t, http.StatusOK, status)
+}
+
+// A restart keeps the signing keys and the sessions, they live in the database.
+func TestSessionsSurviveARestart(t *testing.T) {
+	cfg := testConfig(t)
+	db := testDB(t)
+
+	first, err := New(context.Background(), cfg, db, Options{PasswordGrant: true})
+	require.NoError(t, err)
+
+	body := signedIn(t, first)
+	idToken := body["id_token"].(string)
+	refresh := body["refresh_token"].(string)
+
+	first.Close()
+
+	second, err := New(context.Background(), cfg, db, Options{PasswordGrant: true})
+	require.NoError(t, err)
+	t.Cleanup(second.Close)
+
+	// The refresh token of the first run still works.
+	status, renewed := token(t, second, url.Values{
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {refresh},
+	})
+	require.Equal(t, http.StatusOK, status)
+	require.NotEmpty(t, renewed["id_token"])
+
+	// And the id token it signed is still verified by the keys of the second.
+	issuers, err := authn.Issuers(cfg)
+	require.NoError(t, err)
+
+	identity, err := authn.New(issuers, second.Client())
+	require.NoError(t, err)
+
+	_, err = identity.Verify(context.Background(), idToken)
+	require.NoError(t, err)
 }

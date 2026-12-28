@@ -510,26 +510,6 @@ config:
       # bcrypt hash, for development only
       static_users: []
 
-      # -- (object) Storage of Dex, an empty driver uses the main database
-      storage:
-        # -- (string) Storage driver of Dex
-        driver: ~
-
-        # -- (string) Storage address of Dex
-        address: ~
-
-        # -- (string) Storage port of Dex
-        port: ~
-
-        # -- (string) Storage name or path of Dex
-        name: ~
-
-        # -- (string) Storage username of Dex
-        username: ~
-
-        # -- (object) Additional storage options of Dex
-        options: {}
-
       # -- (object) Look of the Dex login pages
       theme:
         # -- (string) Name of the login page theme
