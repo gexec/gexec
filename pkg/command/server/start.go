@@ -102,7 +102,13 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		uploads.Info()...,
 	)
 
-	checker, err := authz.New(cfg.Authz)
+	var authzOpts []authz.Option
+
+	if !cfg.Database.Migrate {
+		authzOpts = append(authzOpts, authz.WithoutMigrations(migrationWait))
+	}
+
+	checker, err := authz.New(cfg.Authz, authzOpts...)
 
 	if err != nil {
 		common.Fail(err, "Failed to setup authz")
@@ -179,23 +185,21 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 		common.Fail(err, "Giving up to ping the db")
 	}
 
-	if _, err := backoff.Retry(
+	if err := prepareSchema(
 		ctx,
-		func() (bool, error) {
-			_, err := storage.Migrate(ctx)
-			return err == nil, err
+		storeMigrator{
+			migrate: func(ctx context.Context) error {
+				_, err := storage.Migrate(ctx)
+
+				return err
+			},
+			pending: storage.Pending,
 		},
-		backoff.WithBackOff(backoff.NewExponentialBackOff()),
-		backoff.WithMaxElapsedTime(2*time.Minute),
-		backoff.WithNotify(func(err error, dur time.Duration) {
-			slog.Warn(
-				"Database migration failed",
-				slog.Any("error", err),
-				slog.Duration("retry", dur),
-			)
-		}),
+		cfg.Database.Migrate,
+		migrationWait,
+		migrationPoll,
 	); err != nil {
-		common.Fail(err, "Failed to migrate database")
+		common.Fail(err, "Failed to prepare the database schema")
 	}
 
 	var (

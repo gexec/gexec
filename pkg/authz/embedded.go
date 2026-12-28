@@ -2,7 +2,9 @@ package authz
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"time"
 
@@ -159,11 +161,15 @@ type embedded struct {
 
 var _ Checker = (*embedded)(nil)
 
-func newEmbedded(cfg config.Authz) (Checker, error) {
+func newEmbedded(cfg config.Authz, o options) (Checker, error) {
 	engine, uri, err := embeddedDSN(cfg)
 
 	if err != nil {
 		return nil, err
+	}
+
+	if o.wait > 0 {
+		return newEmbeddedWaiting(engine, uri, o.wait)
 	}
 
 	// The lock covers the bootstrap of the store and the model as well, since
@@ -214,7 +220,7 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 	}
 
 	// Closing the server closes the datastore it was given as well.
-	if err := e.bootstrap(context.Background()); err != nil {
+	if err := e.bootstrap(context.Background(), true); err != nil {
 		srv.Close()
 
 		return nil, err
@@ -223,8 +229,86 @@ func newEmbedded(cfg config.Authz) (Checker, error) {
 	return e, nil
 }
 
-func (e *embedded) bootstrap(ctx context.Context) error {
-	storeID, err := e.resolveStore(ctx)
+// errNotBootstrapped tells that the store or the model is not there yet and
+// that this process must not write it.
+var errNotBootstrapped = errors.New("the authz store or model is not written yet")
+
+// waitInterval is how often a waiting server looks again.
+var waitInterval = 2 * time.Second
+
+// newEmbeddedWaiting opens a datastore that the migrate command prepares: it
+// writes nothing and waits, up to the given time, until the schema is current
+// and the store and the model exist.
+func newEmbeddedWaiting(engine, uri string, wait time.Duration) (Checker, error) {
+	ds, err := openEmbeddedDatastore(engine, uri, &sqlcommon.Config{
+		MaxTuplesPerWriteField: serverconfig.DefaultMaxTuplesPerWrite,
+		MaxTypesPerModelField:  serverconfig.DefaultMaxTypesPerAuthorizationModel,
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to open authz datastore: %w", err)
+	}
+
+	srv, err := server.NewServerWithOpts(
+		server.WithDatastore(ds),
+		server.WithMaxAuthorizationModelSizeInBytes(serverconfig.DefaultMaxAuthorizationModelSizeInBytes),
+		server.WithResolveNodeLimit(serverconfig.DefaultResolveNodeLimit),
+		server.WithResolveNodeBreadthLimit(serverconfig.DefaultResolveNodeBreadthLimit),
+	)
+
+	if err != nil {
+		ds.Close()
+
+		return nil, fmt.Errorf("failed to start embedded authz server: %w", err)
+	}
+
+	e := &embedded{
+		server: srv,
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	defer cancel()
+
+	for {
+		err = e.prepared(ctx)
+
+		if err == nil {
+			return e, nil
+		}
+
+		slog.Info(
+			"Waiting for authz migrations",
+			slog.Any("reason", err),
+		)
+
+		select {
+		case <-ctx.Done():
+			srv.Close()
+
+			return nil, fmt.Errorf("authz datastore is not migrated, run the database migrate command: %w", err)
+		case <-time.After(waitInterval):
+		}
+	}
+}
+
+// prepared looks, without writing, whether the schema is current and the
+// store and the model exist.
+func (e *embedded) prepared(ctx context.Context) error {
+	status, err := e.server.IsReady(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	if !status {
+		return errors.New("the schema of the datastore is not current")
+	}
+
+	return e.bootstrap(ctx, false)
+}
+
+func (e *embedded) bootstrap(ctx context.Context, create bool) error {
+	storeID, err := e.resolveStore(ctx, create)
 
 	if err != nil {
 		return err
@@ -271,6 +355,10 @@ func (e *embedded) bootstrap(ctx context.Context) error {
 		}
 	}
 
+	if !create {
+		return errNotBootstrapped
+	}
+
 	written, err := e.server.WriteAuthorizationModel(ctx, &openfgav1.WriteAuthorizationModelRequest{
 		StoreId:         storeID,
 		SchemaVersion:   model.GetSchemaVersion(),
@@ -290,7 +378,7 @@ func (e *embedded) bootstrap(ctx context.Context) error {
 // resolveStore finds the store by its name, across all pages, and creates it
 // when it does not exist yet. A page that is missed would create a second,
 // empty store and silently deny everything.
-func (e *embedded) resolveStore(ctx context.Context) (string, error) {
+func (e *embedded) resolveStore(ctx context.Context, create bool) (string, error) {
 	var token string
 
 	for {
@@ -314,6 +402,10 @@ func (e *embedded) resolveStore(ctx context.Context) (string, error) {
 		if token == "" {
 			break
 		}
+	}
+
+	if !create {
+		return "", errNotBootstrapped
 	}
 
 	created, err := e.server.CreateStore(ctx, &openfgav1.CreateStoreRequest{

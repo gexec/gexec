@@ -332,6 +332,25 @@ func (s *Store) Migrate(ctx context.Context) (*migrate.MigrationGroup, error) {
 	return migrator.Migrate(ctx)
 }
 
+// Pending returns the number of migrations that are not applied yet and
+// never writes anything, not even the bookkeeping tables of the migrator. A
+// database that was never migrated has no such tables, the query fails and
+// every migration counts as pending together with the error.
+func (s *Store) Pending(ctx context.Context) (int, error) {
+	migrator := migrate.NewMigrator(
+		s.handle,
+		migrations.Migrations,
+	)
+
+	all, err := migrator.MigrationsWithStatus(ctx)
+
+	if err != nil {
+		return len(migrations.Migrations.Sorted()), err
+	}
+
+	return len(all.Unapplied()), nil
+}
+
 // Rollback handles a database rollback.
 func (s *Store) Rollback(ctx context.Context) (*migrate.MigrationGroup, error) {
 	migrator, err := s.Migrator(ctx)

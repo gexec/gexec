@@ -129,6 +129,23 @@ func dbMigrateAction(ccmd *cobra.Command, _ []string) {
 			"Finished migrate",
 		)
 	}
+
+	// The embedded authorization engine keeps its own datastore, with its own
+	// migrations, its store and its model. A server that starts with
+	// database.migrate=false waits for all of it, so it is prepared here.
+	if !cfg.Authz.IsExternal() {
+		checker, err := authz.New(cfg.Authz)
+
+		if err != nil {
+			common.Fail(err, "Failed to migrate the authz datastore")
+		}
+
+		_ = checker.Close()
+
+		slog.Info(
+			"Finished authz migrate",
+		)
+	}
 }
 
 func dbRollbackAction(ccmd *cobra.Command, _ []string) {
