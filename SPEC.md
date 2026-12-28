@@ -512,12 +512,15 @@ additional external providers next to it.
 - The contract has exactly two security schemes, `Header` (apiKey,
   `X-API-Key`) and `Bearer` (http bearer). Basic authentication is not a
   scheme: a password cannot work with an external identity provider, not even
-  through Dex. Both schemes carry either a session token or an access token;
-  the authentication tells them apart by the `gxt_` prefix, an access token is
-  looked up by its hash and ignores the session logic completely, anything else
-  is verified as a session token signed with `auth.session.secret`. Operations that hand out credentials are marked `session: true` in
-  their `x-authz` rule and answer 403 to a token: creating, listing and
-  revoking tokens and `/auth/refresh`. The id of a token, never
+  through Dex. Both schemes carry either an access token or an
+  OIDC token (id or access token) of the configured issuer; the authentication
+  tells them apart by the `gxt_` prefix. An access token is looked up by its
+  hash and never counts as a session; anything else is verified as an OIDC
+  token (discovery, signature by the issuer's keys, `iss`, `aud`, `exp`, `nbf`,
+  algorithm allow-list) and counts as a session. Operations that hand out
+  credentials or manage service accounts are marked `session: true` in their
+  `x-authz` rule and answer 403 to an access token: creating, listing and
+  revoking tokens and the service accounts. The id of a token, never
   the token, is used in logs and traces.
 - Service accounts: users with `kind=service`, created by platform admins
   through `/service-accounts`, active without a password or an identity at a
@@ -905,7 +908,7 @@ source of truth.
 
 ### 16.2 Single binary quick start
 
-`gexec-server server` with only `GEXEC_AUTH_SESSION_SECRET`, `GEXEC_ENCRYPT_PASSPHRASE`
+`gexec-server server` with only `GEXEC_ENCRYPT_PASSPHRASE`
 and `GEXEC_SERVER_HOST` serves the UI, API, Dex, OpenFGA and the queue, with
 SQLite and files under `storage/`. This is the documented 5-minute path.
 
@@ -1071,7 +1074,7 @@ combination names the offending key and stops the process.
 | `tracing` | `endpoint`, `sample_ratio` |
 | `log` | `level` (`info`), `pretty`, `color` |
 | `database` | `driver` (`sqlite3`; `postgres`, `mysql`, `mariadb`), `address`, `port`, `username`, `password`, `name`, `options` |
-| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `session.secret` (signs session and state tokens, generated if empty), `session.expire` (lifetime of a session and its tokens), `token.max_lifetime` (`8760h`, longest lifetime of an access token, restart), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
+| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `token.max_lifetime` (`8760h`, longest lifetime of an access token, restart), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`) |
 | `authz` | `mode` (`embedded`; `external`); embedded datastore `driver`, `address`, `port`, `username`, `password`, `name`, `options` (empty: the main database, SQLite gets its own file); external `api`, `store`, `token`, `tls.*` |
 | `queue` | `driver` (`embedded`; `nats`), `address`, `username`, `password`, `token`, `tls.*`; `dlq_max_age` (`720h`, restart); embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
 | `upload` | `driver` (`file`; `s3`), `path` (`storage/uploads`), `perms`, `endpoint`, `bucket`, `region`, `access`, `secret`, `pathstyle`, `proxy` |
@@ -1257,6 +1260,9 @@ signatures, goreleaser binaries, release notes from conventional commits
 | 2026-12-28 | The contract keeps two security schemes, `Header` and `Bearer`, each carrying a session token or a `gxt_` access token; Basic authentication and the separate `Token` scheme are removed (§7.5). |
 | 2026-12-28 | The ten year token of `/profile/token` and the whoami of `/auth/verify` are gone: personal access tokens replace the first, `/profile/self` the second. `/auth/login`, `/auth/refresh`, `/auth/redirect`, `/auth/providers`, `/auth/{provider}/request` and `/auth/{provider}/callback` stay until the browser login runs through the OIDC relying party only (§7.1). |
 | 2026-12-24 | Languages: English and German, with catalogs for frontend and backend. |
+| 2026-12-28 | The legacy session JWT login is gone: `/auth/login`, `/auth/refresh`, `/auth/redirect`, `/auth/providers`, `/auth/{provider}/*`, `/auth/verify`, `/profile/token`, the per-provider OAuth2 drivers, `ByCreds`, `gexec-client profile login`, and the keys `auth.session.secret`, `auth.session.expire`, `auth.dex.client.secret` and the provider keys `callback` and `verifier`. `pkg/authn` is a generic OIDC resource server: the credential is an access token or an OIDC token of the issuer; the only route left under `/auth` is the public `GET /auth/config` (issuers, client id, scopes) for the SPA. |
+| 2026-12-28 | The SPA is a public client `web` with authorization code and PKCE, scopes `openid profile email groups offline_access`. Embedded: issuer `{server.host}{server.root}/dex`, verified in process. External: the `oidc` and `entraid` providers are the issuers; other drivers (`github`, `gitlab`, `gitea`, `google`) are refused there and map to Dex connectors with `auth.mode=embedded`. Admin claims are only granted, never revoked; unverified e-mails never link a user or match an admin rule. A user is found by (issuer, sub), then by `auth.link_by`, else provisioned (`auth.provision`). Embedded Dex stores in memory, in the main database (postgres, mysql) or, with a CGO build only, in `<db>.dex` for SQLite. |
+| 2026-12-28 | `gexec-server token create` (also `list`, `revoke`) creates personal access tokens straight in the database for scripting (Terraform, Ansible) without the web interface; it prints only the token on stdout. |
 
 ### 20.3 Open questions
 

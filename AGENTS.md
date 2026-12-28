@@ -447,18 +447,18 @@ task fe:generate   # npm run openapi
 Runs `openapi-ts` against `openapi/v1.yaml`, writing output to
 `frontend/client/`. **Do not hand-edit files in `frontend/client/`.**
 
-### Supported OAuth / OIDC providers
+### Authentication providers
 
-> Target (see `SPEC.md`): authentication is delegated to an OIDC issuer. Dex is
-> embedded by default and brings the connectors below (GitHub, GitLab, Gitea,
-> Google, LDAP, SAML, …); `pkg/authn` shrinks to a generic OIDC relying party
-> plus the native `entraid` driver. The per-provider OAuth2 drivers listed here
-> are being removed; do not extend them.
+Authentication is delegated to an OIDC issuer. With `auth.mode: embedded` Dex runs in
+the server process (`pkg/authn/dex`) and `auth.providers` entries become Dex connectors
+(`oidc`, `entraid` (microsoft), `github`, `gitlab`, `gitea`, `google`; Keycloak, Authentik
+and Kanidm are `oidc`), `auth.dex.connectors` are passed through. With `auth.mode: external`
+the `oidc` and `entraid` providers are the trusted issuers. `pkg/authn` only verifies tokens
+(Header `X-API-Key` or Bearer carrying an OIDC token or a `gxt_` access token); there is no
+session JWT of its own. Scripts get a token headless with
+`export GEXEC_CLIENT_TOKEN=$(gexec-server token create --name terraform)`.
 
-Configured inline (`auth.providers`) or in the optional file of `auth.config` (`config/auth.yml`), merged. Supported provider types:
-
-| Provider | Type |
-|---|---|
+---|---|
 | Microsoft EntraID | OIDC |
 | Google | OAuth2 |
 | GitHub | OAuth2 |
@@ -575,7 +575,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 |---|---|---|
 | `server` | `GEXEC_SERVER_*` | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations) |
 | `database` | `GEXEC_DATABASE_*` | Driver, host, credentials (SQLite by default) |
-| `auth` | `GEXEC_AUTH_*` | `session.secret` and `session.expire`, `token.max_lifetime` (access tokens, default `8760h`), `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
+| `auth` | `GEXEC_AUTH_*` | `token.max_lifetime` (access tokens, default `8760h`), `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `GEXEC_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
 | `queue` | `GEXEC_QUEUE_*` | `driver` embedded or nats; `dlq_max_age` (default `720h`); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `GEXEC_UPLOAD_*` | File storage (`file` or `s3`) |
@@ -599,7 +599,6 @@ Secret values support two special prefixes:
 Minimal development environment variables (see `Taskfile.yml` watch tasks):
 ```bash
 GEXEC_LOG_LEVEL=debug
-GEXEC_AUTH_SESSION_SECRET=<32-char random string>
 GEXEC_ENCRYPT_PASSPHRASE=<32-char random string>
 ```
 

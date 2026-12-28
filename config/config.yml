@@ -63,12 +63,6 @@ auth:
   config: ~
   # External OpenID Connect providers, all active at the same time, required with mode external unless auth.config provides them.
   providers: ~
-  # Browser session and the tokens of its login.
-  session:
-    # Secret that signs the tokens of a session, accepts file:// and base64://.
-    secret: ~
-    # Lifetime of a browser session and of its tokens.
-    expire: 12h
   # Settings of the embedded Dex.
   dex:
     # Upstream logins of the embedded Dex.
@@ -103,10 +97,6 @@ auth:
       logo: ~
       # URL of the favicon.
       favicon: ~
-    # Static OIDC client of the application.
-    client:
-      # Secret of the static client.
-      secret: ~
   # Personal and service account access tokens.
   token:
     # Longest lifetime of an access token, a token without an expiry gets this one.

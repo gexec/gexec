@@ -38,7 +38,7 @@ All of it is in [`compose.yml`](compose.yml).
 - `queue.driver=nats`, the embedded queue is private to each server
 - a database server for `database.*` and `authz.*`, never sqlite, which is a
   private file per server. The embedded authz works on Postgres and MySQL
-- the same `auth.session.secret` and `encrypt.passphrase` on all servers
+- the same `encrypt.passphrase` on all servers
 - uploads on S3 or a volume the servers share
 - a load balancer that allows long lived connections, the runners hold a
   websocket and the live output of executions is a stream

@@ -18,7 +18,6 @@ x-server: &server
     GEXEC_SERVER_ADDR: 0.0.0.0:8080
     GEXEC_METRICS_ADDR: 0.0.0.0:8000
     GEXEC_SERVER_HOST: http://localhost:${HA_PORT:-18080}
-    GEXEC_AUTH_SESSION_SECRET: ha-token-secret-ha-token-secret-1
     GEXEC_ENCRYPT_PASSPHRASE: ha-encrypt-passphrase-0123456789
     GEXEC_DATABASE_DRIVER: postgres
     GEXEC_DATABASE_ADDRESS: postgres

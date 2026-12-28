@@ -34,9 +34,6 @@ auth:
   link_by: ~ # sub|email|username|upn
   config: ~
   providers: ~
-  session:
-    secret: ~
-    expire: 12h
   dex:
     connectors: ~
     storage:
@@ -54,8 +51,6 @@ auth:
       name: ~
       logo: ~
       favicon: ~
-    client:
-      secret: ~
   token:
     max_lifetime: 8760h
 
