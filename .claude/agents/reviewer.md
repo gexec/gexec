@@ -34,7 +34,8 @@ retry on deadlock), partial failure, cancellation, cleanup and deletion semantic
 and sequence resume.
 
 **Security** —
-- Authorization goes through `pkg/authz`; no inline role checks; no tuple writes from handlers; fail
+- Authorization only through `x-authz` (every operation has a rule, no hand-written route or
+  per-route middleware, paths sorted) and `pkg/authz`; no inline role checks; no tuple writes from handlers; fail
   closed. A resource outside the caller's scope answers **404**; scoping lives in the store, no id
   from the client is trusted (IDOR, mass assignment, path and body mismatch).
 - Secrets only through `pkg/secret`, shown once, never in lists, details, logs, errors, metric labels,

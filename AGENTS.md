@@ -338,7 +338,7 @@ pkg/
   middleware/       HTTP middleware (auth, logging, etc.)
   migrations/       Bun ORM database migrations (timestamped Go files)
   model/            Domain model structs (bun models)
-  router/           HTTP router setup (go-chi)
+  router/           HTTP router setup (go-chi); the API routes are registered from the contract
   scim/             SCIM 2.0 provisioning endpoint
   secret/           Secret encryption helpers
   store/            Database access layer (thin wrappers around bun)
@@ -683,7 +683,10 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
 1. Edit `openapi/v1.yaml`
 2. Run `task generate` to regenerate both Go stubs and the TypeScript client
 3. Implement the new handler in `pkg/handler/` or `pkg/api/`
-4. Add routes in `pkg/router/`
+4. Give the operation an `x-authz` rule in `openapi/v1.yaml` (a test fails without one). There is
+   no route to add: `pkg/router` registers the routes from the generated server interface and
+   `pkg/api/v1/authorize.go` enforces the rule and loads the records of the path.
+   `gexec-server routes [--format table|json]` prints the route table.
 5. The frontend `frontend/client/` is now updated automatically — use the new
    typed client methods in your Vue feature modules
 

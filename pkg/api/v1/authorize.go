@@ -1,0 +1,381 @@
+package v1
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"path"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/gexec/gexec/pkg/authz"
+	"github.com/gexec/gexec/pkg/middleware/current"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/render"
+	"github.com/prometheus/client_golang/prometheus"
+)
+
+// ExtensionAuthz is the name of the OpenAPI operation extension that carries
+// the authorization rule of an operation.
+const ExtensionAuthz = "x-authz"
+
+// PlatformObject is the object of the rules that only platform admins pass.
+const PlatformObject = "platform:gexec"
+
+var (
+	// ErrNoAuthz is returned for an operation without an x-authz rule.
+	ErrNoAuthz = errors.New("operation has no x-authz rule")
+
+	// ErrInvalidAuthz is returned for an x-authz rule that is not valid.
+	ErrInvalidAuthz = errors.New("operation has an invalid x-authz rule")
+
+	paramPattern = regexp.MustCompile(`\{([a-z_]+)\}`)
+)
+
+// Check is a single relation that the principal must hold on an object. The
+// object may reference path parameters like "project:{project_id}".
+type Check struct {
+	Relation string `json:"relation"`
+	Object   string `json:"object"`
+}
+
+// Rule is the authorization rule of one operation as written in x-authz.
+type Rule struct {
+	// Public operations need neither authentication nor authorization.
+	Public bool `json:"public,omitempty"`
+
+	// Authenticated operations need a known principal and nothing more, the
+	// handler scopes what the principal gets to see.
+	Authenticated bool `json:"authenticated,omitempty"`
+
+	// List names the object type a handler scopes its list to.
+	List string `json:"list,omitempty"`
+
+	// Relation and Object are the check the principal has to pass.
+	Relation string `json:"relation,omitempty"`
+	Object   string `json:"object,omitempty"`
+
+	// Also lists further checks that must hold as well.
+	Also []Check `json:"also,omitempty"`
+}
+
+// Kind describes the rule for people, as the routes command shows it.
+func (r Rule) Kind() string {
+	switch {
+	case r.Public:
+		return "public"
+	case r.Authenticated && r.List != "":
+		return "authenticated (list " + r.List + ")"
+	case r.Authenticated:
+		return "authenticated"
+	default:
+		return r.Relation + " " + r.Object
+	}
+}
+
+// Checks returns all checks of the rule, the main one first.
+func (r Rule) checks() []Check {
+	if r.Relation == "" {
+		return nil
+	}
+
+	return append([]Check{{Relation: r.Relation, Object: r.Object}}, r.Also...)
+}
+
+func (r Rule) validate() error {
+	kinds := 0
+
+	if r.Public {
+		kinds++
+	}
+
+	if r.Authenticated {
+		kinds++
+	}
+
+	if r.Relation != "" || r.Object != "" {
+		kinds++
+
+		if r.Relation == "" || r.Object == "" {
+			return fmt.Errorf("%w: relation and object belong together", ErrInvalidAuthz)
+		}
+	}
+
+	if kinds != 1 {
+		return fmt.Errorf("%w: exactly one of public, authenticated or relation with object", ErrInvalidAuthz)
+	}
+
+	if r.List != "" && !r.Authenticated {
+		return fmt.Errorf("%w: list needs authenticated", ErrInvalidAuthz)
+	}
+
+	for _, c := range r.checks() {
+		if !strings.Contains(c.Object, ":") {
+			return fmt.Errorf("%w: object %q is no type:id", ErrInvalidAuthz, c.Object)
+		}
+	}
+
+	return nil
+}
+
+// Operation is one operation of the contract with its authorization rule.
+type Operation struct {
+	ID     string
+	Method string
+	Path   string
+	Public bool
+	Rule   Rule
+	Tags   []string
+
+	// Params are the path parameters in the order of the path.
+	Params []string
+}
+
+// Operations is the route table of the contract keyed by "METHOD /path".
+type Operations map[string]*Operation
+
+// Lookup returns the operation of a method and a path of the contract.
+func (o Operations) Lookup(method, route string) (*Operation, bool) {
+	op, ok := o[strings.ToUpper(method)+" "+route]
+
+	return op, ok
+}
+
+// Sorted returns the operations ordered by path and method.
+func (o Operations) Sorted() []*Operation {
+	result := make([]*Operation, 0, len(o))
+
+	for _, op := range o {
+		result = append(result, op)
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Path != result[j].Path {
+			return result[i].Path < result[j].Path
+		}
+
+		return result[i].Method < result[j].Method
+	})
+
+	return result
+}
+
+// LoadOperations reads the operations and their x-authz rules from the
+// contract. It fails if an operation has no valid rule, so that no route can
+// exist without an authorization decision.
+func LoadOperations(spec *openapi3.T) (Operations, error) {
+	result := Operations{}
+
+	for route, item := range spec.Paths.Map() {
+		for method, op := range item.Operations() {
+			raw, ok := op.Extensions[ExtensionAuthz]
+
+			if !ok {
+				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrNoAuthz)
+			}
+
+			encoded, err := json.Marshal(raw)
+
+			if err != nil {
+				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrInvalidAuthz)
+			}
+
+			// A raw message of the loader is already json, anything else
+			// has been marshalled above.
+			if message, ok := raw.(json.RawMessage); ok {
+				encoded = message
+			}
+
+			rule := Rule{}
+
+			if err := json.Unmarshal(encoded, &rule); err != nil {
+				return nil, fmt.Errorf("%s %s (%s): %w: %v", method, route, op.OperationID, ErrInvalidAuthz, err)
+			}
+
+			if err := rule.validate(); err != nil {
+				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, err)
+			}
+
+			params := []string{}
+
+			for _, match := range paramPattern.FindAllStringSubmatch(route, -1) {
+				params = append(params, match[1])
+			}
+
+			result[strings.ToUpper(method)+" "+route] = &Operation{
+				ID:     op.OperationID,
+				Method: strings.ToUpper(method),
+				Path:   route,
+				Public: rule.Public,
+				Rule:   rule,
+				Tags:   op.Tags,
+				Params: params,
+			}
+		}
+	}
+
+	return result, nil
+}
+
+// Loader puts the records of the path parameters of an operation into the
+// context. It returns the status and message to answer with on failure.
+type Loader func(ctx context.Context, r *http.Request, op *Operation) (context.Context, int, string)
+
+// Authorizer enforces the x-authz rules of the contract on the request.
+type Authorizer struct {
+	operations Operations
+	checker    authz.Checker
+	loader     Loader
+	base       string
+	failures   *prometheus.CounterVec
+}
+
+// NewAuthorizer builds the authorization middleware for the operations. Base
+// is the prefix the contract is mounted below, loader may be nil.
+func NewAuthorizer(
+	operations Operations,
+	checker authz.Checker,
+	loader Loader,
+	base string,
+	failures *prometheus.CounterVec,
+) *Authorizer {
+	return &Authorizer{
+		operations: operations,
+		checker:    checker,
+		loader:     loader,
+		base:       path.Clean("/" + base),
+		failures:   failures,
+	}
+}
+
+// Authorizer returns the middleware of the contract of this API, mounted
+// below the given base path.
+func (a *API) Authorizer(operations Operations, base string) *Authorizer {
+	var failures *prometheus.CounterVec
+
+	if a.registry != nil {
+		failures = a.registry.RegisterCounter(prometheus.NewCounterVec(
+			prometheus.CounterOpts{
+				Namespace: a.registry.Namespace,
+				Name:      "authz_failures_total",
+				Help:      "Total number of requests refused because the authorization backend could not decide.",
+			},
+			[]string{"operation"},
+		))
+	}
+
+	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, base, failures)
+}
+
+func (z *Authorizer) respond(w http.ResponseWriter, r *http.Request, status int, message string) {
+	render.Status(r, status)
+
+	render.JSON(w, r, Notification{
+		Message: ToPtr(message),
+		Status:  ToPtr(status),
+	})
+}
+
+// Middleware is applied to every route of the contract.
+func (z *Authorizer) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+
+		route := strings.TrimPrefix(chi.RouteContext(ctx).RoutePattern(), z.base)
+		op, ok := z.operations.Lookup(r.Method, route)
+
+		if !ok {
+			slog.Error(
+				"Refused a route without an operation in the contract",
+				slog.String("method", r.Method),
+				slog.String("route", route),
+			)
+
+			z.respond(w, r, http.StatusForbidden, "You are not allowed to access the resource")
+
+			return
+		}
+
+		if op.Public {
+			next.ServeHTTP(w, r)
+
+			return
+		}
+
+		principal := current.GetUser(ctx)
+
+		if principal == nil {
+			z.respond(w, r, http.StatusUnauthorized, "Authentication is required")
+
+			return
+		}
+
+		for _, check := range op.Rule.checks() {
+			object := paramPattern.ReplaceAllStringFunc(check.Object, func(match string) string {
+				return chi.URLParam(r, match[1:len(match)-1])
+			})
+
+			if object == PlatformObject {
+				if !principal.Admin {
+					z.respond(w, r, http.StatusForbidden, "Only admins can access this resource")
+
+					return
+				}
+
+				continue
+			}
+
+			if principal.Admin {
+				continue
+			}
+
+			allowed, err := z.checker.Check(
+				ctx,
+				"user:"+principal.ID,
+				check.Relation,
+				object,
+			)
+
+			if err != nil {
+				slog.Error(
+					"Failed to check authorization",
+					slog.Any("error", err),
+					slog.String("operation", op.ID),
+				)
+
+				if z.failures != nil {
+					z.failures.WithLabelValues(op.ID).Inc()
+				}
+
+				z.respond(w, r, http.StatusServiceUnavailable, "Failed to check authorization")
+
+				return
+			}
+
+			if !allowed {
+				z.respond(w, r, http.StatusNotFound, "Failed to find the resource")
+
+				return
+			}
+		}
+
+		if z.loader != nil && len(op.Params) > 0 {
+			loaded, status, message := z.loader(ctx, r, op)
+
+			if status != 0 {
+				z.respond(w, r, status, message)
+
+				return
+			}
+
+			r = r.WithContext(loaded)
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}

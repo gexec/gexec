@@ -409,16 +409,6 @@ func (a *API) convertSchedule(record *model.Schedule) Schedule {
 	return result
 }
 
-// AllowShowProjectSchedule defines a middleware to check permissions.
-func (a *API) AllowShowProjectSchedule(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectSchedule defines a middleware to check permissions.
-func (a *API) AllowManageProjectSchedule(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listSchedulesSorting(request ListProjectSchedulesParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

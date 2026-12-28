@@ -443,16 +443,6 @@ func (a *API) convertInventory(record *model.Inventory) Inventory {
 	return result
 }
 
-// AllowShowProjectInventory defines a middleware to check permissions.
-func (a *API) AllowShowProjectInventory(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectInventory defines a middleware to check permissions.
-func (a *API) AllowManageProjectInventory(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listInventoriesSorting(request ListProjectInventoriesParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

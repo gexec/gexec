@@ -1401,16 +1401,6 @@ func (a *API) convertTemplateVault(record *model.TemplateVault) TemplateVault {
 	return result
 }
 
-// AllowShowProjectTemplate defines a middleware to check permissions.
-func (a *API) AllowShowProjectTemplate(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectTemplate defines a middleware to check permissions.
-func (a *API) AllowManageProjectTemplate(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listTemplatesSorting(request ListProjectTemplatesParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

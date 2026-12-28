@@ -389,16 +389,6 @@ func (a *API) convertRunner(record *model.Runner) Runner {
 	return result
 }
 
-// AllowShowProjectRunner defines a middleware to check permissions.
-func (a *API) AllowShowProjectRunner(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectRunner defines a middleware to check permissions.
-func (a *API) AllowManageProjectRunner(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listRunnersSorting(request ListProjectRunnersParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

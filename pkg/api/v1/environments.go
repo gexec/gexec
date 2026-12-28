@@ -1133,16 +1133,6 @@ func (a *API) convertEnvironmentValue(record *model.EnvironmentValue) Environmen
 	return result
 }
 
-// AllowShowProjectEnvironment defines a middleware to check permissions.
-func (a *API) AllowShowProjectEnvironment(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectEnvironment defines a middleware to check permissions.
-func (a *API) AllowManageProjectEnvironment(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listEnvironmentsSorting(request ListProjectEnvironmentsParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

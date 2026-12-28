@@ -364,16 +364,6 @@ func (a *API) convertOutput(record *model.Output) Output {
 	return result
 }
 
-// AllowShowProjectExecution defines a middleware to check permissions.
-func (a *API) AllowShowProjectExecution(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectExecution defines a middleware to check permissions.
-func (a *API) AllowManageProjectExecution(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listExecutionsSorting(request ListProjectExecutionsParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

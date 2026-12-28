@@ -514,16 +514,6 @@ func (a *API) convertCredentialLogin(record model.CredentialLogin) CredentialLog
 	}
 }
 
-// AllowShowProjectCredential defines a middleware to check permissions.
-func (a *API) AllowShowProjectCredential(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectCredential defines a middleware to check permissions.
-func (a *API) AllowManageProjectCredential(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listCredentialsSorting(request ListProjectCredentialsParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

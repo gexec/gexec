@@ -26,6 +26,8 @@ paths:
     get:
       summary: "Request the redirect to defined provider"
       operationId: "RequestProvider"
+      x-authz:
+        public: true
       tags:
         - "auth"
       parameters:
@@ -55,6 +57,8 @@ paths:
     get:
       summary: "Callback to parse the defined provider"
       operationId: "CallbackProvider"
+      x-authz:
+        public: true
       tags:
         - "auth"
       parameters:
@@ -92,6 +96,8 @@ paths:
     get:
       summary: "Fetch the available auth providers"
       operationId: "ListProviders"
+      x-authz:
+        public: true
       tags:
         - "auth"
       security: []
@@ -103,6 +109,8 @@ paths:
     post:
       summary: "Retrieve real token after redirect"
       operationId: "RedirectAuth"
+      x-authz:
+        public: true
       tags:
         - "auth"
       requestBody:
@@ -122,6 +130,8 @@ paths:
     post:
       summary: "Authenticate an user by credentials"
       operationId: "LoginAuth"
+      x-authz:
+        public: true
       tags:
         - "auth"
       requestBody:
@@ -141,6 +151,8 @@ paths:
     get:
       summary: "Refresh an auth token before it expires"
       operationId: "RefreshAuth"
+      x-authz:
+        authenticated: true
       tags:
         - "auth"
       responses:
@@ -155,6 +167,8 @@ paths:
     get:
       summary: "Verify validity for an authentication token"
       operationId: "VerifyAuth"
+      x-authz:
+        authenticated: true
       tags:
         - "auth"
       responses:
@@ -169,6 +183,8 @@ paths:
     get:
       summary: "Retrieve an unlimited auth token"
       operationId: "TokenProfile"
+      x-authz:
+        authenticated: true
       tags:
         - "profile"
       responses:
@@ -183,6 +199,8 @@ paths:
     get:
       summary: "Fetch profile details of the personal account"
       operationId: "ShowProfile"
+      x-authz:
+        authenticated: true
       tags:
         - "profile"
       responses:
@@ -196,6 +214,8 @@ paths:
     put:
       summary: "Update your own profile information"
       operationId: "UpdateProfile"
+      x-authz:
+        authenticated: true
       tags:
         - "profile"
       requestBody:
@@ -216,6 +236,9 @@ paths:
     get:
       summary: "Fetch all available projects"
       operationId: "ListProjects"
+      x-authz:
+        authenticated: true
+        list: "project"
       tags:
         - "project"
       parameters:
@@ -235,6 +258,8 @@ paths:
     post:
       summary: "Create a new project"
       operationId: "CreateProject"
+      x-authz:
+        authenticated: true
       tags:
         - "project"
       requestBody:
@@ -255,6 +280,9 @@ paths:
     get:
       summary: "Fetch a specific project"
       operationId: "ShowProject"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -272,6 +300,9 @@ paths:
     put:
       summary: "Update a specific project"
       operationId: "UpdateProject"
+      x-authz:
+        relation: "owner"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -295,6 +326,9 @@ paths:
     delete:
       summary: "Delete a specific project"
       operationId: "DeleteProject"
+      x-authz:
+        relation: "owner"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -315,6 +349,9 @@ paths:
     get:
       summary: "Fetch all users attached to project"
       operationId: "ListProjectUsers"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -337,6 +374,9 @@ paths:
     post:
       summary: "Attach a user to project"
       operationId: "AttachProjectToUser"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -362,6 +402,9 @@ paths:
     put:
       summary: "Update user perms for project"
       operationId: "PermitProjectUser"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -387,6 +430,9 @@ paths:
     delete:
       summary: "Unlink a user from project"
       operationId: "DeleteProjectFromUser"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -411,6 +457,9 @@ paths:
     get:
       summary: "Fetch all groups attached to project"
       operationId: "ListProjectGroups"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -433,6 +482,9 @@ paths:
     post:
       summary: "Attach a group to project"
       operationId: "AttachProjectToGroup"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -458,6 +510,9 @@ paths:
     put:
       summary: "Update group perms for project"
       operationId: "PermitProjectGroup"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -483,6 +538,9 @@ paths:
     delete:
       summary: "Unlink a group from project"
       operationId: "DeleteProjectFromGroup"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
       parameters:
@@ -507,6 +565,9 @@ paths:
     get:
       summary: "Fetch all events for a project"
       operationId: "ListProjectEvents"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "event"
       parameters:
@@ -528,6 +589,9 @@ paths:
     get:
       summary: "Fetch all runners for a project"
       operationId: "ListProjectRunners"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "runner"
@@ -551,6 +615,9 @@ paths:
     post:
       summary: "Create a new runner"
       operationId: "CreateProjectRunner"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "runner"
@@ -576,6 +643,9 @@ paths:
     get:
       summary: "Fetch a specific runner for a project"
       operationId: "ShowProjectRunner"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "runner"
@@ -595,6 +665,9 @@ paths:
     put:
       summary: "Update a specific runner for a project"
       operationId: "UpdateProjectRunner"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "runner"
@@ -620,6 +693,9 @@ paths:
     delete:
       summary: "Delete a specific runner for a project"
       operationId: "DeleteProjectRunner"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "runner"
@@ -642,6 +718,9 @@ paths:
     get:
       summary: "Fetch all credentials for a project"
       operationId: "ListProjectCredentials"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "credential"
@@ -665,6 +744,9 @@ paths:
     post:
       summary: "Create a new credential"
       operationId: "CreateProjectCredential"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "credential"
@@ -690,6 +772,9 @@ paths:
     get:
       summary: "Fetch a specific credential for a project"
       operationId: "ShowProjectCredential"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "credential"
@@ -709,6 +794,9 @@ paths:
     put:
       summary: "Update a specific credential for a project"
       operationId: "UpdateProjectCredential"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "credential"
@@ -734,6 +822,9 @@ paths:
     delete:
       summary: "Delete a specific credential for a project"
       operationId: "DeleteProjectCredential"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "credential"
@@ -756,6 +847,9 @@ paths:
     get:
       summary: "Fetch all repositories for a project"
       operationId: "ListProjectRepositories"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "repository"
@@ -779,6 +873,9 @@ paths:
     post:
       summary: "Create a new repository"
       operationId: "CreateProjectRepository"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "repository"
@@ -804,6 +901,9 @@ paths:
     get:
       summary: "Fetch a specific repository for a project"
       operationId: "ShowProjectRepository"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "repository"
@@ -823,6 +923,9 @@ paths:
     put:
       summary: "Update a specific repository for a project"
       operationId: "UpdateProjectRepository"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "repository"
@@ -848,6 +951,9 @@ paths:
     delete:
       summary: "Delete a specific repository for a project"
       operationId: "DeleteProjectRepository"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "repository"
@@ -870,6 +976,9 @@ paths:
     get:
       summary: "Fetch all inventories for a project"
       operationId: "ListProjectInventories"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "inventory"
@@ -893,6 +1002,9 @@ paths:
     post:
       summary: "Create a new inventory"
       operationId: "CreateProjectInventory"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "inventory"
@@ -918,6 +1030,9 @@ paths:
     get:
       summary: "Fetch a specific inventory for a project"
       operationId: "ShowProjectInventory"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "inventory"
@@ -937,6 +1052,9 @@ paths:
     put:
       summary: "Update a specific inventory for a project"
       operationId: "UpdateProjectInventory"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "inventory"
@@ -962,6 +1080,9 @@ paths:
     delete:
       summary: "Delete a specific inventory for a project"
       operationId: "DeleteProjectInventory"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "inventory"
@@ -984,6 +1105,9 @@ paths:
     get:
       summary: "Fetch all environments for a project"
       operationId: "ListProjectEnvironments"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1007,6 +1131,9 @@ paths:
     post:
       summary: "Create a new environment"
       operationId: "CreateProjectEnvironment"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1032,6 +1159,9 @@ paths:
     get:
       summary: "Fetch a specific environment for a project"
       operationId: "ShowProjectEnvironment"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1051,6 +1181,9 @@ paths:
     put:
       summary: "Update a specific environment for a project"
       operationId: "UpdateProjectEnvironment"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1076,6 +1209,9 @@ paths:
     delete:
       summary: "Delete a specific environment for a project"
       operationId: "DeleteProjectEnvironment"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1098,6 +1234,9 @@ paths:
     post:
       summary: "Create a new secret on an environment"
       operationId: "CreateProjectEnvironmentSecret"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1124,6 +1263,9 @@ paths:
     put:
       summary: "Update a secret on an environment for a project"
       operationId: "UpdateProjectEnvironmentSecret"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1150,6 +1292,9 @@ paths:
     delete:
       summary: "Delete a secret on an environment for a project"
       operationId: "DeleteProjectEnvironmentSecret"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1173,6 +1318,9 @@ paths:
     post:
       summary: "Create a new value on an environment"
       operationId: "CreateProjectEnvironmentValue"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1199,6 +1347,9 @@ paths:
     put:
       summary: "Update a value on an environment for a project"
       operationId: "UpdateProjectEnvironmentValue"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1225,6 +1376,9 @@ paths:
     delete:
       summary: "Delete a value on an environment for a project"
       operationId: "DeleteProjectEnvironmentValue"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "environment"
@@ -1248,6 +1402,9 @@ paths:
     get:
       summary: "Fetch all templates for a project"
       operationId: "ListProjectTemplates"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1271,6 +1428,9 @@ paths:
     post:
       summary: "Create a new template"
       operationId: "CreateProjectTemplate"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1296,6 +1456,9 @@ paths:
     get:
       summary: "Fetch a specific template for a project"
       operationId: "ShowProjectTemplate"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1315,6 +1478,9 @@ paths:
     put:
       summary: "Update a specific template for a project"
       operationId: "UpdateProjectTemplate"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1340,6 +1506,9 @@ paths:
     delete:
       summary: "Delete a specific template for a project"
       operationId: "DeleteProjectTemplate"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1362,6 +1531,9 @@ paths:
     post:
       summary: "Create a new survey on a template"
       operationId: "CreateProjectTemplateSurvey"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1388,6 +1560,9 @@ paths:
     put:
       summary: "Update a survey on a template for a project"
       operationId: "UpdateProjectTemplateSurvey"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1414,6 +1589,9 @@ paths:
     delete:
       summary: "Delete a survey on a template for a project"
       operationId: "DeleteProjectTemplateSurvey"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1437,6 +1615,9 @@ paths:
     post:
       summary: "Create a new vault on a template"
       operationId: "CreateProjectTemplateVault"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1463,6 +1644,9 @@ paths:
     put:
       summary: "Update a vault on a template for a project"
       operationId: "UpdateProjectTemplateVault"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1489,6 +1673,9 @@ paths:
     delete:
       summary: "Delete a vault on a template for a project"
       operationId: "DeleteProjectTemplateVault"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "template"
@@ -1512,6 +1699,9 @@ paths:
     get:
       summary: "Fetch all schedules for a project"
       operationId: "ListProjectSchedules"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "schedule"
@@ -1535,6 +1725,9 @@ paths:
     post:
       summary: "Create a new schedule"
       operationId: "CreateProjectSchedule"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "schedule"
@@ -1560,6 +1753,9 @@ paths:
     get:
       summary: "Fetch a specific schedule for a project"
       operationId: "ShowProjectSchedule"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "schedule"
@@ -1579,6 +1775,9 @@ paths:
     put:
       summary: "Update a specific schedule for a project"
       operationId: "UpdateProjectSchedule"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "schedule"
@@ -1604,6 +1803,9 @@ paths:
     delete:
       summary: "Delete a specific schedule for a project"
       operationId: "DeleteProjectSchedule"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "schedule"
@@ -1626,6 +1828,9 @@ paths:
     get:
       summary: "Fetch all executions for a project"
       operationId: "ListProjectExecutions"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1649,6 +1854,9 @@ paths:
     post:
       summary: "Create a new execution"
       operationId: "CreateProjectExecution"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1674,6 +1882,9 @@ paths:
     get:
       summary: "Fetch a specific execution for a project"
       operationId: "ShowProjectExecution"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1693,6 +1904,9 @@ paths:
     delete:
       summary: "Delete a specific execution for a project"
       operationId: "DeleteProjectExecution"
+      x-authz:
+        relation: "admin"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1715,6 +1929,9 @@ paths:
     get:
       summary: "Purge a specific execution for a project"
       operationId: "PurgeProjectExecution"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1737,6 +1954,9 @@ paths:
     get:
       summary: "Output a specific execution for a project"
       operationId: "OutputProjectExecution"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1763,6 +1983,9 @@ paths:
         final status. Event "status" carries the status, event "output"
         carries one chunk of log output, event "done" announces the end.
       operationId: "StreamProjectExecution"
+      x-authz:
+        relation: "user"
+        object: "project:{project_id}"
       tags:
         - "project"
         - "execution"
@@ -1787,6 +2010,9 @@ paths:
     get:
       summary: "Fetch all events"
       operationId: "ListGlobalEvents"
+      x-authz:
+        authenticated: true
+        list: "project"
       tags:
         - "event"
       parameters:
@@ -1805,6 +2031,9 @@ paths:
     get:
       summary: "Fetch all runners"
       operationId: "ListGlobalRunners"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "runner"
       parameters:
@@ -1824,6 +2053,9 @@ paths:
     post:
       summary: "Create a new global runner"
       operationId: "CreateGlobalRunner"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "runner"
       requestBody:
@@ -1844,6 +2076,9 @@ paths:
     get:
       summary: "Fetch a specific runner"
       operationId: "ShowGlobalRunner"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "shared"
         - "runner"
@@ -1862,6 +2097,9 @@ paths:
     put:
       summary: "Update a specific runner"
       operationId: "UpdateGlobalRunner"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "runner"
       parameters:
@@ -1885,6 +2123,9 @@ paths:
     delete:
       summary: "Delete a specific runner"
       operationId: "DeleteGlobalRunner"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "shared"
         - "runner"
@@ -1906,6 +2147,9 @@ paths:
     get:
       summary: "Fetch all available groups"
       operationId: "ListGroups"
+      x-authz:
+        authenticated: true
+        list: "group"
       tags:
         - "group"
       parameters:
@@ -1925,6 +2169,9 @@ paths:
     post:
       summary: "Create a new group"
       operationId: "CreateGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       requestBody:
@@ -1945,6 +2192,9 @@ paths:
     get:
       summary: "Fetch a specific group"
       operationId: "ShowGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -1962,6 +2212,9 @@ paths:
     put:
       summary: "Update a specific group"
       operationId: "UpdateGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -1985,6 +2238,9 @@ paths:
     delete:
       summary: "Delete a specific group"
       operationId: "DeleteGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2005,6 +2261,9 @@ paths:
     get:
       summary: "Fetch all users attached to group"
       operationId: "ListGroupUsers"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2027,6 +2286,9 @@ paths:
     post:
       summary: "Attach a user to group"
       operationId: "AttachGroupToUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2052,6 +2314,9 @@ paths:
     put:
       summary: "Update user perms for group"
       operationId: "PermitGroupUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2077,6 +2342,9 @@ paths:
     delete:
       summary: "Unlink a user from group"
       operationId: "DeleteGroupFromUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2101,6 +2369,9 @@ paths:
     get:
       summary: "Fetch all projects attached to group"
       operationId: "ListGroupProjects"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2123,6 +2394,9 @@ paths:
     post:
       summary: "Attach a project to group"
       operationId: "AttachGroupToProject"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2148,6 +2422,9 @@ paths:
     put:
       summary: "Update project perms for group"
       operationId: "PermitGroupProject"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2173,6 +2450,9 @@ paths:
     delete:
       summary: "Unlink a project from group"
       operationId: "DeleteGroupFromProject"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "group"
       parameters:
@@ -2197,6 +2477,9 @@ paths:
     get:
       summary: "Fetch all available users"
       operationId: "ListUsers"
+      x-authz:
+        authenticated: true
+        list: "user"
       tags:
         - "user"
       parameters:
@@ -2216,6 +2499,9 @@ paths:
     post:
       summary: "Create a new user"
       operationId: "CreateUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       requestBody:
@@ -2236,6 +2522,9 @@ paths:
     get:
       summary: "Fetch a specific user"
       operationId: "ShowUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2253,6 +2542,9 @@ paths:
     put:
       summary: "Update a specific user"
       operationId: "UpdateUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2276,6 +2568,9 @@ paths:
     delete:
       summary: "Delete a specific user"
       operationId: "DeleteUser"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2296,6 +2591,9 @@ paths:
     get:
       summary: "Fetch all groups attached to user"
       operationId: "ListUserGroups"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2318,6 +2616,9 @@ paths:
     post:
       summary: "Attach a group to user"
       operationId: "AttachUserToGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2343,6 +2644,9 @@ paths:
     put:
       summary: "Update group perms for user"
       operationId: "PermitUserGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2368,6 +2672,9 @@ paths:
     delete:
       summary: "Unlink a group from user"
       operationId: "DeleteUserFromGroup"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2392,6 +2699,9 @@ paths:
     get:
       summary: "Fetch all projects attached to user"
       operationId: "ListUserProjects"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2414,6 +2724,9 @@ paths:
     post:
       summary: "Attach a project to user"
       operationId: "AttachUserToProject"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2439,6 +2752,9 @@ paths:
     put:
       summary: "Update project perms for user"
       operationId: "PermitUserProject"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:
@@ -2464,6 +2780,9 @@ paths:
     delete:
       summary: "Unlink a project from user"
       operationId: "DeleteUserFromProject"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
       tags:
         - "user"
       parameters:

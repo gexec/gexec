@@ -407,16 +407,6 @@ func (a *API) convertRepository(record *model.Repository) Repository {
 	return result
 }
 
-// AllowShowProjectRepository defines a middleware to check permissions.
-func (a *API) AllowShowProjectRepository(next http.Handler) http.Handler {
-	return a.AllowShowProject(next)
-}
-
-// AllowManageProjectRepository defines a middleware to check permissions.
-func (a *API) AllowManageProjectRepository(next http.Handler) http.Handler {
-	return a.AllowManageProject(next)
-}
-
 func listRepositoriesSorting(request ListProjectRepositoriesParams) (string, string, int64, int64, string) {
 	sort, limit, offset, search := toPageParams(
 		request.Sort,

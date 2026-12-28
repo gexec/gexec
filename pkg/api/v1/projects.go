@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -957,43 +956,6 @@ func (a *API) convertProjectUser(record *model.UserProject) UserProject {
 	}
 
 	return result
-}
-
-func (a *API) projectIDFromContext(ctx context.Context) (string, bool) {
-	project := a.ProjectFromContext(ctx)
-
-	if project == nil {
-		return "", false
-	}
-
-	return project.ID, true
-}
-
-// AllowShowProject defines a middleware to check permissions.
-func (a *API) AllowShowProject(next http.Handler) http.Handler {
-	return a.allowObjectAccess(
-		"project",
-		model.UserPerm,
-		a.projectIDFromContext,
-	)(next)
-}
-
-// AllowOwnerProject defines a middleware to check permissions.
-func (a *API) AllowOwnerProject(next http.Handler) http.Handler {
-	return a.allowObjectAccess(
-		"project",
-		model.OwnerPerm,
-		a.projectIDFromContext,
-	)(next)
-}
-
-// AllowManageProject defines a middleware to check permissions.
-func (a *API) AllowManageProject(next http.Handler) http.Handler {
-	return a.allowObjectAccess(
-		"project",
-		model.AdminPerm,
-		a.projectIDFromContext,
-	)(next)
 }
 
 func listProjectsSorting(request ListProjectsParams) (string, string, int64, int64, string) {
