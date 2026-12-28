@@ -575,7 +575,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 |---|---|---|
 | `server` | `GEXEC_SERVER_*` | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations) |
 | `database` | `GEXEC_DATABASE_*` | Driver, host, credentials (SQLite by default) |
-| `auth` | `GEXEC_AUTH_*` | `token.max_lifetime` (access tokens, default `8760h`), `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
+| `auth` | `GEXEC_AUTH_*` | `token.max_lifetime` (access tokens, default `8760h`), `dex.expiry.*` (session lifetime of the embedded Dex, ignored with external), `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `GEXEC_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
 | `queue` | `GEXEC_QUEUE_*` | `driver` embedded or nats; `dlq_max_age` (default `720h`); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `GEXEC_UPLOAD_*` | File storage (`file` or `s3`) |

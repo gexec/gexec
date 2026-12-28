@@ -135,6 +135,19 @@ type AuthDex struct {
 	Development bool `mapstructure:"development"`
 	// Look of the login pages.
 	Theme AuthDexTheme `mapstructure:"theme"`
+	// Lifetime of the sessions of the embedded Dex, an external issuer decides on its own.
+	Expiry AuthDexExpiry `mapstructure:"expiry"`
+}
+
+// AuthDexExpiry defines how long a browser session lasts. It only applies to
+// the embedded Dex, with auth.mode external the issuer decides.
+type AuthDexExpiry struct {
+	// Validity of an id token, the browser renews it before it ends. Ignored with auth.mode external.
+	IDTokens time.Duration `mapstructure:"id_tokens"`
+	// A refresh token that was not used for this long ends the session. Ignored with auth.mode external.
+	RefreshIdle time.Duration `mapstructure:"refresh_idle"`
+	// A refresh token ends the session at the latest after this long, however often it is used. Ignored with auth.mode external.
+	RefreshAbsolute time.Duration `mapstructure:"refresh_absolute"`
 }
 
 // AuthDexStorage defines where Dex keeps its state, empty driver uses the

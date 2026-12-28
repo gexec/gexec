@@ -51,6 +51,10 @@ auth:
       name: ~
       logo: ~
       favicon: ~
+    expiry:
+      id_tokens: 24h
+      refresh_idle: 168h
+      refresh_absolute: 720h
   token:
     max_lifetime: 8760h
 

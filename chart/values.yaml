@@ -492,6 +492,17 @@ config:
       # -- (bool) Enable the Dex development mode
       development: false
 
+      # -- (object) Lifetime of the sessions of the embedded Dex, ignored with auth.mode external, where the issuer decides
+      expiry:
+        # -- (string) Validity of an id token, the browser renews it before it ends
+        id_tokens: 24h
+
+        # -- (string) A session that was not used for this long ends
+        refresh_idle: 168h
+
+        # -- (string) A session ends after this long at the latest
+        refresh_absolute: 720h
+
       # -- (list) Additional Dex connectors, each an object with type, id, name and config
       connectors: []
 

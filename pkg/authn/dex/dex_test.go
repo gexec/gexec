@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/gexec/gexec/pkg/authn"
 	"github.com/gexec/gexec/pkg/config"
@@ -148,4 +149,73 @@ func TestConnectorsMapTheProviders(t *testing.T) {
 	_, err = Connectors(cfg, "x")
 	require.ErrorContains(t, err, "endpoints.auth")
 
+}
+
+// token requests tokens with a grant and returns the answer.
+func token(t *testing.T, e *Embedded, form url.Values) (int, map[string]any) {
+	t.Helper()
+
+	form.Set("client_id", authn.WebClientID)
+
+	res, err := e.Client().PostForm(e.Issuer()+"/token", form)
+	require.NoError(t, err)
+
+	defer func() { _ = res.Body.Close() }()
+
+	body := map[string]any{}
+	require.NoError(t, json.NewDecoder(res.Body).Decode(&body))
+
+	return res.StatusCode, body
+}
+
+func signedIn(t *testing.T, e *Embedded) map[string]any {
+	t.Helper()
+
+	hash, err := bcrypt.GenerateFromPassword([]byte("correct-horse"), 10)
+	require.NoError(t, err)
+	require.NoError(t, e.SetPassword(context.Background(), "", "ada", "ada@example.com", string(hash), false))
+
+	status, body := token(t, e, url.Values{
+		"grant_type": {"password"},
+		"username":   {"ada@example.com"},
+		"password":   {"correct-horse"},
+		"scope":      {"openid email offline_access"},
+	})
+	require.Equal(t, http.StatusOK, status)
+
+	return body
+}
+
+// The lifetime of a session comes from auth.dex.expiry.
+func TestExpiryReachesDex(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.Auth.Dex.Expiry.IDTokens = 2 * time.Hour
+
+	e := start(t, cfg)
+	body := signedIn(t, e)
+
+	require.InDelta(t, 7200, body["expires_in"], 5)
+
+	status, _ := token(t, e, url.Values{
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {body["refresh_token"].(string)},
+	})
+	require.Equal(t, http.StatusOK, status, "the default policy keeps the session")
+}
+
+func TestShortRefreshLifetimeEndsTheSession(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.Auth.Dex.Expiry.RefreshIdle = time.Second
+	cfg.Auth.Dex.Expiry.RefreshAbsolute = time.Second
+
+	e := start(t, cfg)
+	body := signedIn(t, e)
+
+	time.Sleep(2 * time.Second)
+
+	status, _ := token(t, e, url.Values{
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {body["refresh_token"].(string)},
+	})
+	require.NotEqual(t, http.StatusOK, status)
 }

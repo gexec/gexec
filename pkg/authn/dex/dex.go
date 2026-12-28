@@ -17,6 +17,7 @@ import (
 	dexserver "github.com/dexidp/dex/server"
 	"github.com/dexidp/dex/server/connectors"
 	"github.com/dexidp/dex/server/signer"
+	"github.com/dexidp/dex/server/tokens"
 	"github.com/dexidp/dex/storage"
 	"github.com/dexidp/dex/storage/memory"
 	dexsql "github.com/dexidp/dex/storage/sql"
@@ -104,10 +105,18 @@ func New(ctx context.Context, cfg *config.Config, db config.Database, opts Optio
 		return nil, fmt.Errorf("failed to update the web client: %w", err)
 	}
 
+	policy, err := refreshPolicy(cfg.Auth.Dex.Expiry, logger)
+
+	if err != nil {
+		_ = store.Close()
+
+		return nil, err
+	}
+
 	run, cancel := context.WithCancel(context.Background())
 
 	local := signer.LocalConfig{KeysRotationPeriod: "6h"}
-	idTokens := time.Hour
+	idTokens := cfg.Auth.Dex.Expiry.IDTokens
 
 	sig, err := local.Open(run, store, idTokens, func() time.Time { return time.Now().UTC() }, logger)
 
@@ -124,6 +133,7 @@ func New(ctx context.Context, cfg *config.Config, db config.Database, opts Optio
 		Logger:                 logger,
 		Signer:                 sig,
 		IDTokensValidFor:       idTokens,
+		RefreshTokenPolicy:     policy,
 		SupportedResponseTypes: []string{"code"},
 		AllowedGrantTypes:      []string{"authorization_code", "refresh_token"},
 		SkipApprovalScreen:     true,
@@ -157,6 +167,24 @@ func New(ctx context.Context, cfg *config.Config, db config.Database, opts Optio
 	}
 
 	return e, nil
+}
+
+// refreshPolicy maps the lifetime of a session onto the refresh tokens of Dex,
+// which rotate on every use.
+func refreshPolicy(expiry config.AuthDexExpiry, logger *slog.Logger) (*tokens.RefreshStrategy, error) {
+	policy, err := tokens.NewRefreshTokenPolicy(
+		logger,
+		true,
+		expiry.RefreshIdle.String(),
+		expiry.RefreshAbsolute.String(),
+		"",
+	)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to set the refresh token policy of Dex: %w", err)
+	}
+
+	return policy, nil
 }
 
 // Handler serves the issuer, it expects the whole path of the issuer URL.

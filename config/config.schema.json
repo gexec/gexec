@@ -165,6 +165,34 @@
                 "null"
               ]
             },
+            "expiry": {
+              "additionalProperties": false,
+              "description": "Lifetime of the sessions of the embedded Dex, an external issuer decides on its own.",
+              "properties": {
+                "id_tokens": {
+                  "description": "Validity of an id token, the browser renews it before it ends. Ignored with auth.mode external.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "refresh_absolute": {
+                  "description": "A refresh token ends the session at the latest after this long, however often it is used. Ignored with auth.mode external.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "refresh_idle": {
+                  "description": "A refresh token that was not used for this long ends the session. Ignored with auth.mode external.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
             "local_users": {
               "description": "Offer local users through the password connector of Dex.",
               "type": [

@@ -940,6 +940,25 @@
                   "type": "boolean",
                   "description": "Enable the Dex development mode"
                 },
+                "expiry": {
+                  "type": "object",
+                  "properties": {
+                    "id_tokens": {
+                      "type": "string",
+                      "description": "Validity of an id token, the browser renews it before it ends"
+                    },
+                    "refresh_idle": {
+                      "type": "string",
+                      "description": "A session that was not used for this long ends"
+                    },
+                    "refresh_absolute": {
+                      "type": "string",
+                      "description": "A session ends after this long at the latest"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Lifetime of the sessions of the embedded Dex, ignored with auth.mode external, where the issuer decides"
+                },
                 "connectors": {
                   "type": "array",
                   "description": "Additional Dex connectors, each an object with type, id, name and config"

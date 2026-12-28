@@ -97,6 +97,14 @@ auth:
       logo: ~
       # URL of the favicon.
       favicon: ~
+    # Lifetime of the sessions of the embedded Dex, an external issuer decides on its own.
+    expiry:
+      # Validity of an id token, the browser renews it before it ends. Ignored with auth.mode external.
+      id_tokens: 24h
+      # A refresh token that was not used for this long ends the session. Ignored with auth.mode external.
+      refresh_idle: 168h
+      # A refresh token ends the session at the latest after this long, however often it is used. Ignored with auth.mode external.
+      refresh_absolute: 720h
   # Personal and service account access tokens.
   token:
     # Longest lifetime of an access token, a token without an expiry gets this one.
