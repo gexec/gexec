@@ -2,6 +2,7 @@ package command
 
 import (
 	"fmt"
+	"github.com/gexec/gexec/pkg/command/common"
 	"github.com/gexec/gexec/pkg/command/flags"
 	"github.com/gexec/gexec/pkg/config"
 	"log/slog"
@@ -35,12 +36,7 @@ func healthAction(_ *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to request health check",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to request health check")
 	}
 
 	defer func() { _ = resp.Body.Close() }()

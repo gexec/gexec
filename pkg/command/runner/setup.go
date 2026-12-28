@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"github.com/gexec/gexec/pkg/command/common"
 	"io"
 	"log/slog"
 	"os"
@@ -88,12 +89,7 @@ func setupReload(registry *metrics.Metrics, gr *run.Group) *config.Watcher {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to set up the reload of the configuration",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to set up the reload of the configuration")
 	}
 
 	watcher.Subscribe(func(change config.Change) {
@@ -158,12 +154,7 @@ func setupConfig() {
 	}
 
 	if _, err := config.ResolveSecrets(cfg); err != nil {
-		slog.Error(
-			"Failed to resolve secrets",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to resolve secrets")
 	}
 }
 

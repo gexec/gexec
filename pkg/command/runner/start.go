@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"github.com/gexec/gexec/pkg/command/common"
 	"github.com/gexec/gexec/pkg/command/flags"
 	"log/slog"
 	"net/http"
@@ -65,12 +66,7 @@ func serverAction(_ *cobra.Command, _ []string) {
 	)
 
 	if err != nil {
-		slog.Error(
-			"Failed to set up tracing",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to set up tracing")
 	}
 
 	defer tracing.Flusher(shutdownTracing)()
@@ -78,12 +74,7 @@ func serverAction(_ *cobra.Command, _ []string) {
 	box, err := sandbox.New(cfg.Sandbox)
 
 	if err != nil {
-		slog.Error(
-			"Failed to setup sandbox",
-			slog.Any("error", err),
-		)
-
-		os.Exit(1)
+		common.Fail(err, "Failed to setup sandbox")
 	}
 
 	registry := metrics.New(
