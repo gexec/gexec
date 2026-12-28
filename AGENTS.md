@@ -489,6 +489,10 @@ session JWT of its own. Scripts get a token headless with
   Dex's conformance suite on SQLite (always), PostgreSQL and MariaDB
   (`mise run test:container up postgres mariadb`, export the printed settings,
   `go test ./pkg/authn/dex/store`). Never import `dex/storage/sql` or `ent`.
+- The look of the embedded Dex login pages is fixed by the project: the product
+  name (`dex.Name`), the logo and the favicon are embedded assets
+  (`pkg/authn/dex/web.go`, `pkg/authn/dex/brand/`). Never add a setting for the
+  theme, name, logo or favicon.
 
 ---
 
