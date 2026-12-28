@@ -14,5 +14,8 @@
         "./frontend/*"
       ]
     }
-  }
+  },
+  "exclude": [
+    "commitlint.config.ts"
+  ]
 }
