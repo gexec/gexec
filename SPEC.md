@@ -832,6 +832,7 @@ means adding catalog files; no code change.
 | Area | Mechanism |
 |---|---|
 | Frontend | `vue-i18n`, lazy-loaded per locale from the shared `locales/<lang>.json`; a CI check enforces key parity, sorted keys and matching placeholders; dates, numbers and durations through `Intl` |
+| Stubs today **(partial)** | `frontend/i18n` wires `vue-i18n` with `en` and `de` (`frontend/i18n/locales/<lang>.json`, a vitest checks key parity, sorted keys and placeholders); the locale is the stored choice (`gexec.locale`), then the browser languages, then `en`, since the API carries no user locale yet. Only the dead letters, access token and service account screens and their navigation entries use it, the other screens are still English |
 | Backend | the same `locales/<lang>.json` files embedded in the binary; used for API error messages, emails/notifications and the Dex login theme where possible |
 | Negotiation | explicit user preference (`users.locale`, from the IdP `locale` claim at first login, editable) → `Accept-Language` → `i18n.default` (`en`) |
 | Stability | API error **codes**, enum values, audit event types and log messages are **never translated**; only human-facing `message` fields are |

@@ -877,6 +877,10 @@ never claim something works that you did not run.
 - Pinia stores wrap the generated client; views never call `fetch` directly.
 - Every CRUD table ships list, create, edit, delete and server-side sort.
 - Every view handles loading, empty and error states; destructive actions confirm.
+- New and changed screens take their text from `frontend/i18n/locales/{en,de}.json` through `useI18n()`
+  (same keys, sorted, same placeholders in both files, dates through `Intl` in the active locale); the
+  screens that predate it stay English until they are converted. Vitest runs in English, `frontend/test/setup.ts`
+  installs the plugin.
 - Use the existing components; do not hand-roll duplicates.
 - Wrap `localStorage` and `sessionStorage` access in try/catch. Never render run output with `v-html`.
 - No environment-specific value in the build.

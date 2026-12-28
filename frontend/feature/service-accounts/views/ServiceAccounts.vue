@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -26,6 +27,7 @@ import type { ServiceAccount } from '../../../client'
 import AccessTokensPanel from '../../profile/components/AccessTokensPanel'
 import { useServiceAccountsStore } from '../store/serviceAccounts'
 
+const { t } = useI18n()
 const store = useServiceAccountsStore()
 const { serviceAccounts, total, limit, offset, sort, order, isLoading, error } =
   storeToRefs(store)
@@ -50,14 +52,16 @@ async function create() {
     username.value = ''
     fullname.value = ''
 
-    toast({ title: 'Success', description: 'Service account created.' })
+    toast({
+      title: t('common.success'),
+      description: t('service_accounts.create_success'),
+    })
   } catch (failure) {
     console.error(failure)
 
     toast({
-      title: 'An error occurred',
-      description:
-        'The service account could not be created. The username must be unique.',
+      title: t('common.error'),
+      description: t('service_accounts.create_failed'),
       variant: 'destructive',
     })
   }
@@ -70,8 +74,8 @@ async function toggle(account: ServiceAccount) {
     console.error(failure)
 
     toast({
-      title: 'An error occurred',
-      description: 'The service account could not be changed.',
+      title: t('common.error'),
+      description: t('service_accounts.toggle_failed'),
       variant: 'destructive',
     })
   }
@@ -87,13 +91,16 @@ async function remove() {
   try {
     await store.remove(account)
 
-    toast({ title: 'Success', description: 'Service account deleted.' })
+    toast({
+      title: t('common.success'),
+      description: t('service_accounts.delete_success'),
+    })
   } catch (failure) {
     console.error(failure)
 
     toast({
-      title: 'An error occurred',
-      description: 'The service account could not be deleted.',
+      title: t('common.error'),
+      description: t('service_accounts.delete_failed'),
       variant: 'destructive',
     })
   } finally {
@@ -110,14 +117,15 @@ onMounted(() => {
   <div class="w-full">
     <div class="flex items-center justify-between py-4">
       <div>
-        <h1 class="text-lg font-semibold">Service accounts</h1>
+        <h1 class="text-lg font-semibold">
+          {{ t('service_accounts.title') }}
+        </h1>
         <p class="text-sm text-muted-foreground">
-          Non-interactive accounts for automation. They cannot sign in, they use
-          access tokens and have the access you give them.
+          {{ t('service_accounts.description') }}
         </p>
       </div>
       <Button size="sm" @click="isCreating = true">
-        <Plus class="mr-1 h-4 w-4" /> New service account
+        <Plus class="mr-1 h-4 w-4" /> {{ t('service_accounts.new') }}
       </Button>
     </div>
 
@@ -126,7 +134,7 @@ onMounted(() => {
       role="alert"
       class="mb-4 rounded-md border border-destructive p-3 text-sm text-destructive"
     >
-      The service accounts could not be loaded.
+      {{ t('service_accounts.load_failed') }}
     </div>
 
     <div class="rounded-md border">
@@ -146,19 +154,19 @@ onMounted(() => {
                 variant="ghost"
                 size="sm"
                 class="-ml-3"
-                aria-label="Sort by username"
+                :aria-label="t('service_accounts.sort_label')"
                 @click="store.sortBy('username')"
               >
-                Username
+                {{ t('service_accounts.username') }}
                 <template v-if="sort === 'username'">
                   <ArrowUp v-if="order === 'asc'" class="ml-1 h-4 w-4" />
                   <ArrowDown v-else class="ml-1 h-4 w-4" />
                 </template>
               </Button>
             </TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>State</TableHead>
-            <TableHead class="text-end">Actions</TableHead>
+            <TableHead>{{ t('service_accounts.name') }}</TableHead>
+            <TableHead>{{ t('service_accounts.state') }}</TableHead>
+            <TableHead class="text-end">{{ t('common.actions') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -167,14 +175,16 @@ onMounted(() => {
               <TableCell>{{ account.username }}</TableCell>
               <TableCell>{{ account.fullname || '—' }}</TableCell>
               <TableCell>{{
-                account.active ? 'Active' : 'Disabled'
+                account.active
+                  ? t('service_accounts.active')
+                  : t('service_accounts.disabled')
               }}</TableCell>
               <TableCell>
                 <div class="flex items-center justify-end gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Manage tokens"
+                    :aria-label="t('service_accounts.manage_label')"
                     @click="managing = account"
                   >
                     <KeyRound class="h-4 w-4" />
@@ -182,15 +192,23 @@ onMounted(() => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    :aria-label="account.active ? 'Disable' : 'Enable'"
+                    :aria-label="
+                      account.active
+                        ? t('service_accounts.disable')
+                        : t('service_accounts.enable')
+                    "
                     @click="toggle(account)"
                   >
-                    {{ account.active ? 'Disable' : 'Enable' }}
+                    {{
+                      account.active
+                        ? t('service_accounts.disable')
+                        : t('service_accounts.enable')
+                    }}
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Delete service account"
+                    :aria-label="t('service_accounts.delete_label')"
                     @click="deleting = account"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -201,7 +219,9 @@ onMounted(() => {
           </template>
           <TableRow v-else>
             <TableCell :colspan="4" class="h-24 text-center">
-              {{ isLoading ? 'Loading...' : 'No service accounts yet.' }}
+              {{
+                isLoading ? t('common.loading') : t('service_accounts.empty')
+              }}
             </TableCell>
           </TableRow>
         </TableBody>
@@ -210,7 +230,7 @@ onMounted(() => {
 
     <div class="flex items-center justify-between gap-4 py-4">
       <div class="text-sm text-muted-foreground">
-        {{ total }} service account(s) total
+        {{ t('service_accounts.total', { count: total }) }}
       </div>
       <div class="flex items-center gap-2">
         <Button
@@ -219,7 +239,7 @@ onMounted(() => {
           :disabled="!hasPrevious"
           @click="store.setOffset(offset - limit)"
         >
-          Previous
+          {{ t('common.previous') }}
         </Button>
         <Button
           variant="outline"
@@ -227,7 +247,7 @@ onMounted(() => {
           :disabled="!hasNext"
           @click="store.setOffset(offset + limit)"
         >
-          Next
+          {{ t('common.next') }}
         </Button>
       </div>
     </div>
@@ -235,18 +255,20 @@ onMounted(() => {
     <Dialog v-model:open="isCreating">
       <DialogContent class="max-w-sm">
         <DialogHeader>
-          <DialogTitle>New service account</DialogTitle>
+          <DialogTitle>{{ t('service_accounts.new') }}</DialogTitle>
           <DialogDescription>
-            Give it access to projects afterwards like to any other user.
+            {{ t('service_accounts.new_description') }}
           </DialogDescription>
         </DialogHeader>
         <form class="grid gap-4" @submit.prevent="create">
           <div class="grid gap-2">
-            <Label for="sa-username">Username</Label>
+            <Label for="sa-username">{{
+              t('service_accounts.username')
+            }}</Label>
             <Input id="sa-username" v-model="username" required minlength="3" />
           </div>
           <div class="grid gap-2">
-            <Label for="sa-fullname">Name</Label>
+            <Label for="sa-fullname">{{ t('service_accounts.name') }}</Label>
             <Input id="sa-fullname" v-model="fullname" />
           </div>
           <DialogFooter>
@@ -254,9 +276,9 @@ onMounted(() => {
               type="button"
               variant="secondary"
               @click="isCreating = false"
-              >Cancel</Button
+              >{{ t('access_tokens.cancel') }}</Button
             >
-            <Button type="submit">Create</Button>
+            <Button type="submit">{{ t('service_accounts.create') }}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -268,16 +290,22 @@ onMounted(() => {
     >
       <DialogContent class="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Delete service account</DialogTitle>
+          <DialogTitle>{{ t('service_accounts.delete_title') }}</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete
-            <strong>{{ deleting?.username }}</strong>? Its tokens stop working
-            and this cannot be undone.
+            <i18n-t keypath="service_accounts.delete_text" tag="span">
+              <template #username>
+                <strong>{{ deleting?.username }}</strong>
+              </template>
+            </i18n-t>
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="secondary" @click="deleting = null">Cancel</Button>
-          <Button variant="destructive" @click="remove">Delete</Button>
+          <Button variant="secondary" @click="deleting = null">{{
+            t('access_tokens.cancel')
+          }}</Button>
+          <Button variant="destructive" @click="remove">{{
+            t('service_accounts.delete')
+          }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -288,7 +316,9 @@ onMounted(() => {
     >
       <DialogContent class="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Tokens of {{ managing?.username }}</DialogTitle>
+          <DialogTitle>{{
+            t('service_accounts.tokens_of', { username: managing?.username })
+          }}</DialogTitle>
         </DialogHeader>
         <AccessTokensPanel v-if="managing" :service-account-id="managing.id" />
       </DialogContent>

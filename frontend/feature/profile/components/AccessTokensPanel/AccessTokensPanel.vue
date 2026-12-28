@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -25,6 +26,7 @@ import { onMounted, ref } from 'vue'
 import type { AccessToken } from '../../../../client'
 import { useAccessTokensStore } from '../../store/accessTokens'
 
+const { t, locale } = useI18n()
 // Lists, creates and revokes access tokens, of the signed-in user or, with a
 // service account id, of that service account.
 const props = defineProps<{ serviceAccountId?: string }>()
@@ -45,7 +47,7 @@ function formatDate(value?: string) {
     return '—'
   }
 
-  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
+  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
     new Date(value)
   )
 }
@@ -82,9 +84,8 @@ async function submit() {
     console.error(failure)
 
     toast({
-      title: 'An error occurred',
-      description:
-        'The token could not be created. Check the name and the expiry.',
+      title: t('common.error'),
+      description: t('access_tokens.create_failed'),
       variant: 'destructive',
     })
   } finally {
@@ -96,13 +97,16 @@ async function copy() {
   try {
     await navigator.clipboard.writeText(secret.value)
 
-    toast({ title: 'Copied', description: 'The token is in the clipboard.' })
+    toast({
+      title: t('access_tokens.copied_title'),
+      description: t('access_tokens.copied_description'),
+    })
   } catch (failure) {
     console.error(failure)
 
     toast({
-      title: 'Copy failed',
-      description: 'Select the token and copy it by hand.',
+      title: t('access_tokens.copy_failed_title'),
+      description: t('access_tokens.copy_failed_description'),
       variant: 'destructive',
     })
   }
@@ -124,13 +128,16 @@ async function revoke() {
   try {
     await store.revoke(token.id, props.serviceAccountId)
 
-    toast({ title: 'Success', description: 'Token successfully revoked.' })
+    toast({
+      title: t('common.success'),
+      description: t('access_tokens.revoke_success'),
+    })
   } catch (failure) {
     console.error(failure)
 
     toast({
-      title: 'An error occurred',
-      description: 'The token could not be revoked. Try again later.',
+      title: t('common.error'),
+      description: t('access_tokens.revoke_failed'),
       variant: 'destructive',
     })
   } finally {
@@ -149,15 +156,14 @@ onMounted(() => {
     <div class="flex items-center justify-between py-2">
       <div>
         <h2 id="access-tokens-title" class="text-base font-semibold">
-          Access tokens
+          {{ t('access_tokens.title') }}
         </h2>
         <p class="text-sm text-muted-foreground">
-          Tokens work like the account they belong to, never beyond it. A token
-          is shown once when it is created.
+          {{ t('access_tokens.description') }}
         </p>
       </div>
       <Button size="sm" @click="openCreate">
-        <Plus class="mr-1 h-4 w-4" /> New token
+        <Plus class="mr-1 h-4 w-4" /> {{ t('access_tokens.new') }}
       </Button>
     </div>
 
@@ -166,19 +172,19 @@ onMounted(() => {
       role="alert"
       class="mb-2 rounded-md border border-destructive p-3 text-sm text-destructive"
     >
-      The tokens could not be loaded.
+      {{ t('access_tokens.load_failed') }}
     </div>
 
     <div class="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Token</TableHead>
-            <TableHead>Scope</TableHead>
-            <TableHead>Expires</TableHead>
-            <TableHead>Last used</TableHead>
-            <TableHead class="text-end">Actions</TableHead>
+            <TableHead>{{ t('access_tokens.name') }}</TableHead>
+            <TableHead>{{ t('access_tokens.token') }}</TableHead>
+            <TableHead>{{ t('access_tokens.scope') }}</TableHead>
+            <TableHead>{{ t('access_tokens.expires') }}</TableHead>
+            <TableHead>{{ t('access_tokens.last_used') }}</TableHead>
+            <TableHead class="text-end">{{ t('common.actions') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -195,7 +201,7 @@ onMounted(() => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Revoke token"
+                  :aria-label="t('access_tokens.revoke_label')"
                   @click="revoking = token"
                 >
                   <Trash2 class="h-4 w-4" />
@@ -205,7 +211,7 @@ onMounted(() => {
           </template>
           <TableRow v-else>
             <TableCell :colspan="6" class="h-20 text-center">
-              {{ isLoading ? 'Loading...' : 'No access tokens yet.' }}
+              {{ isLoading ? t('common.loading') : t('access_tokens.empty') }}
             </TableCell>
           </TableRow>
         </TableBody>
@@ -216,61 +222,71 @@ onMounted(() => {
       <DialogContent class="max-w-md">
         <template v-if="!secret">
           <DialogHeader>
-            <DialogTitle>New access token</DialogTitle>
+            <DialogTitle>{{ t('access_tokens.create_title') }}</DialogTitle>
             <DialogDescription>
-              Name the token after where it is used. A read only token can never
-              change anything.
+              {{ t('access_tokens.create_description') }}
             </DialogDescription>
           </DialogHeader>
 
           <form class="grid gap-4" @submit.prevent="submit">
             <div class="grid gap-2">
-              <Label for="token-name">Name</Label>
+              <Label for="token-name">{{ t('access_tokens.name') }}</Label>
               <Input id="token-name" v-model="name" required />
             </div>
             <div class="grid gap-2">
-              <Label for="token-scope">Scope</Label>
+              <Label for="token-scope">{{ t('access_tokens.scope') }}</Label>
               <select
                 id="token-scope"
                 v-model="scope"
                 class="h-9 rounded-md border bg-transparent px-3 text-sm"
               >
-                <option value="write">Read and write</option>
-                <option value="read">Read only</option>
+                <option value="write">
+                  {{ t('access_tokens.scope_write') }}
+                </option>
+                <option value="read">
+                  {{ t('access_tokens.scope_read') }}
+                </option>
               </select>
             </div>
             <div class="grid gap-2">
-              <Label for="token-expires">Expires</Label>
+              <Label for="token-expires">{{
+                t('access_tokens.expires')
+              }}</Label>
               <Input id="token-expires" v-model="expiresAt" type="date" />
               <p class="text-xs text-muted-foreground">
-                Without a date the longest lifetime the server allows applies.
+                {{ t('access_tokens.expires_hint') }}
               </p>
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="secondary" @click="closeCreate"
-                >Cancel</Button
-              >
-              <Button type="submit" :disabled="isSubmitting">Create</Button>
+              <Button type="button" variant="secondary" @click="closeCreate">{{
+                t('access_tokens.cancel')
+              }}</Button>
+              <Button type="submit" :disabled="isSubmitting">{{
+                t('access_tokens.create')
+              }}</Button>
             </DialogFooter>
           </form>
         </template>
 
         <template v-else>
           <DialogHeader>
-            <DialogTitle>Copy your token</DialogTitle>
+            <DialogTitle>{{ t('access_tokens.copy_title') }}</DialogTitle>
             <DialogDescription>
-              This is the only time the token is shown. Store it somewhere safe,
-              it cannot be displayed again.
+              {{ t('access_tokens.copy_description') }}
             </DialogDescription>
           </DialogHeader>
 
           <div class="flex items-center gap-2">
-            <Input :model-value="secret" readonly aria-label="Token" />
+            <Input
+              :model-value="secret"
+              readonly
+              :aria-label="t('access_tokens.token')"
+            />
             <Button
               variant="outline"
               size="icon"
-              aria-label="Copy token"
+              :aria-label="t('access_tokens.copy_label')"
               @click="copy"
             >
               <Copy class="h-4 w-4" />
@@ -278,7 +294,7 @@ onMounted(() => {
           </div>
 
           <DialogFooter>
-            <Button @click="closeCreate">Done</Button>
+            <Button @click="closeCreate">{{ t('access_tokens.done') }}</Button>
           </DialogFooter>
         </template>
       </DialogContent>
@@ -290,16 +306,22 @@ onMounted(() => {
     >
       <DialogContent class="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Revoke token</DialogTitle>
+          <DialogTitle>{{ t('access_tokens.revoke_title') }}</DialogTitle>
           <DialogDescription>
-            Are you sure you want to revoke
-            <strong>{{ revoking?.name }}</strong>? Everything that uses it stops
-            working at once.
+            <i18n-t keypath="access_tokens.revoke_text" tag="span">
+              <template #name>
+                <strong>{{ revoking?.name }}</strong>
+              </template>
+            </i18n-t>
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="secondary" @click="revoking = null">Cancel</Button>
-          <Button variant="destructive" @click="revoke">Revoke</Button>
+          <Button variant="secondary" @click="revoking = null">{{
+            t('access_tokens.cancel')
+          }}</Button>
+          <Button variant="destructive" @click="revoke">{{
+            t('access_tokens.revoke')
+          }}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

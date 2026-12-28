@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -16,6 +17,7 @@ import type { DeadLetter } from '../../../client'
 import DialogDiscardDeadLetter from '../components/DialogDiscardDeadLetter'
 import { useDeadLettersStore } from '../store/deadLetters'
 
+const { t, locale } = useI18n()
 const store = useDeadLettersStore()
 const { deadLetters, total, limit, offset, order, isLoading, error } =
   storeToRefs(store)
@@ -24,7 +26,7 @@ const hasPrevious = computed(() => offset.value > 0)
 const hasNext = computed(() => offset.value + limit.value < total.value)
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale.value, {
     dateStyle: 'medium',
     timeStyle: 'medium',
   }).format(new Date(value))
@@ -35,16 +37,15 @@ async function retry(deadLetter: DeadLetter) {
     await store.retry(deadLetter.sequence)
 
     toast({
-      title: 'Success',
-      description: 'Job queued again.',
+      title: t('common.success'),
+      description: t('dead_letters.retry_success'),
     })
   } catch (failure) {
     console.error(failure)
 
     toast({
-      title: 'An error occurred',
-      description:
-        'We have encountered an unexpected issue while retrying the job. Try again later.',
+      title: t('common.error'),
+      description: t('dead_letters.retry_failed'),
       variant: 'destructive',
     })
   }
@@ -63,13 +64,14 @@ onMounted(() => {
   <div class="w-full">
     <div class="flex items-center justify-between py-4">
       <div>
-        <h1 class="text-lg font-semibold">Dead letters</h1>
+        <h1 class="text-lg font-semibold">{{ t('dead_letters.title') }}</h1>
         <p class="text-sm text-muted-foreground">
-          Background jobs that could not be worked. Retry them once the cause is
-          fixed, or cancel the ones that are obsolete.
+          {{ t('dead_letters.description') }}
         </p>
       </div>
-      <Button variant="outline" size="sm" @click="store.load()">Refresh</Button>
+      <Button variant="outline" size="sm" @click="store.load()">{{
+        t('common.refresh')
+      }}</Button>
     </div>
 
     <div
@@ -77,16 +79,16 @@ onMounted(() => {
       role="alert"
       class="mb-4 rounded-md border border-destructive p-3 text-sm text-destructive"
     >
-      The dead letters could not be loaded.
+      {{ t('dead_letters.load_failed') }}
     </div>
 
     <div class="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Queue</TableHead>
-            <TableHead>Error</TableHead>
-            <TableHead>Attempts</TableHead>
+            <TableHead>{{ t('dead_letters.queue') }}</TableHead>
+            <TableHead>{{ t('dead_letters.error') }}</TableHead>
+            <TableHead>{{ t('dead_letters.attempts') }}</TableHead>
             <TableHead
               :aria-sort="order === 'desc' ? 'descending' : 'ascending'"
             >
@@ -94,16 +96,16 @@ onMounted(() => {
                 variant="ghost"
                 size="sm"
                 class="-ml-3"
-                aria-label="Sort by failure time"
+                :aria-label="t('dead_letters.sort_label')"
                 @click="toggleOrder"
               >
-                Failed at
+                {{ t('dead_letters.failed_at') }}
                 <ArrowDown v-if="order === 'desc'" class="ml-1 h-4 w-4" />
                 <ArrowUp v-else class="ml-1 h-4 w-4" />
               </Button>
             </TableHead>
-            <TableHead>Trace</TableHead>
-            <TableHead class="text-end">Actions</TableHead>
+            <TableHead>{{ t('dead_letters.trace') }}</TableHead>
+            <TableHead class="text-end">{{ t('common.actions') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -126,7 +128,7 @@ onMounted(() => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Retry job"
+                    :aria-label="t('dead_letters.retry_label')"
                     @click="retry(deadLetter)"
                   >
                     <RotateCw class="h-4 w-4" />
@@ -139,9 +141,7 @@ onMounted(() => {
 
           <TableRow v-else>
             <TableCell :colspan="6" class="h-24 text-center">
-              {{
-                isLoading ? 'Loading...' : 'No dead letters, all jobs are fine.'
-              }}
+              {{ isLoading ? t('common.loading') : t('dead_letters.empty') }}
             </TableCell>
           </TableRow>
         </TableBody>
@@ -150,7 +150,7 @@ onMounted(() => {
 
     <div class="flex items-center justify-between gap-4 py-4">
       <div class="text-sm text-muted-foreground">
-        {{ total }} dead letter(s) total
+        {{ t('dead_letters.total', { count: total }) }}
       </div>
 
       <div class="flex items-center gap-2">
@@ -160,7 +160,7 @@ onMounted(() => {
           :disabled="!hasPrevious"
           @click="store.setOffset(offset - limit)"
         >
-          Previous
+          {{ t('common.previous') }}
         </Button>
         <Button
           variant="outline"
@@ -168,7 +168,7 @@ onMounted(() => {
           :disabled="!hasNext"
           @click="store.setOffset(offset + limit)"
         >
-          Next
+          {{ t('common.next') }}
         </Button>
       </div>
     </div>

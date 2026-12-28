@@ -42,6 +42,14 @@ describe('useNavigationLinks', () => {
     expect(names).toContain('Groups')
   })
 
+  it('gives the new admin links a translation key', () => {
+    const { links } = mountComposable('my-project')
+    const keys = links.value.admin
+      .filter((l) => l.labelKey)
+      .map((l) => l.labelKey)
+    expect(keys).toEqual(['nav.service_accounts', 'nav.dead_letters'])
+  })
+
   it('prefixes project links with the selected project slug', () => {
     const { links } = mountComposable('acme')
     const dashboard = links.value.project.find((l) => l.name === 'Dashboard')

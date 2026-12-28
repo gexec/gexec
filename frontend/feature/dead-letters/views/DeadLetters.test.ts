@@ -9,6 +9,7 @@ vi.mock('../../../client', () => ({
 }))
 
 import { listDeadLetters, retryDeadLetter } from '../../../client'
+import { i18n } from '../../../i18n'
 import DeadLetters from './DeadLetters.vue'
 
 const letters = [
@@ -40,6 +41,18 @@ describe('DeadLetters', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Loading...')
+  })
+
+  it('renders in german when the locale is german', async () => {
+    i18n.global.locale.value = 'de'
+
+    const wrapper = mount(DeadLetters)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Hintergrundjobs')
+    expect(wrapper.text()).toContain('Fehlgeschlagen am')
+    expect(wrapper.text()).toContain('1 Dead Letter(s) insgesamt')
+    expect(wrapper.text()).not.toContain('Previous')
   })
 
   it('lists the dead letters', async () => {

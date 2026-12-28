@@ -28,10 +28,12 @@ import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { getInitials } from '@/lib/utils'
 import { RouterLink, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useProjectSwitch } from '@/composables/useProjectSwitch'
 import { useNavigationLinks } from '@/composables/useNavigationLinks'
 
 const router = useRouter()
+const { t } = useI18n()
 const authStore = useAuthStore()
 const projectsStore = useProjectsStore()
 
@@ -140,7 +142,7 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
             <SidebarMenuButton as-child>
               <RouterLink :to="item.url">
                 <component :is="item.icon" />
-                <span>{{ item.name }}</span>
+                <span>{{ item.labelKey ? t(item.labelKey) : item.name }}</span>
               </RouterLink>
             </SidebarMenuButton>
           </SidebarMenuItem>

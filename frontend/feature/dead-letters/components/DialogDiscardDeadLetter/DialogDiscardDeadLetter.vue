@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ import { toast } from '@/components/ui/toast'
 import { Ban } from 'lucide-vue-next'
 import { useDeadLettersStore } from '../../store/deadLetters'
 
+const { t } = useI18n()
 const props = defineProps<{ deadLetter: DeadLetter }>()
 
 const store = useDeadLettersStore()
@@ -27,16 +29,15 @@ async function performDiscard() {
     await store.discard(props.deadLetter.sequence)
 
     toast({
-      title: 'Success',
-      description: 'Dead letter successfully discarded.',
+      title: t('common.success'),
+      description: t('dead_letters.discard_success'),
     })
   } catch (error) {
     console.error(error)
 
     toast({
-      title: 'An error occurred',
-      description:
-        'We have encountered an unexpected issue while discarding the dead letter. Try again later.',
+      title: t('common.error'),
+      description: t('dead_letters.discard_failed'),
       variant: 'destructive',
     })
   } finally {
@@ -50,7 +51,7 @@ async function performDiscard() {
   <Button
     variant="ghost"
     size="icon"
-    aria-label="Cancel job"
+    :aria-label="t('dead_letters.cancel_label')"
     @click="isOpen = true"
   >
     <Ban class="h-4 w-4" />
@@ -59,11 +60,13 @@ async function performDiscard() {
   <Dialog v-model:open="isOpen">
     <DialogContent class="max-w-sm">
       <DialogHeader>
-        <DialogTitle>Cancel job</DialogTitle>
+        <DialogTitle>{{ t('dead_letters.cancel_title') }}</DialogTitle>
         <DialogDescription>
-          Are you sure you want to discard the failed
-          <strong>{{ deadLetter.queue }}</strong> job? It will not run again.
-          This action cannot be undone.
+          <i18n-t keypath="dead_letters.cancel_text" tag="span">
+            <template #queue>
+              <strong>{{ deadLetter.queue }}</strong>
+            </template>
+          </i18n-t>
         </DialogDescription>
       </DialogHeader>
 
@@ -72,13 +75,13 @@ async function performDiscard() {
           variant="secondary"
           :disabled="isDiscarding"
           @click="isOpen = false"
-          >Keep</Button
+          >{{ t('dead_letters.keep') }}</Button
         >
         <Button
           variant="destructive"
           :disabled="isDiscarding"
           @click="performDiscard"
-          >Discard</Button
+          >{{ t('dead_letters.discard') }}</Button
         >
       </DialogFooter>
     </DialogContent>
