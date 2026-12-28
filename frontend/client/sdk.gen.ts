@@ -3226,7 +3226,7 @@ export const deleteServiceAccountToken = <ThrowOnError extends boolean = false>(
 /**
  * Fetch all dead letters of the job queue
  *
- * Without a sort or with the sort failed_at the queue is read by stream sequence, oldest first or newest first by order, so a page costs the entries it returns. Continue with next_cursor as cursor, an offset skips entries before the page starts and is ignored with a cursor. Any other sort (queue, attempts) loads at most the first 5000 entries of the queue into memory, sorts them and pages them by offset, the total is then the number of entries loaded.
+ * Without a sort or with the sort failed_at the queue is read in the order the jobs failed, oldest first or newest first by order, and a page reads no more than the entries it skips and returns. Any other sort (queue, attempts) loads at most the first 5000 entries of the queue into memory, sorts them and pages them, the total is then the number of entries loaded.
  */
 export const listDeadLetters = <ThrowOnError extends boolean = false>(
   options?: Options<ListDeadLettersData, ThrowOnError>

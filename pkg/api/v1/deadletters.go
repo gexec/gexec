@@ -40,13 +40,12 @@ func (a *API) ListDeadLetters(w http.ResponseWriter, r *http.Request, params Lis
 	var (
 		records []queue.DeadLetter
 		total   int64
-		next    uint64
 		err     error
 	)
 
 	switch column {
 	case "", "failed_at":
-		records, total, next, err = a.pageDeadLetters(ctx, limit, offset, FromPtr(params.Cursor), descending)
+		records, total, err = a.pageDeadLetters(ctx, limit, offset, descending)
 	case "queue", "attempts":
 		records, total, err = a.sortDeadLetters(ctx, column, limit, offset, descending)
 	default:
@@ -86,34 +85,24 @@ func (a *API) ListDeadLetters(w http.ResponseWriter, r *http.Request, params Lis
 		DeadLetters: payload,
 	}
 
-	if next > 0 {
-		response.NextCursor = ToPtr(int64(next))
-	}
-
 	render.JSON(w, r, response)
 }
 
-// pageDeadLetters reads one page by stream sequence.
-func (a *API) pageDeadLetters(ctx context.Context, limit, offset, cursor int64, descending bool) ([]queue.DeadLetter, int64, uint64, error) {
+// pageDeadLetters reads one page in the order the jobs failed.
+func (a *API) pageDeadLetters(ctx context.Context, limit, offset int64, descending bool) ([]queue.DeadLetter, int64, error) {
 	total, err := a.jobs.CountDead(ctx)
 
 	if err != nil {
-		return nil, 0, 0, err
+		return nil, 0, err
 	}
 
-	query := queue.DeadLetterQuery{
+	records, _, err := a.jobs.DeadLetters(ctx, queue.DeadLetterQuery{
 		Limit:      int(limit),
-		Cursor:     uint64(max(cursor, 0)),
+		Skip:       int(offset),
 		Descending: descending,
-	}
+	})
 
-	if cursor <= 0 {
-		query.Skip = int(offset)
-	}
-
-	records, next, err := a.jobs.DeadLetters(ctx, query)
-
-	return records, total, next, err
+	return records, total, err
 }
 
 // sortDeadLetters loads the first entries of the queue to sort them, the

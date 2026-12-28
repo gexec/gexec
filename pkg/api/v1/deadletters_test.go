@@ -103,66 +103,42 @@ func deadFixture() *fakeDead {
 	}}
 }
 
-func TestListDeadLettersPagesBySequence(t *testing.T) {
+func TestListDeadLettersPagesByLimitAndOffset(t *testing.T) {
 	fake := deadFixture()
 	api := &API{jobs: fake}
 
 	desc := ListDeadLettersParamsOrderDesc
 	limit := PagingLimitParam(2)
 
-	res := httptest.NewRecorder()
-	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Order: &desc, Limit: &limit})
+	list := func(offset PagingOffsetParam) DeadLettersResponse {
+		res := httptest.NewRecorder()
+		api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Order: &desc, Limit: &limit, Offset: &offset})
 
-	require.Equal(t, http.StatusOK, res.Code)
+		require.Equal(t, http.StatusOK, res.Code)
+		require.NotContains(t, res.Body.String(), "payload")
+		require.NotContains(t, res.Body.String(), "cursor")
 
-	var body DeadLettersResponse
-	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
-	require.EqualValues(t, 3, body.Total)
-	require.Len(t, body.DeadLetters, 2)
-	require.EqualValues(t, 3, body.DeadLetters[0].Sequence)
-	require.EqualValues(t, 2, body.DeadLetters[1].Sequence)
-	require.NotNil(t, body.NextCursor)
-	require.EqualValues(t, 2, *body.NextCursor)
-	require.NotContains(t, res.Body.String(), "payload")
+		var body DeadLettersResponse
+		require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
 
-	cursor := DeadLetterCursorParam(*body.NextCursor)
-	res = httptest.NewRecorder()
-	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Order: &desc, Limit: &limit, Cursor: &cursor})
+		return body
+	}
 
-	body = DeadLettersResponse{}
-	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
-	require.Len(t, body.DeadLetters, 1)
-	require.EqualValues(t, 1, body.DeadLetters[0].Sequence)
-	require.Equal(t, "abc", *body.DeadLetters[0].TraceID)
-	require.Nil(t, body.NextCursor)
+	first := list(0)
+	require.EqualValues(t, 3, first.Total)
+	require.Len(t, first.DeadLetters, 2)
+	require.EqualValues(t, 3, first.DeadLetters[0].Sequence)
+	require.EqualValues(t, 2, first.DeadLetters[1].Sequence)
+
+	second := list(2)
+	require.Len(t, second.DeadLetters, 1)
+	require.EqualValues(t, 1, second.DeadLetters[0].Sequence)
+	require.Equal(t, "abc", *second.DeadLetters[0].TraceID)
 
 	// A page never reads more than it returns, nothing is loaded and sorted.
 	for _, query := range fake.queries {
 		require.LessOrEqual(t, query.Limit, 2)
 	}
-}
-
-func TestListDeadLettersOffsetSkipsAndACursorWins(t *testing.T) {
-	fake := deadFixture()
-	api := &API{jobs: fake}
-
-	offset := PagingOffsetParam(1)
-	res := httptest.NewRecorder()
-	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Offset: &offset})
-
-	var body DeadLettersResponse
-	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
-	require.Len(t, body.DeadLetters, 2)
-	require.EqualValues(t, 2, body.DeadLetters[0].Sequence)
-
-	cursor := DeadLetterCursorParam(2)
-	res = httptest.NewRecorder()
-	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Offset: &offset, Cursor: &cursor})
-
-	body = DeadLettersResponse{}
-	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
-	require.Len(t, body.DeadLetters, 1)
-	require.EqualValues(t, 3, body.DeadLetters[0].Sequence)
 }
 
 func TestListDeadLettersSortedInMemory(t *testing.T) {
@@ -181,7 +157,6 @@ func TestListDeadLettersSortedInMemory(t *testing.T) {
 	var body DeadLettersResponse
 	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
 	require.EqualValues(t, 3, body.Total)
-	require.Nil(t, body.NextCursor)
 	require.Len(t, body.DeadLetters, 2)
 	// watchdog, cleanup 3, cleanup 1: the offset drops the first.
 	require.EqualValues(t, 3, body.DeadLetters[0].Sequence)

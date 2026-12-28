@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 
 	v1 "github.com/gexec/gexec/pkg/api/v1"
@@ -118,4 +120,32 @@ func TestWithTokenAuthSendsAccessTokensAsBearer(t *testing.T) {
 	require.Empty(t, req.Header)
 
 	require.Equal(t, "b", firstNonEmpty("", "b", "c"))
+}
+
+func TestAdminDlqListPagesThroughAllEntries(t *testing.T) {
+	var offsets []string
+
+	client, ccmd := dlqClient(t, func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "100", r.URL.Query().Get("limit"))
+		require.Empty(t, r.URL.Query().Get("cursor"))
+
+		offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+		offsets = append(offsets, r.URL.Query().Get("offset"))
+
+		letters := []v1.DeadLetter{}
+
+		for i := offset; i < min(offset+100, 250); i++ {
+			letters = append(letters, v1.DeadLetter{Sequence: int64(i + 1), Queue: "q"})
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		_ = json.NewEncoder(w).Encode(v1.DeadLettersResponse{Total: 250, DeadLetters: letters})
+	})
+
+	var out bytes.Buffer
+
+	require.NoError(t, adminDlqList(ccmd, client, &out, adminDlqListBind{Format: "{{ len . }}", Order: "asc"}))
+	require.Equal(t, []string{"0", "100", "200"}, offsets)
+	require.Equal(t, "250", strings.TrimSpace(out.String()))
 }

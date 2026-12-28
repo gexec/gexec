@@ -94,24 +94,14 @@ func adminDlqListAction(ccmd *cobra.Command, _ []string, client *Client) error {
 	return adminDlqList(ccmd, client, os.Stdout, adminDlqListArgs)
 }
 
+// adminDlqPage is how many dead letters one request of the listing asks for.
+const adminDlqPage = 100
+
 func adminDlqList(ccmd *cobra.Command, client *Client, out io.Writer, args adminDlqListBind) error {
 	order := v1.ListDeadLettersParamsOrder(args.Order)
 
 	if !order.Valid() {
 		return fmt.Errorf("order must be asc or desc")
-	}
-
-	resp, err := client.ListDeadLettersWithResponse(
-		ccmd.Context(),
-		&v1.ListDeadLettersParams{
-			Order:  &order,
-			Limit:  v1.ToPtr(10000),
-			Offset: v1.ToPtr(0),
-		},
-	)
-
-	if err != nil {
-		return err
 	}
 
 	tmpl, err := template.New(
@@ -128,38 +118,61 @@ func adminDlqList(ccmd *cobra.Command, client *Client, out io.Writer, args admin
 		return fmt.Errorf("failed to process template: %w", err)
 	}
 
-	switch resp.StatusCode() {
-	case http.StatusOK:
-		if resp.JSON200 == nil {
+	records := []v1.DeadLetter{}
+
+	for {
+		resp, err := client.ListDeadLettersWithResponse(
+			ccmd.Context(),
+			&v1.ListDeadLettersParams{
+				Order:  &order,
+				Limit:  v1.ToPtr(adminDlqPage),
+				Offset: v1.ToPtr(len(records)),
+			},
+		)
+
+		if err != nil {
+			return err
+		}
+
+		switch resp.StatusCode() {
+		case http.StatusOK:
+			if resp.JSON200 == nil {
+				return ErrUnknownServerResponse
+			}
+		case http.StatusForbidden:
+			if resp.JSON403 != nil {
+				return errors.New(v1.FromPtr(resp.JSON403.Message))
+			}
+
+			return errors.New(http.StatusText(http.StatusForbidden))
+		case http.StatusInternalServerError:
+			if resp.JSON500 != nil {
+				return errors.New(v1.FromPtr(resp.JSON500.Message))
+			}
+
+			return errors.New(http.StatusText(http.StatusInternalServerError))
+		case http.StatusUnauthorized:
+			return ErrMissingRequiredCredentials
+		default:
 			return ErrUnknownServerResponse
 		}
 
-		records := resp.JSON200.DeadLetters
+		page := resp.JSON200.DeadLetters
+		records = append(records, page...)
 
-		if len(records) == 0 {
-			fmt.Fprintln(os.Stderr, "Empty result")
-			return nil
+		if len(page) < adminDlqPage || int64(len(records)) >= resp.JSON200.Total {
+			break
 		}
+	}
 
-		if err := tmpl.Execute(out, records); err != nil {
-			return fmt.Errorf("failed to render template: %w", err)
-		}
-	case http.StatusForbidden:
-		if resp.JSON403 != nil {
-			return errors.New(v1.FromPtr(resp.JSON403.Message))
-		}
+	if len(records) == 0 {
+		fmt.Fprintln(os.Stderr, "Empty result")
 
-		return errors.New(http.StatusText(http.StatusForbidden))
-	case http.StatusInternalServerError:
-		if resp.JSON500 != nil {
-			return errors.New(v1.FromPtr(resp.JSON500.Message))
-		}
+		return nil
+	}
 
-		return errors.New(http.StatusText(http.StatusInternalServerError))
-	case http.StatusUnauthorized:
-		return ErrMissingRequiredCredentials
-	default:
-		return ErrUnknownServerResponse
+	if err := tmpl.Execute(out, records); err != nil {
+		return fmt.Errorf("failed to render template: %w", err)
 	}
 
 	return nil

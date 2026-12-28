@@ -609,7 +609,8 @@ Every added permission needs a row in the role matrix test (§19.1).
   lists), and never lets the request through nor answers as if the result was
   empty.
 - `session: true` marks an operation that hands out or manages credentials
-  (access tokens, service account tokens, refreshing a session). It is only
+  (access tokens and their tokens, the service account operations, refreshing
+  a session). It is only
   valid on operations that need a principal (not `public`). The `Authorizer`
   evaluates it right after authentication and before any relation: a request
   authenticated with an access token (`gxt_`) is refused with **403**, whatever

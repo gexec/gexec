@@ -389,3 +389,26 @@ func TestListingAnswersUnavailableWhenTheBackendFails(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, res.Code)
 	require.Equal(t, float64(1), testutil.ToFloat64(failures.WithLabelValues("list")))
 }
+
+func TestSessionOperationsAreTheCredentialOnes(t *testing.T) {
+	spec, err := GetSpec()
+	require.NoError(t, err)
+
+	operations, err := LoadOperations(spec)
+	require.NoError(t, err)
+
+	found := []string{}
+
+	for _, op := range operations {
+		if op.Rule.Session {
+			found = append(found, op.ID)
+		}
+	}
+
+	require.ElementsMatch(t, []string{
+		"RefreshAuth",
+		"ListProfileTokens", "CreateProfileToken", "DeleteProfileToken",
+		"ListServiceAccounts", "CreateServiceAccount", "UpdateServiceAccount", "DeleteServiceAccount",
+		"ListServiceAccountTokens", "CreateServiceAccountToken", "DeleteServiceAccountToken",
+	}, found)
+}
