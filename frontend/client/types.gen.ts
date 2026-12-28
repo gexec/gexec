@@ -9,11 +9,6 @@ export type AuthToken = {
   readonly expires_at?: string
 }
 
-export type AuthVerify = {
-  readonly username: string
-  readonly created_at?: string
-}
-
 /**
  * Profile
  *
@@ -1634,65 +1629,6 @@ export type RefreshAuthResponses = {
 export type RefreshAuthResponse =
   RefreshAuthResponses[keyof RefreshAuthResponses]
 
-export type VerifyAuthData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/auth/verify'
-}
-
-export type VerifyAuthErrors = {
-  /**
-   * Failed to generate or validate token
-   */
-  401: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type VerifyAuthError = VerifyAuthErrors[keyof VerifyAuthErrors]
-
-export type VerifyAuthResponses = {
-  /**
-   * Metadata of the auth token
-   */
-  200: AuthVerify
-}
-
-export type VerifyAuthResponse = VerifyAuthResponses[keyof VerifyAuthResponses]
-
-export type TokenProfileData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/profile/token'
-}
-
-export type TokenProfileErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type TokenProfileError = TokenProfileErrors[keyof TokenProfileErrors]
-
-export type TokenProfileResponses = {
-  /**
-   * Generated token never expiring
-   */
-  200: AuthToken
-}
-
-export type TokenProfileResponse =
-  TokenProfileResponses[keyof TokenProfileResponses]
-
 export type ShowProfileData = {
   body?: never
   path?: never
@@ -1763,6 +1699,117 @@ export type UpdateProfileResponses = {
 
 export type UpdateProfileResponse =
   UpdateProfileResponses[keyof UpdateProfileResponses]
+
+export type ListProfileTokensData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type ListProfileTokensErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListProfileTokensError =
+  ListProfileTokensErrors[keyof ListProfileTokensErrors]
+
+export type ListProfileTokensResponses = {
+  /**
+   * A collection of access tokens
+   */
+  200: {
+    tokens: Array<AccessToken>
+  }
+}
+
+export type ListProfileTokensResponse =
+  ListProfileTokensResponses[keyof ListProfileTokensResponses]
+
+export type CreateProfileTokenData = {
+  /**
+   * The access token to create
+   */
+  body: CreateAccessTokenBody
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type CreateProfileTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateProfileTokenError =
+  CreateProfileTokenErrors[keyof CreateProfileTokenErrors]
+
+export type CreateProfileTokenResponses = {
+  /**
+   * A new access token, the secret is shown only here
+   */
+  200: AccessTokenCreated
+}
+
+export type CreateProfileTokenResponse =
+  CreateProfileTokenResponses[keyof CreateProfileTokenResponses]
+
+export type DeleteProfileTokenData = {
+  body?: never
+  path: {
+    /**
+     * An access token identifier
+     */
+    token_id: string
+  }
+  query?: never
+  url: '/profile/tokens/{token_id}'
+}
+
+export type DeleteProfileTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteProfileTokenError =
+  DeleteProfileTokenErrors[keyof DeleteProfileTokenErrors]
+
+export type DeleteProfileTokenResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteProfileTokenResponse =
+  DeleteProfileTokenResponses[keyof DeleteProfileTokenResponses]
 
 export type ListProjectsData = {
   body?: never
@@ -7019,246 +7066,6 @@ export type PermitUserProjectResponses = {
 export type PermitUserProjectResponse =
   PermitUserProjectResponses[keyof PermitUserProjectResponses]
 
-export type ListDeadLettersData = {
-  body?: never
-  path?: never
-  query?: {
-    /**
-     * Sorting order
-     */
-    order?: 'asc' | 'desc'
-    /**
-     * Paging limit
-     */
-    limit?: number
-    /**
-     * Paging offset
-     */
-    offset?: number
-  }
-  url: '/admin/dead-letters'
-}
-
-export type ListDeadLettersErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListDeadLettersError =
-  ListDeadLettersErrors[keyof ListDeadLettersErrors]
-
-export type ListDeadLettersResponses = {
-  /**
-   * A collection of dead letters
-   */
-  200: {
-    total: number
-    limit: number
-    offset: number
-    dead_letters: Array<DeadLetter>
-  }
-}
-
-export type ListDeadLettersResponse =
-  ListDeadLettersResponses[keyof ListDeadLettersResponses]
-
-export type DiscardDeadLetterData = {
-  body?: never
-  path: {
-    /**
-     * The sequence of a dead letter
-     */
-    sequence: number
-  }
-  query?: never
-  url: '/admin/dead-letters/{sequence}'
-}
-
-export type DiscardDeadLetterErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DiscardDeadLetterError =
-  DiscardDeadLetterErrors[keyof DiscardDeadLetterErrors]
-
-export type DiscardDeadLetterResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DiscardDeadLetterResponse =
-  DiscardDeadLetterResponses[keyof DiscardDeadLetterResponses]
-
-export type RetryDeadLetterData = {
-  body?: never
-  path: {
-    /**
-     * The sequence of a dead letter
-     */
-    sequence: number
-  }
-  query?: never
-  url: '/admin/dead-letters/{sequence}/retry'
-}
-
-export type RetryDeadLetterErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type RetryDeadLetterError =
-  RetryDeadLetterErrors[keyof RetryDeadLetterErrors]
-
-export type RetryDeadLetterResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type RetryDeadLetterResponse =
-  RetryDeadLetterResponses[keyof RetryDeadLetterResponses]
-
-export type ListProfileTokensData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/profile/tokens'
-}
-
-export type ListProfileTokensErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type ListProfileTokensError =
-  ListProfileTokensErrors[keyof ListProfileTokensErrors]
-
-export type ListProfileTokensResponses = {
-  /**
-   * A collection of access tokens
-   */
-  200: {
-    tokens: Array<AccessToken>
-  }
-}
-
-export type ListProfileTokensResponse =
-  ListProfileTokensResponses[keyof ListProfileTokensResponses]
-
-export type CreateProfileTokenData = {
-  /**
-   * The access token to create
-   */
-  body: CreateAccessTokenBody
-  path?: never
-  query?: never
-  url: '/profile/tokens'
-}
-
-export type CreateProfileTokenErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Failed to validate request
-   */
-  422: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type CreateProfileTokenError =
-  CreateProfileTokenErrors[keyof CreateProfileTokenErrors]
-
-export type CreateProfileTokenResponses = {
-  /**
-   * A new access token, the secret is shown only here
-   */
-  200: AccessTokenCreated
-}
-
-export type CreateProfileTokenResponse =
-  CreateProfileTokenResponses[keyof CreateProfileTokenResponses]
-
-export type DeleteProfileTokenData = {
-  body?: never
-  path: {
-    /**
-     * An access token identifier
-     */
-    token_id: string
-  }
-  query?: never
-  url: '/profile/tokens/{token_id}'
-}
-
-export type DeleteProfileTokenErrors = {
-  /**
-   * User is not authorized
-   */
-  403: Notification
-  /**
-   * Resource not found
-   */
-  404: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type DeleteProfileTokenError =
-  DeleteProfileTokenErrors[keyof DeleteProfileTokenErrors]
-
-export type DeleteProfileTokenResponses = {
-  /**
-   * Plain success message
-   */
-  200: Notification
-}
-
-export type DeleteProfileTokenResponse =
-  DeleteProfileTokenResponses[keyof DeleteProfileTokenResponses]
-
 export type ListServiceAccountsData = {
   body?: never
   path?: never
@@ -7573,3 +7380,132 @@ export type DeleteServiceAccountTokenResponses = {
 
 export type DeleteServiceAccountTokenResponse =
   DeleteServiceAccountTokenResponses[keyof DeleteServiceAccountTokenResponses]
+
+export type ListDeadLettersData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/admin/dead-letters'
+}
+
+export type ListDeadLettersErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListDeadLettersError =
+  ListDeadLettersErrors[keyof ListDeadLettersErrors]
+
+export type ListDeadLettersResponses = {
+  /**
+   * A collection of dead letters
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    dead_letters: Array<DeadLetter>
+  }
+}
+
+export type ListDeadLettersResponse =
+  ListDeadLettersResponses[keyof ListDeadLettersResponses]
+
+export type DiscardDeadLetterData = {
+  body?: never
+  path: {
+    /**
+     * The sequence of a dead letter
+     */
+    sequence: number
+  }
+  query?: never
+  url: '/admin/dead-letters/{sequence}'
+}
+
+export type DiscardDeadLetterErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DiscardDeadLetterError =
+  DiscardDeadLetterErrors[keyof DiscardDeadLetterErrors]
+
+export type DiscardDeadLetterResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DiscardDeadLetterResponse =
+  DiscardDeadLetterResponses[keyof DiscardDeadLetterResponses]
+
+export type RetryDeadLetterData = {
+  body?: never
+  path: {
+    /**
+     * The sequence of a dead letter
+     */
+    sequence: number
+  }
+  query?: never
+  url: '/admin/dead-letters/{sequence}/retry'
+}
+
+export type RetryDeadLetterErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type RetryDeadLetterError =
+  RetryDeadLetterErrors[keyof RetryDeadLetterErrors]
+
+export type RetryDeadLetterResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type RetryDeadLetterResponse =
+  RetryDeadLetterResponses[keyof RetryDeadLetterResponses]

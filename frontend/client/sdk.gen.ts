@@ -320,9 +320,6 @@ import type {
   StreamProjectExecutionErrors,
   StreamProjectExecutionResponse,
   StreamProjectExecutionResponses,
-  TokenProfileData,
-  TokenProfileErrors,
-  TokenProfileResponses,
   UpdateGlobalRunnerData,
   UpdateGlobalRunnerErrors,
   UpdateGlobalRunnerResponses,
@@ -374,9 +371,6 @@ import type {
   UpdateUserData,
   UpdateUserErrors,
   UpdateUserResponses,
-  VerifyAuthData,
-  VerifyAuthErrors,
-  VerifyAuthResponses,
 } from './types.gen'
 
 export type Options<
@@ -498,64 +492,6 @@ export const refreshAuth = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Verify validity for an authentication token
- */
-export const verifyAuth = <ThrowOnError extends boolean = false>(
-  options?: Options<VerifyAuthData, ThrowOnError>
-): RequestResult<VerifyAuthResponses, VerifyAuthErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    VerifyAuthResponses,
-    VerifyAuthErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/auth/verify',
-    ...options,
-  })
-
-/**
- * Retrieve an unlimited auth token
- */
-export const tokenProfile = <ThrowOnError extends boolean = false>(
-  options?: Options<TokenProfileData, ThrowOnError>
-): RequestResult<TokenProfileResponses, TokenProfileErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    TokenProfileResponses,
-    TokenProfileErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/profile/token',
-    ...options,
-  })
-
-/**
  * Fetch profile details of the personal account
  */
 export const showProfile = <ThrowOnError extends boolean = false>(
@@ -615,6 +551,109 @@ export const updateProfile = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  })
+
+/**
+ * Fetch the access tokens of the current user
+ */
+export const listProfileTokens = <ThrowOnError extends boolean = false>(
+  options?: Options<ListProfileTokensData, ThrowOnError>
+): RequestResult<
+  ListProfileTokensResponses,
+  ListProfileTokensErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListProfileTokensResponses,
+    ListProfileTokensErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/profile/tokens',
+    ...options,
+  })
+
+/**
+ * Create an access token for the current user
+ */
+export const createProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateProfileTokenData, ThrowOnError>
+): RequestResult<
+  CreateProfileTokenResponses,
+  CreateProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateProfileTokenResponses,
+    CreateProfileTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/profile/tokens',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Revoke an access token of the current user
+ */
+export const deleteProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteProfileTokenData, ThrowOnError>
+): RequestResult<
+  DeleteProfileTokenResponses,
+  DeleteProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteProfileTokenResponses,
+    DeleteProfileTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/profile/tokens/{token_id}',
+    ...options,
   })
 
 /**
@@ -4072,208 +4111,6 @@ export const permitUserProject = <ThrowOnError extends boolean = false>(
   })
 
 /**
- * Fetch all dead letters of the job queue
- */
-export const listDeadLetters = <ThrowOnError extends boolean = false>(
-  options?: Options<ListDeadLettersData, ThrowOnError>
-): RequestResult<
-  ListDeadLettersResponses,
-  ListDeadLettersErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
-    ListDeadLettersResponses,
-    ListDeadLettersErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/admin/dead-letters',
-    ...options,
-  })
-
-/**
- * Discard a dead letter for good
- */
-export const discardDeadLetter = <ThrowOnError extends boolean = false>(
-  options: Options<DiscardDeadLetterData, ThrowOnError>
-): RequestResult<
-  DiscardDeadLetterResponses,
-  DiscardDeadLetterErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DiscardDeadLetterResponses,
-    DiscardDeadLetterErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/admin/dead-letters/{sequence}',
-    ...options,
-  })
-
-/**
- * Put a dead letter back on its queue as a new job
- */
-export const retryDeadLetter = <ThrowOnError extends boolean = false>(
-  options: Options<RetryDeadLetterData, ThrowOnError>
-): RequestResult<
-  RetryDeadLetterResponses,
-  RetryDeadLetterErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    RetryDeadLetterResponses,
-    RetryDeadLetterErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/admin/dead-letters/{sequence}/retry',
-    ...options,
-  })
-
-/**
- * Fetch the access tokens of the current user
- */
-export const listProfileTokens = <ThrowOnError extends boolean = false>(
-  options?: Options<ListProfileTokensData, ThrowOnError>
-): RequestResult<
-  ListProfileTokensResponses,
-  ListProfileTokensErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
-    ListProfileTokensResponses,
-    ListProfileTokensErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/profile/tokens',
-    ...options,
-  })
-
-/**
- * Create an access token for the current user
- */
-export const createProfileToken = <ThrowOnError extends boolean = false>(
-  options: Options<CreateProfileTokenData, ThrowOnError>
-): RequestResult<
-  CreateProfileTokenResponses,
-  CreateProfileTokenErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
-    CreateProfileTokenResponses,
-    CreateProfileTokenErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/profile/tokens',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Revoke an access token of the current user
- */
-export const deleteProfileToken = <ThrowOnError extends boolean = false>(
-  options: Options<DeleteProfileTokenData, ThrowOnError>
-): RequestResult<
-  DeleteProfileTokenResponses,
-  DeleteProfileTokenErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).delete<
-    DeleteProfileTokenResponses,
-    DeleteProfileTokenErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      {
-        key: 'Bearer',
-        scheme: 'bearer',
-        type: 'http',
-      },
-      { scheme: 'basic', type: 'http' },
-      {
-        key: 'Token',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/profile/tokens/{token_id}',
-    ...options,
-  })
-
-/**
  * Fetch all service accounts
  */
 export const listServiceAccounts = <ThrowOnError extends boolean = false>(
@@ -4513,5 +4350,104 @@ export const deleteServiceAccountToken = <ThrowOnError extends boolean = false>(
       },
     ],
     url: '/service-accounts/{service_account_id}/tokens/{token_id}',
+    ...options,
+  })
+
+/**
+ * Fetch all dead letters of the job queue
+ */
+export const listDeadLetters = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDeadLettersData, ThrowOnError>
+): RequestResult<
+  ListDeadLettersResponses,
+  ListDeadLettersErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListDeadLettersResponses,
+    ListDeadLettersErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/admin/dead-letters',
+    ...options,
+  })
+
+/**
+ * Discard a dead letter for good
+ */
+export const discardDeadLetter = <ThrowOnError extends boolean = false>(
+  options: Options<DiscardDeadLetterData, ThrowOnError>
+): RequestResult<
+  DiscardDeadLetterResponses,
+  DiscardDeadLetterErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DiscardDeadLetterResponses,
+    DiscardDeadLetterErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/admin/dead-letters/{sequence}',
+    ...options,
+  })
+
+/**
+ * Put a dead letter back on its queue as a new job
+ */
+export const retryDeadLetter = <ThrowOnError extends boolean = false>(
+  options: Options<RetryDeadLetterData, ThrowOnError>
+): RequestResult<
+  RetryDeadLetterResponses,
+  RetryDeadLetterErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryDeadLetterResponses,
+    RetryDeadLetterErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/admin/dead-letters/{sequence}/retry',
     ...options,
   })

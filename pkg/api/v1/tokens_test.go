@@ -247,7 +247,6 @@ func TestTokenCannotMintOrRefreshCredentials(t *testing.T) {
 		{http.MethodPost, "/profile/tokens"},
 		{http.MethodGet, "/profile/tokens"},
 		{http.MethodDelete, "/profile/tokens/x"},
-		{http.MethodGet, "/profile/token"},
 		{http.MethodGet, "/auth/refresh"},
 	} {
 		res := env.do(secret, call.method, call.target, map[string]any{"name": "x"})

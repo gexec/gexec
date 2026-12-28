@@ -4,52 +4,12 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/gexec/gexec/pkg/middleware/current"
 	"github.com/gexec/gexec/pkg/model"
-	"github.com/gexec/gexec/pkg/token"
 	"github.com/gexec/gexec/pkg/validate"
 	"github.com/go-chi/render"
 )
-
-// TokenProfile implements the v1.ServerInterface.
-func (a *API) TokenProfile(w http.ResponseWriter, r *http.Request) {
-	principal := current.GetUser(
-		r.Context(),
-	)
-
-	result, err := token.Authed(
-		a.config.Auth.Session.Secret,
-		10*365*24*time.Hour,
-		principal.ID,
-		principal.Username,
-		principal.Email,
-		principal.Fullname,
-		principal.Admin,
-	)
-
-	if err != nil {
-		slog.Error(
-			"Failed to generate a token",
-			slog.Any("error", err),
-			slog.String("username", principal.Username),
-			slog.String("uid", principal.ID),
-			slog.String("action", "TokenProfile"),
-		)
-
-		a.RenderNotify(w, r, Notification{
-			Message: ToPtr("Failed to generate a token"),
-			Status:  ToPtr(http.StatusInternalServerError),
-		})
-
-		return
-	}
-
-	render.JSON(w, r, TokenResponse(
-		a.convertAuthToken(result),
-	))
-}
 
 // ShowProfile implements the v1.ServerInterface.
 func (a *API) ShowProfile(w http.ResponseWriter, r *http.Request) {

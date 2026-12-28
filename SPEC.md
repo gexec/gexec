@@ -1245,6 +1245,7 @@ signatures, goreleaser binaries, release notes from conventional commits
 | 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: every operation carries `x-authz`, the chi routes are registered from the generated server interface and the hand-written route tree and per-route middleware are gone. `gexec-server routes` prints the table. A denied project object answers 404 (before: 403), showing a project needs the `user` relation (before: any authenticated user). |
 | 2026-12-28 | Jobs that exhaust their deliveries or fail permanently move to a dead letter queue (stream `JOBS_DLQ`, `queue.dlq_max_age`) that platform admins manage through `/admin/dead-letters`, the `gexec-client admin dlq` commands and the web interface (§9.4a). |
 | 2026-12-28 | Access tokens are `gxt_pat_` and `gxt_sat_` secrets stored as a SHA-256 hash with scopes `read` and `write`, authorized live as their owner and refused on operations that hand out credentials (`x-authz` `session: true`). Service accounts are users of kind `service` managed by platform admins (§7.5). |
+| 2026-12-28 | The ten year token of `/profile/token` and the whoami of `/auth/verify` are gone: personal access tokens replace the first, `/profile/self` the second. `/auth/login`, `/auth/refresh`, `/auth/redirect`, `/auth/providers`, `/auth/{provider}/request` and `/auth/{provider}/callback` stay until the browser login runs through the OIDC relying party only (§7.1). |
 | 2026-12-24 | Languages: English and German, with catalogs for frontend and backend. |
 
 ### 20.3 Open questions

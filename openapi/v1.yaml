@@ -165,39 +165,6 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /auth/verify:
-    get:
-      summary: "Verify validity for an authentication token"
-      operationId: "VerifyAuth"
-      x-authz:
-        authenticated: true
-      tags:
-        - "auth"
-      responses:
-        "200":
-          $ref: "#/components/responses/VerifyResponse"
-        "401":
-          $ref: "#/components/responses/InvalidTokenError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /profile/token:
-    get:
-      summary: "Retrieve an unlimited auth token"
-      operationId: "TokenProfile"
-      x-authz:
-        authenticated: true
-        session: true
-      tags:
-        - "profile"
-      responses:
-        "200":
-          $ref: "#/components/responses/TokenResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
   /profile/self:
     get:
       summary: "Fetch profile details of the personal account"
@@ -232,6 +199,63 @@ paths:
           $ref: "#/components/responses/NotAuthorizedError"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/tokens:
+    get:
+      summary: "Fetch the access tokens of the current user"
+      operationId: "ListProfileTokens"
+      x-authz:
+        authenticated: true
+        session: true
+      tags:
+        - "profile"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokensResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      summary: "Create an access token for the current user"
+      operationId: "CreateProfileToken"
+      x-authz:
+        authenticated: true
+        session: true
+      tags:
+        - "profile"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokenCreatedResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of the current user"
+      operationId: "DeleteProfileToken"
+      x-authz:
+        authenticated: true
+        session: true
+      tags:
+        - "profile"
+      parameters:
+        - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2806,126 +2830,6 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
-  /admin/dead-letters:
-    get:
-      summary: "Fetch all dead letters of the job queue"
-      operationId: "ListDeadLetters"
-      x-authz:
-        relation: "admin"
-        object: "platform:gexec"
-      tags:
-        - "admin"
-      parameters:
-        - $ref: "#/components/parameters/SortOrderParam"
-        - $ref: "#/components/parameters/PagingLimitParam"
-        - $ref: "#/components/parameters/PagingOffsetParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/DeadLettersResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /admin/dead-letters/{sequence}:
-    delete:
-      summary: "Discard a dead letter for good"
-      operationId: "DiscardDeadLetter"
-      x-authz:
-        relation: "admin"
-        object: "platform:gexec"
-      tags:
-        - "admin"
-      parameters:
-        - $ref: "#/components/parameters/DeadLetterParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /admin/dead-letters/{sequence}/retry:
-    post:
-      summary: "Put a dead letter back on its queue as a new job"
-      operationId: "RetryDeadLetter"
-      x-authz:
-        relation: "admin"
-        object: "platform:gexec"
-      tags:
-        - "admin"
-      parameters:
-        - $ref: "#/components/parameters/DeadLetterParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /profile/tokens:
-    get:
-      summary: "Fetch the access tokens of the current user"
-      operationId: "ListProfileTokens"
-      x-authz:
-        authenticated: true
-        session: true
-      tags:
-        - "profile"
-      responses:
-        "200":
-          $ref: "#/components/responses/AccessTokensResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-    post:
-      summary: "Create an access token for the current user"
-      operationId: "CreateProfileToken"
-      x-authz:
-        authenticated: true
-        session: true
-      tags:
-        - "profile"
-      requestBody:
-        $ref: "#/components/requestBodies/CreateAccessTokenBody"
-      responses:
-        "200":
-          $ref: "#/components/responses/AccessTokenCreatedResponse"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
-  /profile/tokens/{token_id}:
-    delete:
-      summary: "Revoke an access token of the current user"
-      operationId: "DeleteProfileToken"
-      x-authz:
-        authenticated: true
-        session: true
-      tags:
-        - "profile"
-      parameters:
-        - $ref: "#/components/parameters/AccessTokenParam"
-      responses:
-        "200":
-          $ref: "#/components/responses/SuccessMessage"
-        "403":
-          $ref: "#/components/responses/NotAuthorizedError"
-        "404":
-          $ref: "#/components/responses/NotFoundError"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
   /service-accounts:
     get:
       summary: "Fetch all service accounts"
@@ -3071,6 +2975,69 @@ paths:
       parameters:
         - $ref: "#/components/parameters/ServiceAccountParam"
         - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters:
+    get:
+      summary: "Fetch all dead letters of the job queue"
+      operationId: "ListDeadLetters"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/DeadLettersResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters/{sequence}:
+    delete:
+      summary: "Discard a dead letter for good"
+      operationId: "DiscardDeadLetter"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/DeadLetterParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin/dead-letters/{sequence}/retry:
+    post:
+      summary: "Put a dead letter back on its queue as a new job"
+      operationId: "RetryDeadLetter"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "admin"
+      parameters:
+        - $ref: "#/components/parameters/DeadLetterParam"
       responses:
         "200":
           $ref: "#/components/responses/SuccessMessage"
@@ -4601,12 +4568,6 @@ components:
                 items:
                   $ref: "#/components/schemas/Provider"
 
-    VerifyResponse:
-      description: "Metadata of the auth token"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/AuthVerify"
     LoginResponse:
       description: "Generated token with expire date"
       content:
@@ -5383,21 +5344,6 @@ components:
           type: "string"
           readOnly: true
         expires_at:
-          type: "string"
-          format: "date-time"
-          x-omitempty: true
-          x-nullable: true
-          readOnly: true
-
-    AuthVerify:
-      type: "object"
-      required:
-        - "username"
-      properties:
-        username:
-          type: "string"
-          readOnly: true
-        created_at:
           type: "string"
           format: "date-time"
           x-omitempty: true

@@ -11,7 +11,6 @@ import (
 
 	"github.com/gexec/gexec/pkg/authn"
 	"github.com/gexec/gexec/pkg/middleware/current"
-	"github.com/gexec/gexec/pkg/model"
 	"github.com/gexec/gexec/pkg/secret"
 	"github.com/gexec/gexec/pkg/store"
 	"github.com/gexec/gexec/pkg/templates"
@@ -526,27 +525,9 @@ func (a *API) RefreshAuth(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-// VerifyAuth implements the v1.ServerInterface.
-func (a *API) VerifyAuth(w http.ResponseWriter, r *http.Request) {
-	principal := current.GetUser(
-		r.Context(),
-	)
-
-	render.JSON(w, r,
-		a.convertAuthVerify(principal),
-	)
-}
-
 func (a *API) convertAuthToken(record string) AuthToken {
 	return AuthToken{
 		Token: ToPtr(record),
-	}
-}
-
-func (a *API) convertAuthVerify(record *model.User) AuthVerify {
-	return AuthVerify{
-		Username:  ToPtr(record.Username),
-		CreatedAt: ToPtr(record.CreatedAt),
 	}
 }
 
