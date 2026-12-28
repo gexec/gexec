@@ -2944,11 +2944,11 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
-      description: "A session token or an access token (starts with gxt_) of a user or service account, told apart by the prefix"
+      description: "An access token of a user or service account (starts with gxt_) or the access token of the identity provider (OpenID Connect), never a password"
     Bearer:
       type: http
       scheme: bearer
-      description: "A session token or an access token (starts with gxt_) of a user or service account, told apart by the prefix"
+      description: "An access token of a user or service account (starts with gxt_) or the access token of the identity provider (OpenID Connect), never a password"
 
   parameters:
     SearchQueryParam:

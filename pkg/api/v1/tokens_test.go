@@ -377,6 +377,11 @@ func TestServiceAccountsAreManagedByAdminsAndUseTokens(t *testing.T) {
 	require.Contains(t, res.Body.String(), "bot-one")
 	require.NotContains(t, res.Body.String(), "member1")
 
+	// A user route only addresses people, a service account id is unknown there.
+	require.Equal(t, http.StatusNotFound, env.do(adminJWT, http.MethodGet, "/users/"+account.ID, nil).Code)
+	require.Equal(t, http.StatusNotFound, env.do(adminJWT, http.MethodGet, "/users/bot-one", nil).Code)
+	require.Equal(t, http.StatusOK, env.do(adminJWT, http.MethodGet, "/users/"+env.member.ID, nil).Code)
+
 	// Deactivating revokes the access at once.
 	res = env.do(adminJWT, http.MethodPut, "/service-accounts/"+account.ID, map[string]any{"active": false})
 	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
