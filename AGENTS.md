@@ -510,10 +510,6 @@ Bearer carrying an OIDC token or a `gxt_` access token); there is no session JWT
 of its own. Scripts get a token headless with
 `export GEXEC_SERVER_TOKEN=$(gexec-server token create --name terraform)`.
 
----|---| | Microsoft EntraID | OIDC | | Google | OAuth2 | | GitHub | OAuth2 | |
-Gitea | OAuth2 | | GitLab | OAuth2 | | Keycloak | OIDC | | Authentik | OIDC | |
-Kanidm | OIDC |
-
 ---
 
 ## Database & Migrations
