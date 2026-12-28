@@ -111,3 +111,18 @@ func TestOIDCTokenIsASessionAccessTokensAreNot(t *testing.T) {
 		require.Equal(t, http.StatusUnauthorized, env.do(bad, http.MethodGet, "/profile/self", nil).Code, bad)
 	}
 }
+
+// A token issued by the command line authenticates against the router.
+func TestIssuedPersonalTokenAuthenticates(t *testing.T) {
+	env := newTokenEnv(t)
+
+	_, secret, err := env.storage.Tokens.Issue(context.Background(), env.admin, "terraform", "", time.Time{}, time.Hour)
+	require.NoError(t, err)
+
+	require.Equal(t, http.StatusOK, env.do(secret, http.MethodGet, "/projects", nil).Code)
+	require.Equal(t, http.StatusOK, env.do(secret, http.MethodGet, "/runners", nil).Code)
+	require.Equal(t, http.StatusForbidden, env.do(secret, http.MethodGet, "/profile/tokens", nil).Code, "a token never lists tokens")
+
+	_, _, err = env.storage.Tokens.Issue(context.Background(), env.admin, "late", "", time.Now().Add(2*time.Hour), time.Hour)
+	require.Error(t, err)
+}

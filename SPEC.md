@@ -522,6 +522,17 @@ additional external providers next to it.
   `x-authz` rule and answer 403 to an access token: creating, listing and
   revoking tokens and the service accounts. The id of a token, never
   the token, is used in logs and traces.
+- Headless start for scripts (Terraform, Ansible): `gexec-server token create
+  --name <name> [--user <username>] [--scope read|write] [--expires <duration>]
+  [--kind pat]` writes a personal access token straight into the database, so
+  neither a service account nor the web interface is needed. The owner is the
+  bootstrap admin (`admin.username`) unless `--user` names another person, the
+  bootstrap admin is created if the server never ran. The lifetime obeys
+  `auth.token.max_lifetime` like in the API (`Tokens.Issue`). Only the token is
+  printed to stdout, diagnostics go to stderr, so
+  `export GEXEC_CLIENT_TOKEN=$(gexec-server token create --name terraform)`
+  works; `token list` and `token revoke <id>` complete it. It works while the
+  server runs.
 - Service accounts: users with `kind=service`, created by platform admins
   through `/service-accounts`, active without a password or an identity at a
   provider, so they cannot sign in (a session of one is refused). Their tokens

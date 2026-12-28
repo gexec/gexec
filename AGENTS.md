@@ -787,6 +787,7 @@ Compose files in `hack/compose/`:
   default password: never reintroduce one in flags, tests or examples.
 - Never store, log or return a password. It is hashed (bcrypt) in the request
   that carries it and handed to Dex's storage.
+- Headless scripting: `gexec-server token create --name <n>` (also `list`, `revoke <id>`; `--user`, `--scope`, `--expires`) prints only a personal access token and uses `Tokens.Issue`, the rule of the API; it needs the database only.
 - Local users are managed with `gexec-server user` (list, show, create, update,
   delete, activate, deactivate, password, admin grant/revoke). Keep it on the
   same service layer as the API, and give new behaviour a test for both.

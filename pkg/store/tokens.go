@@ -93,6 +93,29 @@ func (s *Tokens) Create(ctx context.Context, owner *model.User, name, scope stri
 	return record, secret, nil
 }
 
+// Issue creates an access token whose lifetime obeys the longest one the
+// platform allows. A zero expiry gets that longest lifetime, one beyond it or
+// in the past is a validation error of the field expires_at. The API and the
+// command line create tokens through it.
+func (s *Tokens) Issue(ctx context.Context, owner *model.User, name, scope string, expiresAt time.Time, maxLifetime time.Duration) (*model.UserToken, string, error) {
+	now := time.Now()
+	maximum := now.Add(maxLifetime)
+
+	if expiresAt.IsZero() {
+		expiresAt = maximum
+	}
+
+	if !expiresAt.After(now) {
+		return nil, "", validate.Errors{Errors: []validate.Error{{Field: "expires_at", Error: errors.New("must be in the future")}}}
+	}
+
+	if expiresAt.After(maximum) {
+		return nil, "", validate.Errors{Errors: []validate.Error{{Field: "expires_at", Error: errors.New("is later than the longest lifetime of a token")}}}
+	}
+
+	return s.Create(ctx, owner, name, scope, expiresAt)
+}
+
 // List returns the tokens of the owner that are not revoked, newest first.
 // Neither the secret nor its hash leave the store.
 func (s *Tokens) List(ctx context.Context, owner *model.User) ([]*model.UserToken, error) {

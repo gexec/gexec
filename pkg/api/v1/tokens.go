@@ -86,24 +86,10 @@ func (a *API) createToken(w http.ResponseWriter, r *http.Request, owner *model.U
 		return
 	}
 
-	now := time.Now()
-	maximum := now.Add(a.config.Auth.Token.MaxLifetime)
-	expires := maximum
+	var expires time.Time
 
 	if body.ExpiresAt != nil {
 		expires = FromPtr(body.ExpiresAt)
-
-		if !expires.After(now) {
-			a.renderTokenValidation(w, r, "expires_at", "must be in the future")
-
-			return
-		}
-
-		if expires.After(maximum) {
-			a.renderTokenValidation(w, r, "expires_at", "is later than the longest lifetime of a token")
-
-			return
-		}
 	}
 
 	scope := ""
@@ -114,12 +100,13 @@ func (a *API) createToken(w http.ResponseWriter, r *http.Request, owner *model.U
 
 	record, secret, err := a.storage.WithPrincipal(
 		current.GetUser(r.Context()),
-	).Tokens.Create(
+	).Tokens.Issue(
 		r.Context(),
 		owner,
 		body.Name,
 		scope,
 		expires,
+		a.config.Auth.Token.MaxLifetime,
 	)
 
 	if err != nil {
@@ -170,16 +157,6 @@ func (a *API) createToken(w http.ResponseWriter, r *http.Request, owner *model.U
 	w.Header().Set("Cache-Control", "no-store")
 
 	render.JSON(w, r, AccessTokenCreatedResponse(convertAccessTokenCreated(record, secret)))
-}
-
-func (a *API) renderTokenValidation(w http.ResponseWriter, r *http.Request, field, message string) {
-	a.RenderNotify(w, r, Notification{
-		Status:  ToPtr(http.StatusUnprocessableEntity),
-		Message: ToPtr("Failed to validate token"),
-		Errors: ToPtr([]Validation{
-			{Field: ToPtr(field), Message: ToPtr(message)},
-		}),
-	})
 }
 
 func (a *API) revokeToken(w http.ResponseWriter, r *http.Request, owner *model.User, id string, action string) {
