@@ -33,7 +33,12 @@ describe('useProjectsStore', () => {
   describe('loadProjects', () => {
     it('populates projects on success', async () => {
       vi.mocked(listProjects).mockResolvedValueOnce({
-        data: { projects: mockProjects },
+        data: {
+          total: mockProjects.length,
+          limit: 20,
+          offset: 0,
+          projects: mockProjects,
+        },
         error: undefined,
         response: new Response(),
       })

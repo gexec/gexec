@@ -66,8 +66,8 @@ function setup(store: ReturnType<typeof makeStore>, answers: number[]) {
   )
 
   const sent: Request[] = []
-  const send = vi.fn(async (request: Request) => {
-    sent.push(request)
+  const send = vi.fn(async (input: RequestInfo | URL) => {
+    sent.push(input instanceof Request ? input : new Request(input))
 
     return new Response('{}', { status: answers.shift() ?? 200 })
   })
@@ -145,7 +145,8 @@ describe('handleUnauthorized', () => {
     expect(store.tokens?.idToken).toBe('new')
     expect(
       send.mock.calls.every(
-        ([request]) => request.headers.get('Authorization') === 'Bearer new'
+        ([input]) =>
+          (input as Request).headers.get('Authorization') === 'Bearer new'
       )
     ).toBe(true)
   })

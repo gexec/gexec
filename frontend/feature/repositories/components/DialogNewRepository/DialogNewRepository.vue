@@ -9,13 +9,27 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { z } from 'zod'
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useForm } from 'vee-validate'
-import { ref, shallowRef, unref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { createProjectRepository } from '../../../../client'
 import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
-import { AutoForm } from '@/components/ui/auto-form'
 import { useCredentials } from '@/feature/credentials/providers/CredentialsProvider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRepositories } from '../../providers/RepositoriesProvider'
@@ -28,12 +42,25 @@ const {
   loadCredentials,
 } = useCredentials()
 
-const formSchema = shallowRef()
+const formSchema = z.object({
+  name: z.string().min(3).max(255),
+  slug: z.string().min(3).max(255),
+  url: z.string().min(3).max(255),
+  branch: z.string().min(3).max(255),
+  credential_id: z.string().min(1),
+})
 
-const { isSubmitting, isValidating, values, setFieldValue, setFieldError } =
-  useForm({
-    validationSchema: formSchema,
-  })
+const {
+  handleSubmit,
+  isSubmitting,
+  isValidating,
+  values,
+  setFieldValue,
+  setFieldError,
+  resetForm,
+} = useForm({
+  validationSchema: formSchema,
+})
 
 const isOpen = ref(false)
 
@@ -41,9 +68,9 @@ function closeModal() {
   isOpen.value = false
 }
 
-async function onSubmit(values: Record<string, unknown>) {
+const onSubmit = handleSubmit(async (values) => {
   try {
-    const projectId = unref(projectsStore.selectedProject)?.id
+    const projectId = projectsStore.selectedProject?.id
 
     if (!projectId) {
       toast({
@@ -56,11 +83,12 @@ async function onSubmit(values: Record<string, unknown>) {
     }
 
     const credential = credentials.value.find(
-      (c) => c.name === values.credential_id
+      (c) => c.id === values.credential_id
     )
 
     if (!credential) {
       setFieldError('credential_id', 'Credential not found')
+
       return
     }
 
@@ -68,12 +96,16 @@ async function onSubmit(values: Record<string, unknown>) {
       path: {
         project_id: projectId,
       },
-      body: { ...values, credential_id: credential.id },
+      body: { ...values },
     })
 
     if (error?.status === 422) {
       for (const e of error.errors!) {
-        setFieldError(e.field!, e.message)
+        setFieldError(
+          // @ts-expect-error would be cumbersome to type the field to the keys
+          e.field,
+          e.message
+        )
       }
 
       return
@@ -106,7 +138,7 @@ async function onSubmit(values: Record<string, unknown>) {
       variant: 'destructive',
     })
   }
-}
+})
 
 function formatSlug(value: string): string {
   return value.replaceAll(' ', '-').toLowerCase()
@@ -128,22 +160,8 @@ watch(isOpen, (value) => {
     return
   }
 
+  resetForm()
   loadCredentials()
-})
-
-watch(credentials, (credentials) => {
-  const credentialNames = credentials.map((c) => c.name!)
-
-  formSchema.value = z.object({
-    name: z.string().min(3).max(255),
-    slug: z.string().min(3).max(255),
-    url: z.string().min(3).max(255),
-    branch: z.string().min(3).max(255),
-    credential_id: z.enum([
-      credentialNames.at(0)!,
-      ...credentialNames.slice(1),
-    ]),
-  })
 })
 </script>
 
@@ -154,7 +172,7 @@ watch(credentials, (credentials) => {
     </DialogTrigger>
     <DialogContent class="max-w-lg">
       <DialogHeader>
-        <DialogTitle>New credentials</DialogTitle>
+        <DialogTitle>New repository</DialogTitle>
         <DialogDescription class="sr-only">
           Enter project details. Click on Create when you're done.
         </DialogDescription>
@@ -187,12 +205,70 @@ watch(credentials, (credentials) => {
         </div>
       </template>
 
-      <AutoForm
-        v-else
-        :schema="formSchema"
-        class="grid gap-4"
-        @submit="onSubmit"
-      >
+      <form v-else class="grid gap-4" @submit="onSubmit">
+        <FormField v-slot="{ componentField }" name="name">
+          <FormItem>
+            <FormLabel>Name</FormLabel>
+            <FormControl>
+              <Input type="text" autocomplete="off" v-bind="componentField" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        </FormField>
+
+        <FormField v-slot="{ componentField }" name="slug">
+          <FormItem>
+            <FormLabel>Slug</FormLabel>
+            <FormControl>
+              <Input type="text" autocomplete="off" v-bind="componentField" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        </FormField>
+
+        <FormField v-slot="{ componentField }" name="url">
+          <FormItem>
+            <FormLabel>URL</FormLabel>
+            <FormControl>
+              <Input type="text" autocomplete="off" v-bind="componentField" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        </FormField>
+
+        <FormField v-slot="{ componentField }" name="branch">
+          <FormItem>
+            <FormLabel>Branch</FormLabel>
+            <FormControl>
+              <Input type="text" autocomplete="off" v-bind="componentField" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        </FormField>
+
+        <FormField v-slot="{ componentField }" name="credential_id">
+          <FormItem>
+            <FormLabel>Credential</FormLabel>
+            <Select v-bind="componentField">
+              <FormControl>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                <SelectItem
+                  v-for="credential in credentials"
+                  :key="credential.id"
+                  :value="credential.id!"
+                >
+                  {{ credential.name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        </FormField>
+
         <DialogFooter>
           <Button
             variant="secondary"
@@ -204,7 +280,7 @@ watch(credentials, (credentials) => {
             >Create</Button
           >
         </DialogFooter>
-      </AutoForm>
+      </form>
     </DialogContent>
   </Dialog>
 </template>
