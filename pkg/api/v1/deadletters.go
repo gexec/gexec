@@ -1,23 +1,31 @@
 package v1
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"sort"
+	"strings"
 
 	"github.com/gexec/gexec/pkg/queue"
 	"github.com/go-chi/render"
 )
 
-// maxDeadLetters bounds how many dead letters one listing reads, the queue
+// maxSortedDeadLetters bounds how many dead letters a listing loads into
+// memory to sort them by something else than the time they arrived. The queue
 // keeps the jobs of a few weeks at most and is meant to stay close to empty.
-const maxDeadLetters = 10000
+const maxSortedDeadLetters = 5000
+
+// deadLetterPage is how many entries one read of the broker returns while the
+// queue is loaded for sorting.
+const deadLetterPage = 500
 
 // DeadLetterQueue is the part of the broker the dead letter endpoints use.
 type DeadLetterQueue interface {
-	DeadLetters(ctx context.Context, limit int, cursor uint64) ([]queue.DeadLetter, uint64, error)
+	DeadLetters(ctx context.Context, query queue.DeadLetterQuery) ([]queue.DeadLetter, uint64, error)
+	CountDead(ctx context.Context) (int64, error)
 	RetryDead(ctx context.Context, sequence uint64) error
 	DiscardDead(ctx context.Context, sequence uint64) error
 }
@@ -26,27 +34,102 @@ type DeadLetterQueue interface {
 func (a *API) ListDeadLetters(w http.ResponseWriter, r *http.Request, params ListDeadLettersParams) {
 	ctx := r.Context()
 
-	_, limit, offset, _ := toPageParams(nil, params.Limit, params.Offset, nil)
+	column, limit, offset, _ := toPageParams(params.Sort, params.Limit, params.Offset, nil)
+	descending := params.Order != nil && FromPtr(params.Order) == ListDeadLettersParamsOrderDesc
 
+	var (
+		records []queue.DeadLetter
+		total   int64
+		next    uint64
+		err     error
+	)
+
+	switch column {
+	case "", "failed_at":
+		records, total, next, err = a.pageDeadLetters(ctx, limit, offset, FromPtr(params.Cursor), descending)
+	case "queue", "attempts":
+		records, total, err = a.sortDeadLetters(ctx, column, limit, offset, descending)
+	default:
+		a.RenderNotify(w, r, Notification{
+			Message: ToPtr("Unknown sort column, use failed_at, queue or attempts"),
+			Status:  ToPtr(http.StatusBadRequest),
+		})
+
+		return
+	}
+
+	if err != nil {
+		slog.Error(
+			"Failed to load dead letters",
+			slog.Any("error", err),
+			slog.String("action", "ListDeadLetters"),
+		)
+
+		a.RenderNotify(w, r, Notification{
+			Message: ToPtr("Failed to load dead letters"),
+			Status:  ToPtr(http.StatusInternalServerError),
+		})
+
+		return
+	}
+
+	payload := make([]DeadLetter, 0, len(records))
+
+	for _, record := range records {
+		payload = append(payload, convertDeadLetter(record))
+	}
+
+	response := DeadLettersResponse{
+		Total:       total,
+		Limit:       limit,
+		Offset:      offset,
+		DeadLetters: payload,
+	}
+
+	if next > 0 {
+		response.NextCursor = ToPtr(int64(next))
+	}
+
+	render.JSON(w, r, response)
+}
+
+// pageDeadLetters reads one page by stream sequence.
+func (a *API) pageDeadLetters(ctx context.Context, limit, offset, cursor int64, descending bool) ([]queue.DeadLetter, int64, uint64, error) {
+	total, err := a.jobs.CountDead(ctx)
+
+	if err != nil {
+		return nil, 0, 0, err
+	}
+
+	query := queue.DeadLetterQuery{
+		Limit:      int(limit),
+		Cursor:     uint64(max(cursor, 0)),
+		Descending: descending,
+	}
+
+	if cursor <= 0 {
+		query.Skip = int(offset)
+	}
+
+	records, next, err := a.jobs.DeadLetters(ctx, query)
+
+	return records, total, next, err
+}
+
+// sortDeadLetters loads the first entries of the queue to sort them, the
+// broker cannot order by anything else than the sequence.
+func (a *API) sortDeadLetters(ctx context.Context, column string, limit, offset int64, descending bool) ([]queue.DeadLetter, int64, error) {
 	all := []queue.DeadLetter{}
 	cursor := uint64(0)
 
-	for len(all) < maxDeadLetters {
-		page, next, err := a.jobs.DeadLetters(ctx, 500, cursor)
+	for len(all) < maxSortedDeadLetters {
+		page, next, err := a.jobs.DeadLetters(ctx, queue.DeadLetterQuery{
+			Limit:  min(deadLetterPage, maxSortedDeadLetters-len(all)),
+			Cursor: cursor,
+		})
 
 		if err != nil {
-			slog.Error(
-				"Failed to load dead letters",
-				slog.Any("error", err),
-				slog.String("action", "ListDeadLetters"),
-			)
-
-			a.RenderNotify(w, r, Notification{
-				Message: ToPtr("Failed to load dead letters"),
-				Status:  ToPtr(http.StatusInternalServerError),
-			})
-
-			return
+			return nil, 0, err
 		}
 
 		all = append(all, page...)
@@ -58,32 +141,32 @@ func (a *API) ListDeadLetters(w http.ResponseWriter, r *http.Request, params Lis
 		cursor = next
 	}
 
-	descending := params.Order != nil && FromPtr(params.Order) == ListDeadLettersParamsOrderDesc
-
 	sort.SliceStable(all, func(i, j int) bool {
-		if descending {
-			return all[i].FailedAt.After(all[j].FailedAt)
+		var order int
+
+		switch column {
+		case "queue":
+			order = strings.Compare(all[i].Queue, all[j].Queue)
+		default:
+			order = all[i].Attempts - all[j].Attempts
 		}
 
-		return all[i].FailedAt.Before(all[j].FailedAt)
+		if order == 0 {
+			order = cmp.Compare(all[i].Sequence, all[j].Sequence)
+		}
+
+		if descending {
+			return order > 0
+		}
+
+		return order < 0
 	})
 
 	total := int64(len(all))
 	start := min(offset, total)
 	end := min(start+limit, total)
 
-	payload := make([]DeadLetter, 0, end-start)
-
-	for _, record := range all[start:end] {
-		payload = append(payload, convertDeadLetter(record))
-	}
-
-	render.JSON(w, r, DeadLettersResponse{
-		Total:       total,
-		Limit:       limit,
-		Offset:      offset,
-		DeadLetters: payload,
-	})
+	return all[start:end], total, nil
 }
 
 // RetryDeadLetter implements the v1.ServerInterface.

@@ -286,6 +286,7 @@ export type {
   CredentialShell,
   CredentialWritable,
   DeadLetter,
+  DeadLetterCursorParam,
   DeadLetterParam,
   DeleteGlobalRunnerData,
   DeleteGlobalRunnerError,

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -18,26 +19,48 @@ type fakeDead struct {
 	err     error
 	retried []uint64
 	dropped []uint64
+	queries []queue.DeadLetterQuery
 }
 
-func (f *fakeDead) DeadLetters(_ context.Context, limit int, cursor uint64) ([]queue.DeadLetter, uint64, error) {
+func (f *fakeDead) DeadLetters(_ context.Context, query queue.DeadLetterQuery) ([]queue.DeadLetter, uint64, error) {
+	f.queries = append(f.queries, query)
+
 	if f.err != nil {
 		return nil, 0, f.err
 	}
 
-	result := []queue.DeadLetter{}
+	ordered := slices.Clone(f.letters)
 
-	for _, letter := range f.letters {
-		if letter.Sequence > cursor && len(result) < limit {
-			result = append(result, letter)
-		}
+	if query.Descending {
+		slices.Reverse(ordered)
 	}
 
-	if len(result) > 0 && result[len(result)-1].Sequence < f.letters[len(f.letters)-1].Sequence {
-		return result, result[len(result)-1].Sequence, nil
+	result := []queue.DeadLetter{}
+	skip := query.Skip
+
+	for _, letter := range ordered {
+		if query.Cursor > 0 && ((!query.Descending && letter.Sequence <= query.Cursor) || (query.Descending && letter.Sequence >= query.Cursor)) {
+			continue
+		}
+
+		if skip > 0 {
+			skip--
+
+			continue
+		}
+
+		if len(result) == query.Limit {
+			return result, result[len(result)-1].Sequence, nil
+		}
+
+		result = append(result, letter)
 	}
 
 	return result, 0, nil
+}
+
+func (f *fakeDead) CountDead(context.Context) (int64, error) {
+	return int64(len(f.letters)), f.err
 }
 
 func (f *fakeDead) find(sequence uint64) error {
@@ -80,15 +103,15 @@ func deadFixture() *fakeDead {
 	}}
 }
 
-func TestListDeadLettersSortsAndPages(t *testing.T) {
-	api := &API{jobs: deadFixture()}
+func TestListDeadLettersPagesBySequence(t *testing.T) {
+	fake := deadFixture()
+	api := &API{jobs: fake}
 
 	desc := ListDeadLettersParamsOrderDesc
 	limit := PagingLimitParam(2)
-	offset := PagingOffsetParam(1)
 
 	res := httptest.NewRecorder()
-	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Order: &desc, Limit: &limit, Offset: &offset})
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Order: &desc, Limit: &limit})
 
 	require.Equal(t, http.StatusOK, res.Code)
 
@@ -96,10 +119,113 @@ func TestListDeadLettersSortsAndPages(t *testing.T) {
 	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
 	require.EqualValues(t, 3, body.Total)
 	require.Len(t, body.DeadLetters, 2)
-	require.EqualValues(t, 2, body.DeadLetters[0].Sequence)
-	require.EqualValues(t, 1, body.DeadLetters[1].Sequence)
-	require.Equal(t, "abc", *body.DeadLetters[1].TraceID)
+	require.EqualValues(t, 3, body.DeadLetters[0].Sequence)
+	require.EqualValues(t, 2, body.DeadLetters[1].Sequence)
+	require.NotNil(t, body.NextCursor)
+	require.EqualValues(t, 2, *body.NextCursor)
 	require.NotContains(t, res.Body.String(), "payload")
+
+	cursor := DeadLetterCursorParam(*body.NextCursor)
+	res = httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Order: &desc, Limit: &limit, Cursor: &cursor})
+
+	body = DeadLettersResponse{}
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+	require.Len(t, body.DeadLetters, 1)
+	require.EqualValues(t, 1, body.DeadLetters[0].Sequence)
+	require.Equal(t, "abc", *body.DeadLetters[0].TraceID)
+	require.Nil(t, body.NextCursor)
+
+	// A page never reads more than it returns, nothing is loaded and sorted.
+	for _, query := range fake.queries {
+		require.LessOrEqual(t, query.Limit, 2)
+	}
+}
+
+func TestListDeadLettersOffsetSkipsAndACursorWins(t *testing.T) {
+	fake := deadFixture()
+	api := &API{jobs: fake}
+
+	offset := PagingOffsetParam(1)
+	res := httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Offset: &offset})
+
+	var body DeadLettersResponse
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+	require.Len(t, body.DeadLetters, 2)
+	require.EqualValues(t, 2, body.DeadLetters[0].Sequence)
+
+	cursor := DeadLetterCursorParam(2)
+	res = httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Offset: &offset, Cursor: &cursor})
+
+	body = DeadLettersResponse{}
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+	require.Len(t, body.DeadLetters, 1)
+	require.EqualValues(t, 3, body.DeadLetters[0].Sequence)
+}
+
+func TestListDeadLettersSortedInMemory(t *testing.T) {
+	api := &API{jobs: deadFixture()}
+
+	sortBy := SortColumnParam("queue")
+	desc := ListDeadLettersParamsOrderDesc
+	limit := PagingLimitParam(2)
+	offset := PagingOffsetParam(1)
+
+	res := httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Sort: &sortBy, Order: &desc, Limit: &limit, Offset: &offset})
+
+	require.Equal(t, http.StatusOK, res.Code)
+
+	var body DeadLettersResponse
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+	require.EqualValues(t, 3, body.Total)
+	require.Nil(t, body.NextCursor)
+	require.Len(t, body.DeadLetters, 2)
+	// watchdog, cleanup 3, cleanup 1: the offset drops the first.
+	require.EqualValues(t, 3, body.DeadLetters[0].Sequence)
+	require.EqualValues(t, 1, body.DeadLetters[1].Sequence)
+
+	sortBy = "attempts"
+	res = httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Sort: &sortBy})
+
+	body = DeadLettersResponse{}
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+	require.EqualValues(t, 2, body.DeadLetters[0].Sequence)
+
+	sortBy = "colour"
+	res = httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Sort: &sortBy})
+	require.Equal(t, http.StatusBadRequest, res.Code)
+}
+
+func TestListDeadLettersSortedLoadsAtMostFiveThousand(t *testing.T) {
+	fake := &fakeDead{}
+
+	for i := 1; i <= 5600; i++ {
+		fake.letters = append(fake.letters, queue.DeadLetter{Sequence: uint64(i), Queue: "q", Attempts: i % 7})
+	}
+
+	api := &API{jobs: fake}
+	sortBy := SortColumnParam("attempts")
+	limit := PagingLimitParam(10)
+
+	res := httptest.NewRecorder()
+	api.ListDeadLetters(res, httptest.NewRequest(http.MethodGet, "/", nil), ListDeadLettersParams{Sort: &sortBy, Limit: &limit})
+
+	var body DeadLettersResponse
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+	require.EqualValues(t, 5000, body.Total)
+
+	loaded := 0
+
+	for _, query := range fake.queries {
+		loaded += query.Limit
+	}
+
+	require.Equal(t, 5000, loaded)
 }
 
 func TestListDeadLettersAscendingByDefault(t *testing.T) {

@@ -2988,6 +2988,14 @@ paths:
   /admin/dead-letters:
     get:
       summary: "Fetch all dead letters of the job queue"
+      description: >-
+        Without a sort or with the sort failed_at the queue is read by stream
+        sequence, oldest first or newest first by order, so a page costs the
+        entries it returns. Continue with next_cursor as cursor, an offset skips
+        entries before the page starts and is ignored with a cursor. Any other
+        sort (queue, attempts) loads at most the first 5000 entries of the queue
+        into memory, sorts them and pages them by offset, the total is then the
+        number of entries loaded.
       operationId: "ListDeadLetters"
       x-authz:
         relation: "admin"
@@ -2995,12 +3003,16 @@ paths:
       tags:
         - "admin"
       parameters:
+        - $ref: "#/components/parameters/SortColumnParam"
         - $ref: "#/components/parameters/SortOrderParam"
         - $ref: "#/components/parameters/PagingLimitParam"
         - $ref: "#/components/parameters/PagingOffsetParam"
+        - $ref: "#/components/parameters/DeadLetterCursorParam"
       responses:
         "200":
           $ref: "#/components/responses/DeadLettersResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
         "403":
           $ref: "#/components/responses/NotAuthorizedError"
         "500":
@@ -3291,6 +3303,17 @@ components:
       required: true
       x-example: "deploy-bot"
       x-go-name: "ServiceAccountID"
+    DeadLetterCursorParam:
+      in: "query"
+      name: "cursor"
+      description: "The sequence of the last dead letter of the previous page, see next_cursor"
+      required: false
+      schema:
+        type: "integer"
+        format: "int64"
+        minimum: 0
+      x-example: 0
+
     DeadLetterParam:
       in: "path"
       name: "sequence"
@@ -5278,6 +5301,11 @@ components:
               offset:
                 type: integer
                 format: int64
+              next_cursor:
+                type: integer
+                format: int64
+                description: "Cursor of the next page, absent on the last page and for a sort other than failed_at"
+                x-omitempty: true
               dead_letters:
                 type: "array"
                 items:

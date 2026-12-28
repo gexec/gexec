@@ -86,7 +86,7 @@ func TestFailingJobEndsInTheDeadLetterQueue(t *testing.T) {
 	require.Equal(t, int32(2), tries.Load())
 	require.Equal(t, "failing", dead.Load())
 
-	letters, next, err := broker.DeadLetters(ctx, 10, 0)
+	letters, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 	require.Zero(t, next)
 	require.Len(t, letters, 1)
@@ -152,7 +152,7 @@ func TestRetryAfterTheFix(t *testing.T) {
 	require.NoError(t, broker.Enqueue(ctx, "fixable", "job", []byte("data")))
 	waitDead(t, broker, 1)
 
-	letters, _, err := broker.DeadLetters(ctx, 10, 0)
+	letters, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 
 	fixed.Store(true)
@@ -182,7 +182,7 @@ func TestDiscardIsFinal(t *testing.T) {
 	require.NoError(t, broker.deadLetter(ctx, "gone", []byte("x"), nil, "failed", 5, ""))
 	waitDead(t, broker, 1)
 
-	letters, _, err := broker.DeadLetters(ctx, 10, 0)
+	letters, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 
 	require.NoError(t, broker.DiscardDead(ctx, letters[0].Sequence))
@@ -198,20 +198,92 @@ func TestDeadLettersArePaged(t *testing.T) {
 		require.NoError(t, broker.deadLetter(ctx, "paged", []byte("x"), nil, "failed", 1, ""))
 	}
 
-	first, next, err := broker.DeadLetters(ctx, 2, 0)
+	first, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: 0})
 	require.NoError(t, err)
 	require.Len(t, first, 2)
 	require.Equal(t, first[1].Sequence, next)
 
-	second, next, err := broker.DeadLetters(ctx, 2, next)
+	second, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: next})
 	require.NoError(t, err)
 	require.Len(t, second, 2)
 	require.Greater(t, second[0].Sequence, first[1].Sequence)
 
-	last, next, err := broker.DeadLetters(ctx, 2, next)
+	last, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: next})
 	require.NoError(t, err)
 	require.Len(t, last, 1)
 	require.Zero(t, next)
+}
+
+func TestDeadLettersPageNewestFirstAndSkipRemovedEntries(t *testing.T) {
+	broker := memoryBroker(t, time.Hour)
+	ctx := context.Background()
+
+	for range 7 {
+		require.NoError(t, broker.deadLetter(ctx, "paged", []byte("x"), nil, "failed", 1, ""))
+	}
+
+	all, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10})
+	require.NoError(t, err)
+	require.Len(t, all, 7)
+
+	// Entries that were retried or discarded leave gaps in the sequence.
+	require.NoError(t, broker.DiscardDead(ctx, all[5].Sequence))
+	require.NoError(t, broker.DiscardDead(ctx, all[3].Sequence))
+
+	var (
+		seen   []uint64
+		cursor uint64
+		pages  int
+	)
+
+	for {
+		page, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: cursor, Descending: true})
+		require.NoError(t, err)
+
+		for _, letter := range page {
+			seen = append(seen, letter.Sequence)
+		}
+
+		pages++
+
+		if next == 0 {
+			break
+		}
+
+		require.Equal(t, page[len(page)-1].Sequence, next)
+
+		cursor = next
+	}
+
+	require.Equal(t, 3, pages)
+	require.Equal(t, []uint64{
+		all[6].Sequence, all[4].Sequence, all[2].Sequence, all[1].Sequence, all[0].Sequence,
+	}, seen)
+
+	skipped, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Skip: 2, Descending: true})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{all[2].Sequence, all[1].Sequence}, []uint64{skipped[0].Sequence, skipped[1].Sequence})
+
+	ascending, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Skip: 3})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{all[4].Sequence, all[6].Sequence}, []uint64{ascending[0].Sequence, ascending[1].Sequence})
+	require.Zero(t, next)
+
+	empty, next, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 2, Cursor: all[0].Sequence, Descending: true})
+	require.NoError(t, err)
+	require.Empty(t, empty)
+	require.Zero(t, next)
+}
+
+func TestDeadLettersOfAnEmptyQueue(t *testing.T) {
+	broker := memoryBroker(t, time.Hour)
+
+	for _, descending := range []bool{false, true} {
+		letters, next, err := broker.DeadLetters(context.Background(), DeadLetterQuery{Descending: descending})
+		require.NoError(t, err)
+		require.Empty(t, letters)
+		require.Zero(t, next)
+	}
 }
 
 func TestMaxAgeComesFromTheConfiguration(t *testing.T) {
@@ -261,7 +333,7 @@ func TestExhaustedDeliveriesLandInTheDeadLetterQueue(t *testing.T) {
 	require.NoError(t, broker.Enqueue(ctx, "crashing", "crash-1", []byte("payload")))
 	waitDead(t, broker, 1)
 
-	letters, _, err := broker.DeadLetters(ctx, 10, 0)
+	letters, _, err := broker.DeadLetters(ctx, DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 	require.Len(t, letters, 1)
 	require.Equal(t, "crashing", letters[0].Queue)
@@ -308,7 +380,7 @@ func TestDeadLetterCarriesTheTraceAndAShowsUpInTheTrace(t *testing.T) {
 	span.End()
 	waitDead(t, broker, 1)
 
-	letters, _, err := broker.DeadLetters(context.Background(), 10, 0)
+	letters, _, err := broker.DeadLetters(context.Background(), DeadLetterQuery{Limit: 10, Cursor: 0})
 	require.NoError(t, err)
 	require.Equal(t, trace, letters[0].TraceID)
 

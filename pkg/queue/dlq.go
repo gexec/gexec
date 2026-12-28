@@ -246,48 +246,144 @@ func (d *durable) moveExhausted(ctx context.Context, event advisory) error {
 	return nil
 }
 
-// DeadLetters lists the dead letters in the order they arrived, the first
-// with a sequence greater than cursor on, at most limit of them. The returned
-// cursor is the one for the next page, zero when there is none.
-func (d *durable) DeadLetters(ctx context.Context, limit int, cursor uint64) ([]DeadLetter, uint64, error) {
+// DeadLetterQuery selects a page of the dead letter queue. The queue is read
+// by stream sequence, which is the order the jobs arrived in, so a page costs
+// the entries it returns and never the size of the queue.
+type DeadLetterQuery struct {
+	// Limit is the most entries of the page, 50 when not positive.
+	Limit int
+
+	// Cursor is the sequence of the last entry of the previous page, zero
+	// starts at the oldest entry, or at the newest one when Descending.
+	Cursor uint64
+
+	// Skip drops that many entries before the page starts, it walks them.
+	Skip int
+
+	// Descending lists the newest entry first.
+	Descending bool
+}
+
+// DeadLetters lists a page of the dead letters. The returned cursor is the one
+// for the next page, zero when there is none.
+func (d *durable) DeadLetters(ctx context.Context, query DeadLetterQuery) ([]DeadLetter, uint64, error) {
 	stream, err := d.js.Stream(ctx, deadStream)
 
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to open the dead letter queue: %w", err)
 	}
 
-	if limit <= 0 {
-		limit = 50
-	}
+	info, err := stream.Info(ctx)
 
-	result := []DeadLetter{}
-	next := cursor + 1
-
-	for len(result) < limit {
-		raw, err := stream.GetMsg(ctx, next, jetstream.WithGetMsgSubject(deadPrefix+">"))
-
-		if err != nil {
-			if errors.Is(err, jetstream.ErrMsgNotFound) {
-				return result, 0, nil
-			}
-
-			return nil, 0, fmt.Errorf("failed to read the dead letter queue: %w", err)
-		}
-
-		result = append(result, toDeadLetter(raw))
-		next = raw.Sequence + 1
-	}
-
-	// Another page exists only if something follows the last entry.
-	if _, err := stream.GetMsg(ctx, next, jetstream.WithGetMsgSubject(deadPrefix+">")); err != nil {
-		if errors.Is(err, jetstream.ErrMsgNotFound) {
-			return result, 0, nil
-		}
-
+	if err != nil {
 		return nil, 0, fmt.Errorf("failed to read the dead letter queue: %w", err)
 	}
 
-	return result, result[len(result)-1].Sequence, nil
+	if query.Limit <= 0 {
+		query.Limit = 50
+	}
+
+	var (
+		first = info.State.FirstSeq
+		last  = info.State.LastSeq
+	)
+
+	if info.State.Msgs == 0 {
+		return []DeadLetter{}, 0, nil
+	}
+
+	// at returns the entry at the sequence or the next one in the direction
+	// of the walk, nil when the walk has left the queue.
+	at := func(seq uint64) (*jetstream.RawStreamMsg, error) {
+		if query.Descending {
+			// The queue can only be asked for the next entry, so a walk
+			// downwards steps over the sequences that were removed.
+			for ; seq >= first && seq > 0; seq-- {
+				raw, err := stream.GetMsg(ctx, seq)
+
+				if err == nil {
+					return raw, nil
+				}
+
+				if !errors.Is(err, jetstream.ErrMsgNotFound) {
+					return nil, err
+				}
+			}
+
+			return nil, nil
+		}
+
+		if seq < first {
+			seq = first
+		}
+
+		if seq > last {
+			return nil, nil
+		}
+
+		raw, err := stream.GetMsg(ctx, seq, jetstream.WithGetMsgSubject(deadPrefix+">"))
+
+		if err != nil {
+			if errors.Is(err, jetstream.ErrMsgNotFound) {
+				return nil, nil
+			}
+
+			return nil, err
+		}
+
+		return raw, nil
+	}
+
+	step := func(seq uint64) uint64 {
+		if query.Descending {
+			return seq - 1
+		}
+
+		return seq + 1
+	}
+
+	var start uint64
+
+	switch {
+	case query.Cursor == 0 && query.Descending:
+		start = last
+	case query.Cursor == 0:
+		start = first
+	case query.Descending && query.Cursor <= first:
+		return []DeadLetter{}, 0, nil
+	default:
+		start = step(query.Cursor)
+	}
+
+	result := []DeadLetter{}
+	skip := query.Skip
+
+	for {
+		raw, err := at(start)
+
+		if err != nil {
+			return nil, 0, fmt.Errorf("failed to read the dead letter queue: %w", err)
+		}
+
+		if raw == nil {
+			return result, 0, nil
+		}
+
+		start = step(raw.Sequence)
+
+		if skip > 0 {
+			skip--
+
+			continue
+		}
+
+		if len(result) == query.Limit {
+			// Another page exists only if something follows the last entry.
+			return result, result[len(result)-1].Sequence, nil
+		}
+
+		result = append(result, toDeadLetter(raw))
+	}
 }
 
 func toDeadLetter(raw *jetstream.RawStreamMsg) DeadLetter {

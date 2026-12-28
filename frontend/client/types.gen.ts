@@ -961,6 +961,11 @@ export type AccessTokenParam = string
 export type ServiceAccountParam = string
 
 /**
+ * The sequence of the last dead letter of the previous page, see next_cursor
+ */
+export type DeadLetterCursorParam = number
+
+/**
  * The sequence of a dead letter
  */
 export type DeadLetterParam = number
@@ -7386,6 +7391,10 @@ export type ListDeadLettersData = {
   path?: never
   query?: {
     /**
+     * Sorting column
+     */
+    sort?: string
+    /**
      * Sorting order
      */
     order?: 'asc' | 'desc'
@@ -7397,11 +7406,19 @@ export type ListDeadLettersData = {
      * Paging offset
      */
     offset?: number
+    /**
+     * The sequence of the last dead letter of the previous page, see next_cursor
+     */
+    cursor?: number
   }
   url: '/admin/dead-letters'
 }
 
 export type ListDeadLettersErrors = {
+  /**
+   * Failed to parse request
+   */
+  400: Notification
   /**
    * User is not authorized
    */
@@ -7423,6 +7440,10 @@ export type ListDeadLettersResponses = {
     total: number
     limit: number
     offset: number
+    /**
+     * Cursor of the next page, absent on the last page and for a sort other than failed_at
+     */
+    next_cursor?: number
     dead_letters: Array<DeadLetter>
   }
 }
