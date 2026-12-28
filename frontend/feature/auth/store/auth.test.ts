@@ -268,6 +268,74 @@ describe('useAuthStore', () => {
     })
   })
 
+  describe('refresh schedule', () => {
+    it('follows the lifetime the issuer returned', async () => {
+      storeSession(tokens(600))
+      mockRefresh.mockImplementation(async () => tokens(300))
+
+      const store = useAuthStore()
+      await store.init()
+
+      await vi.advanceTimersByTimeAsync(530 * 1000)
+      expect(mockRefresh).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(20 * 1000)
+      expect(mockRefresh).toHaveBeenCalledOnce()
+
+      // The next token lives 300 seconds, so the next renewal is due after 240.
+      await vi.advanceTimersByTimeAsync(200 * 1000)
+      expect(mockRefresh).toHaveBeenCalledOnce()
+
+      await vi.advanceTimersByTimeAsync(60 * 1000)
+      expect(mockRefresh).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('renew', () => {
+    it('shares one renewal between concurrent callers', async () => {
+      storeSession()
+      mockRefresh.mockImplementation(
+        () => new Promise((resolve) => setTimeout(() => resolve(tokens()), 10))
+      )
+
+      const store = useAuthStore()
+      await store.init()
+
+      const answers = Promise.all([store.renew(), store.renew(), store.renew()])
+      await vi.advanceTimersByTimeAsync(20)
+
+      expect(await answers).toEqual([true, true, true])
+      expect(mockRefresh).toHaveBeenCalledOnce()
+
+      // A later renewal is a new one.
+      mockRefresh.mockResolvedValue(tokens())
+      expect(await store.renew()).toBe(true)
+      expect(mockRefresh).toHaveBeenCalledTimes(2)
+    })
+
+    it('reports a failure without ending the session', async () => {
+      storeSession()
+      mockRefresh.mockRejectedValue(new Error('revoked'))
+
+      const store = useAuthStore()
+      await store.init()
+
+      expect(await store.renew()).toBe(false)
+      expect(store.isAuthenticated).toBe(true)
+      expect(mockRouterPush).not.toHaveBeenCalled()
+    })
+
+    it('has nothing to renew without a refresh token', async () => {
+      storeSession(tokens(3600, ''))
+
+      const store = useAuthStore()
+      await store.init()
+
+      expect(await store.renew()).toBe(false)
+      expect(mockRefresh).not.toHaveBeenCalled()
+    })
+  })
+
   describe('issuers', () => {
     it('loads the issuers of the server', async () => {
       mockShowAuthConfig.mockResolvedValue({ data: { issuers: [issuer] } })

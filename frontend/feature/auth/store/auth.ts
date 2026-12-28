@@ -139,34 +139,51 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
-  // Renews the tokens with the refresh token, a failure ends the session.
+  let renewing: Promise<boolean> | undefined
+
+  // Renews the tokens with the refresh token. Concurrent callers share one
+  // renewal, the answer says whether there are fresh tokens. Nothing is torn
+  // down on a failure, the caller decides what it means.
+  function renew(): Promise<boolean> {
+    renewing ??= (async () => {
+      const current = unref(tokens)
+      const known = unref(session)
+
+      if (!current?.refreshToken || !known) {
+        return false
+      }
+
+      try {
+        applyTokens(
+          await refreshTokens(await discover(known.issuer), {
+            clientId: known.clientId,
+            refreshToken: current.refreshToken,
+          }),
+          known.issuer,
+          known.clientId
+        )
+
+        return true
+      } catch {
+        // The reason is the issuer's business, a token must not end up in a log.
+        return false
+      }
+    })().finally(() => {
+      renewing = undefined
+    })
+
+    return renewing
+  }
+
+  // The silent renewal before a token ends, a failure ends the session.
   async function refresh(): Promise<boolean> {
-    const current = unref(tokens)
-    const known = unref(session)
-
-    if (!current?.refreshToken || !known) {
-      return false
-    }
-
-    try {
-      const configuration = await discover(known.issuer)
-
-      applyTokens(
-        await refreshTokens(configuration, {
-          clientId: known.clientId,
-          refreshToken: current.refreshToken,
-        }),
-        known.issuer,
-        known.clientId
-      )
-
+    if (await renew()) {
       return true
-    } catch (error) {
-      console.error(error)
-      await expireSession()
-
-      return false
     }
+
+    await expireSession()
+
+    return false
   }
 
   async function issuers(): Promise<AuthIssuer[]> {
@@ -252,7 +269,9 @@ export const useAuthStore = defineStore('auth', () => {
       applyTokens(stored.tokens, stored.issuer, stored.clientId)
 
       if (stored.tokens.expiresAt <= Date.now() / 1000) {
-        if (!(await refresh())) {
+        if (!(await renew())) {
+          clearSession()
+
           return
         }
       }
@@ -323,6 +342,7 @@ export const useAuthStore = defineStore('auth', () => {
     startSignIn,
     completeSignIn,
     init,
+    renew,
     refresh,
     signOutUser,
     expireSession,
