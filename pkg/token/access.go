@@ -19,10 +19,11 @@ const (
 	// accessBody is the number of random bytes of an access token.
 	accessBody = 32
 
-	// AccessPersonal and AccessService are the kinds of a token, a personal
-	// access token (pat) of a user and a service account token (sat).
+	// AccessPersonal is the kind of a personal access token (pat) of a user.
 	AccessPersonal = "pat"
-	AccessService  = "sat"
+
+	// AccessService is the kind of a service account token (sat).
+	AccessService = "sat"
 
 	// accessLength is the length of a complete token: the prefix, the kind,
 	// the base64 body and the checksum of eight hex characters.
