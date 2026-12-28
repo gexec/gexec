@@ -392,7 +392,7 @@ task fe:install fe:build be:build
 
 # Individual steps
 task fe:install        # npm install --ci
-task fe:build          # vue-tsc && vite build
+task fe:build          # vue-tsc -b && vite build
 task be:build          # builds all three Go binaries into bin/
 
 # Code generation (run after changing openapi/v1.yaml or adding //go:generate)
