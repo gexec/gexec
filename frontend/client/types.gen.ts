@@ -4,9 +4,13 @@ export type ClientOptions = {
   baseUrl: 'https://try.gexec.eu/api/v1' | (string & {})
 }
 
-export type AuthToken = {
-  readonly token: string
-  readonly expires_at?: string
+/**
+ * AuthConfig
+ *
+ * The issuers a client can sign in at
+ */
+export type AuthConfig = {
+  issuers: Array<AuthIssuer>
 }
 
 /**
@@ -432,15 +436,17 @@ export type UserProject = {
 }
 
 /**
- * Provider
+ * AuthIssuer
  *
- * Model to represent auth provider
+ * An OpenID Connect issuer a client can sign in at
  */
-export type Provider = {
-  readonly name?: string
-  readonly driver?: string
-  readonly display?: string
-  readonly icon?: string
+export type AuthIssuer = {
+  name: string
+  display?: string
+  icon?: string
+  issuer: string
+  client_id: string
+  scopes?: Array<string>
 }
 
 /**
@@ -861,21 +867,6 @@ export type SortColumnParam = string
 export type SortOrderParam = 'asc' | 'desc'
 
 /**
- * An identifier for the auth provider
- */
-export type AuthProviderParam = string
-
-/**
- * Auth state
- */
-export type AuthStateParam = string
-
-/**
- * Auth code
- */
-export type AuthCodeParam = string
-
-/**
  * A project identifier or slug
  */
 export type ProjectParam = string
@@ -988,21 +979,6 @@ export type CreateServiceAccountBody = {
 export type UpdateServiceAccountBody = {
   fullname?: string
   active?: boolean
-}
-
-/**
- * The redirect token to authenticate
- */
-export type RedirectAuthBody = {
-  token: string
-}
-
-/**
- * The credentials to authenticate
- */
-export type LoginAuthBody = {
-  username: string
-  password: string
 }
 
 /**
@@ -1441,193 +1417,32 @@ export type UserProjectDropBody = {
   project: string
 }
 
-export type RequestProviderData = {
-  body?: never
-  path: {
-    /**
-     * An identifier for the auth provider
-     */
-    provider: string
-  }
-  query?: never
-  url: '/auth/{provider}/request'
-}
-
-export type RequestProviderErrors = {
-  /**
-   * Provider not found
-   */
-  404: string
-  /**
-   * Internal server error
-   */
-  500: string
-}
-
-export type RequestProviderError =
-  RequestProviderErrors[keyof RequestProviderErrors]
-
-export type CallbackProviderData = {
-  body?: never
-  path: {
-    /**
-     * An identifier for the auth provider
-     */
-    provider: string
-  }
-  query?: {
-    /**
-     * Auth state
-     */
-    state?: string
-    /**
-     * Auth code
-     */
-    code?: string
-  }
-  url: '/auth/{provider}/callback'
-}
-
-export type CallbackProviderErrors = {
-  /**
-   * Provider not found
-   */
-  404: string
-  /**
-   * Failed to initialize provider
-   */
-  412: string
-  /**
-   * Internal server error
-   */
-  500: string
-}
-
-export type CallbackProviderError =
-  CallbackProviderErrors[keyof CallbackProviderErrors]
-
-export type ListProvidersData = {
+export type ShowAuthConfigData = {
   body?: never
   path?: never
   query?: never
-  url: '/auth/providers'
+  url: '/auth/config'
 }
 
-export type ListProvidersResponses = {
-  /**
-   * A collection of auth providers
-   */
-  200: {
-    total: number
-    providers: Array<Provider>
-  }
-}
-
-export type ListProvidersResponse =
-  ListProvidersResponses[keyof ListProvidersResponses]
-
-export type RedirectAuthData = {
-  /**
-   * The redirect token to authenticate
-   */
-  body: RedirectAuthBody
-  path?: never
-  query?: never
-  url: '/auth/redirect'
-}
-
-export type RedirectAuthErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * Failed to generate or validate token
-   */
-  401: Notification
+export type ShowAuthConfigErrors = {
   /**
    * Some internal server error
    */
   500: Notification
 }
 
-export type RedirectAuthError = RedirectAuthErrors[keyof RedirectAuthErrors]
+export type ShowAuthConfigError =
+  ShowAuthConfigErrors[keyof ShowAuthConfigErrors]
 
-export type RedirectAuthResponses = {
+export type ShowAuthConfigResponses = {
   /**
-   * Generated token never expiring
+   * How a client signs in at the identity provider
    */
-  200: AuthToken
+  200: AuthConfig
 }
 
-export type RedirectAuthResponse =
-  RedirectAuthResponses[keyof RedirectAuthResponses]
-
-export type LoginAuthData = {
-  /**
-   * The credentials to authenticate
-   */
-  body: LoginAuthBody
-  path?: never
-  query?: never
-  url: '/auth/login'
-}
-
-export type LoginAuthErrors = {
-  /**
-   * Failed to parse request
-   */
-  400: Notification
-  /**
-   * Unauthorized with wrong credentials
-   */
-  401: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type LoginAuthError = LoginAuthErrors[keyof LoginAuthErrors]
-
-export type LoginAuthResponses = {
-  /**
-   * Generated token with expire date
-   */
-  200: AuthToken
-}
-
-export type LoginAuthResponse = LoginAuthResponses[keyof LoginAuthResponses]
-
-export type RefreshAuthData = {
-  body?: never
-  path?: never
-  query?: never
-  url: '/auth/refresh'
-}
-
-export type RefreshAuthErrors = {
-  /**
-   * Failed to generate or validate token
-   */
-  401: Notification
-  /**
-   * Some internal server error
-   */
-  500: Notification
-}
-
-export type RefreshAuthError = RefreshAuthErrors[keyof RefreshAuthErrors]
-
-export type RefreshAuthResponses = {
-  /**
-   * Refreshed token with expire date
-   */
-  200: AuthToken
-}
-
-export type RefreshAuthResponse =
-  RefreshAuthResponses[keyof RefreshAuthResponses]
+export type ShowAuthConfigResponse =
+  ShowAuthConfigResponses[keyof ShowAuthConfigResponses]
 
 export type ShowProfileData = {
   body?: never

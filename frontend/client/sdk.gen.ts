@@ -28,8 +28,6 @@ import type {
   AttachUserToProjectData,
   AttachUserToProjectErrors,
   AttachUserToProjectResponses,
-  CallbackProviderData,
-  CallbackProviderErrors,
   CreateGlobalRunnerData,
   CreateGlobalRunnerErrors,
   CreateGlobalRunnerResponses,
@@ -222,8 +220,6 @@ import type {
   ListProjectUsersData,
   ListProjectUsersErrors,
   ListProjectUsersResponses,
-  ListProvidersData,
-  ListProvidersResponses,
   ListServiceAccountsData,
   ListServiceAccountsErrors,
   ListServiceAccountsResponses,
@@ -239,9 +235,6 @@ import type {
   ListUsersData,
   ListUsersErrors,
   ListUsersResponses,
-  LoginAuthData,
-  LoginAuthErrors,
-  LoginAuthResponses,
   OutputProjectExecutionData,
   OutputProjectExecutionErrors,
   OutputProjectExecutionResponses,
@@ -266,17 +259,12 @@ import type {
   PurgeProjectExecutionData,
   PurgeProjectExecutionErrors,
   PurgeProjectExecutionResponses,
-  RedirectAuthData,
-  RedirectAuthErrors,
-  RedirectAuthResponses,
-  RefreshAuthData,
-  RefreshAuthErrors,
-  RefreshAuthResponses,
-  RequestProviderData,
-  RequestProviderErrors,
   RetryDeadLetterData,
   RetryDeadLetterErrors,
   RetryDeadLetterResponses,
+  ShowAuthConfigData,
+  ShowAuthConfigErrors,
+  ShowAuthConfigResponses,
   ShowGlobalRunnerData,
   ShowGlobalRunnerErrors,
   ShowGlobalRunnerResponses,
@@ -392,94 +380,18 @@ export type Options<
 }
 
 /**
- * Request the redirect to defined provider
+ * Fetch how a client signs in at the identity provider
+ *
+ * Public. Lists the OpenID Connect issuers a browser can sign in at and the public client id to use with the authorization code flow and PKCE. Gexec itself holds no sessions, the client sends the token it got from the issuer as bearer token.
  */
-export const requestProvider = <ThrowOnError extends boolean = false>(
-  options: Options<RequestProviderData, ThrowOnError>
-): RequestResult<unknown, RequestProviderErrors, ThrowOnError> =>
-  (options.client ?? client).get<unknown, RequestProviderErrors, ThrowOnError>({
-    url: '/auth/{provider}/request',
-    ...options,
-  })
-
-/**
- * Callback to parse the defined provider
- */
-export const callbackProvider = <ThrowOnError extends boolean = false>(
-  options: Options<CallbackProviderData, ThrowOnError>
-): RequestResult<unknown, CallbackProviderErrors, ThrowOnError> =>
-  (options.client ?? client).get<unknown, CallbackProviderErrors, ThrowOnError>(
-    { url: '/auth/{provider}/callback', ...options }
-  )
-
-/**
- * Fetch the available auth providers
- */
-export const listProviders = <ThrowOnError extends boolean = false>(
-  options?: Options<ListProvidersData, ThrowOnError>
-): RequestResult<ListProvidersResponses, unknown, ThrowOnError> =>
+export const showAuthConfig = <ThrowOnError extends boolean = false>(
+  options?: Options<ShowAuthConfigData, ThrowOnError>
+): RequestResult<ShowAuthConfigResponses, ShowAuthConfigErrors, ThrowOnError> =>
   (options?.client ?? client).get<
-    ListProvidersResponses,
-    unknown,
+    ShowAuthConfigResponses,
+    ShowAuthConfigErrors,
     ThrowOnError
-  >({ url: '/auth/providers', ...options })
-
-/**
- * Retrieve real token after redirect
- */
-export const redirectAuth = <ThrowOnError extends boolean = false>(
-  options: Options<RedirectAuthData, ThrowOnError>
-): RequestResult<RedirectAuthResponses, RedirectAuthErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    RedirectAuthResponses,
-    RedirectAuthErrors,
-    ThrowOnError
-  >({
-    url: '/auth/redirect',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Authenticate an user by credentials
- */
-export const loginAuth = <ThrowOnError extends boolean = false>(
-  options: Options<LoginAuthData, ThrowOnError>
-): RequestResult<LoginAuthResponses, LoginAuthErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    LoginAuthResponses,
-    LoginAuthErrors,
-    ThrowOnError
-  >({
-    url: '/auth/login',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-
-/**
- * Refresh an auth token before it expires
- */
-export const refreshAuth = <ThrowOnError extends boolean = false>(
-  options?: Options<RefreshAuthData, ThrowOnError>
-): RequestResult<RefreshAuthResponses, RefreshAuthErrors, ThrowOnError> =>
-  (options?.client ?? client).get<
-    RefreshAuthResponses,
-    RefreshAuthErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
-    ],
-    url: '/auth/refresh',
-    ...options,
-  })
+  >({ url: '/auth/config', ...options })
 
 /**
  * Fetch profile details of the personal account
