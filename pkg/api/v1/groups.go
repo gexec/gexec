@@ -621,6 +621,10 @@ func (a *API) ListGroupProjects(w http.ResponseWriter, r *http.Request, _ GroupI
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load group projects",
 			slog.Any("error", err),

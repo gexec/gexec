@@ -23,9 +23,15 @@ func (s *Events) List(ctx context.Context, projectID string, params model.ListPa
 	if projectID != "" {
 		q = q.Where("event.project_id = ?", projectID)
 	} else if !s.client.principal.Admin {
+		allowed, err := s.client.Projects.AllowedIDs(ctx)
+
+		if err != nil {
+			return nil, 0, err
+		}
+
 		q = q.Where(
 			"event.project_id IN (?)",
-			bun.List(s.client.Projects.AllowedIDs(ctx)),
+			bun.List(allowed),
 		)
 	}
 

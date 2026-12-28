@@ -18,6 +18,7 @@ import (
 	"github.com/gexec/gexec/pkg/token"
 	"github.com/gexec/gexec/pkg/upload"
 	"github.com/go-chi/render"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 //go:generate oapi-codegen --config=config.yaml ../../../openapi/v1.yaml
@@ -47,6 +48,7 @@ func New(
 	return &API{
 		config:   cfg,
 		registry: registry,
+		failures: authzFailures(registry),
 		identity: identity,
 		uploads:  uploads,
 		storage:  storage,
@@ -59,6 +61,7 @@ func New(
 type API struct {
 	config   *config.Config
 	registry *metrics.Metrics
+	failures *prometheus.CounterVec
 	identity *authn.Authn
 	uploads  upload.Upload
 	storage  *store.Store

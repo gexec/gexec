@@ -509,7 +509,7 @@ additional external providers next to it.
   ignoring the session logic completely; the other schemes refuse a `gxt_`
   token. Operations that hand out credentials are marked `session: true` in
   their `x-authz` rule and answer 403 to a token: creating, listing and
-  revoking tokens, `/auth/refresh` and `/profile/token`. The id of a token, never
+  revoking tokens and `/auth/refresh`. The id of a token, never
   the token, is used in logs and traces.
 - Service accounts: users with `kind=service`, created by platform admins
   through `/service-accounts`, active without a password or an identity at a
@@ -595,8 +595,20 @@ Every added permission needs a row in the role matrix test (§19.1).
   [--format table|json]` prints it with the rule of every operation. A route
   without an operation in the contract is refused (fail closed).
 - Denied access to a resource the caller cannot see answers **404**, a denied
-  platform operation **403**. An undecidable check (backend down) answers
-  **503** and never lets the request through.
+  platform operation **403**. An undecidable check (backend down or failing)
+  answers **503** for every rule kind (the relation, each entry of `also` and
+  the id scoping of lists), is logged and counted in
+  `<namespace>_authz_check_errors_total{relation}` (`list` for the scoping of
+  lists), and never lets the request through nor answers as if the result was
+  empty.
+- `session: true` marks an operation that hands out or manages credentials
+  (access tokens, service account tokens, refreshing a session). It is only
+  valid on operations that need a principal (not `public`). The `Authorizer`
+  evaluates it right after authentication and before any relation: a request
+  authenticated with an access token (`gxt_`) is refused with **403**, whatever
+  its scope and owner, a session of a signed-in user passes on to the rule.
+  Reason: a token must never create, extend or list tokens, so a leaked token
+  cannot outlive its revocation.
 - Lists are scoped by `ListObjects` ids restricted in the store query, not
   filtered after the fact.
 - Runners are not subjects of the user model: their token grants the narrow

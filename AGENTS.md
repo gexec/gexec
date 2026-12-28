@@ -690,6 +690,12 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
    no route to add: `pkg/router` registers the routes from the generated server interface and
    `pkg/api/v1/authorize.go` enforces the rule and loads the records of the path.
    `gexec-server routes [--format table|json]` prints the route table.
+   `session: true` in the rule marks an operation that hands out or manages credentials (token
+   management, refreshing a session): a request with an access token (`gxt_`) is refused there with
+   403, a session passes on to the rule; it is invalid on a public operation. A denied resource
+   answers 404, a denied platform operation 403, a check the backend cannot decide 503 (counted in
+   `authz_check_errors_total`), for every rule kind. New paths go next to related ones, in the
+   existing style of the file.
 5. The frontend `frontend/client/` is now updated automatically — use the new
    typed client methods in your Vue feature modules
 

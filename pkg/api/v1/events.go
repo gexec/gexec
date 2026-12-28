@@ -33,6 +33,10 @@ func (a *API) ListProjectEvents(w http.ResponseWriter, r *http.Request, _ Projec
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load events",
 			slog.Any("error", err),

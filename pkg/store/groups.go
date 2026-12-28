@@ -445,7 +445,7 @@ func (s *Groups) ListProjects(ctx context.Context, params model.GroupProjectPara
 	tuples, err := s.client.authz.ReadByUser(ctx, authzGroupSubject(group.ID), "project", authzRelations...)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, undecidable(err)
 	}
 
 	records, err := assembleGroupProjects(ctx, s.client, tuples, group, nil)

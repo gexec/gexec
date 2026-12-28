@@ -14,6 +14,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gexec/gexec/pkg/authz"
+	"github.com/gexec/gexec/pkg/metrics"
 	"github.com/gexec/gexec/pkg/middleware/current"
 	"github.com/gexec/gexec/pkg/model"
 	"github.com/go-chi/chi/v5"
@@ -280,20 +281,49 @@ func NewAuthorizer(
 // Authorizer returns the middleware of the contract of this API, mounted
 // below the given base path.
 func (a *API) Authorizer(operations Operations, base string) *Authorizer {
-	var failures *prometheus.CounterVec
+	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, base, a.failures)
+}
 
-	if a.registry != nil {
-		failures = a.registry.RegisterCounter(prometheus.NewCounterVec(
-			prometheus.CounterOpts{
-				Namespace: a.registry.Namespace,
-				Name:      "authz_check_errors_total",
-				Help:      "Total number of authorization checks that failed to decide, by relation. Such a request is refused.",
-			},
-			[]string{"relation"},
-		))
+// authzFailures registers the counter of authorization questions the backend
+// could not answer. The middleware and the listings share it.
+func authzFailures(registry *metrics.Metrics) *prometheus.CounterVec {
+	if registry == nil {
+		return nil
 	}
 
-	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, base, failures)
+	return registry.RegisterCounter(prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: registry.Namespace,
+			Name:      "authz_check_errors_total",
+			Help:      "Total number of authorization checks that failed to decide, by relation. Such a request is refused.",
+		},
+		[]string{"relation"},
+	))
+}
+
+// undecidable answers 503 and counts the failure when the error says that the
+// authorization backend left a question open, as the middleware does for a
+// check. It reports whether it has answered.
+func (a *API) undecidable(w http.ResponseWriter, r *http.Request, err error) bool {
+	if !errors.Is(err, authz.ErrUndecidable) {
+		return false
+	}
+
+	slog.Error(
+		"Failed to decide authorization",
+		slog.Any("error", err),
+	)
+
+	if a.failures != nil {
+		a.failures.WithLabelValues("list").Inc()
+	}
+
+	a.RenderNotify(w, r, Notification{
+		Message: ToPtr("Failed to check authorization"),
+		Status:  ToPtr(http.StatusServiceUnavailable),
+	})
+
+	return true
 }
 
 func (z *Authorizer) respond(w http.ResponseWriter, r *http.Request, status int, message string) {

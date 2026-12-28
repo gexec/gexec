@@ -315,6 +315,10 @@ func (a *API) ListUserGroups(w http.ResponseWriter, r *http.Request, _ UserID, p
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load user groups",
 			slog.Any("error", err),
@@ -653,6 +657,10 @@ func (a *API) ListUserProjects(w http.ResponseWriter, r *http.Request, _ UserID,
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load user projects",
 			slog.Any("error", err),

@@ -40,12 +40,12 @@ and do not run scripts that write files into the repository.
 Keep it short, ordered and checkable. Use these headings, omit the empty ones:
 - **Goal and acceptance criteria** — restated; add missing ones. Cite the `SPEC.md` section in the
   plan or the issue, never in code comments.
-- **Contract** — `openapi/v1.yaml` changes: paths sorted, problem responses, pagination, sort and
+- **Contract** — `openapi/v1.yaml` changes: new paths next to related ones, problem responses, pagination, sort and
   filters like the neighbouring operations. The CLI and the generated frontend client follow from it.
 - **Data** — tables and columns, one table and one index per migration, expand-then-contract,
   SQLite, PostgreSQL and MariaDB parity, indexes for every new query predicate, nullable timestamps.
 - **Authorization** — OpenFGA model change, which relation guards which operation (the `x-authz`
-  rule of each operation, authorization only through `x-authz`, every operation has it, paths sorted), scoping of the
+  rule of each operation, authorization only through `x-authz`, every operation has it), scoping of the
   resource by project or group in the store layer, a resource outside the caller's scope answers 404.
 - **Execution path** — what changes for the server, the dispatch, the runner protocol (`SPEC.md`
   §5.3: outbound-only, resume by sequence, lease, outbox), the executors and the sandbox drivers;

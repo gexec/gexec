@@ -26,24 +26,24 @@ type Projects struct {
 // at any permission tier, whether assigned directly or inherited via group
 // membership — both resolved by the authz checker in a single call since
 // the "user" relation already unions admin/owner and group membership.
-func (s *Projects) AllowedIDs(ctx context.Context) []string {
+func (s *Projects) AllowedIDs(ctx context.Context) ([]string, error) {
 	result := []string{}
 
 	if s.client.principal == nil {
-		return result
+		return result, nil
 	}
 
 	objects, err := s.client.authz.ListObjects(ctx, authzUserSubject(s.client.principal.ID), model.UserPerm, "project")
 
 	if err != nil {
-		return result
+		return nil, undecidable(err)
 	}
 
 	for _, object := range objects {
 		result = append(result, parseID(object))
 	}
 
-	return result
+	return result, nil
 }
 
 // List implements the listing of all projects.
@@ -54,9 +54,15 @@ func (s *Projects) List(ctx context.Context, params model.ListParams) ([]*model.
 		Model(&records)
 
 	if !s.client.principal.Admin {
+		allowed, err := s.AllowedIDs(ctx)
+
+		if err != nil {
+			return nil, 0, err
+		}
+
 		q = q.Where(
 			"project.id IN (?)",
-			bun.List(s.AllowedIDs(ctx)),
+			bun.List(allowed),
 		)
 	}
 

@@ -258,7 +258,7 @@ func (s *Users) ListGroups(ctx context.Context, params model.UserGroupParams) ([
 	tuples, err := s.client.authz.ReadByUser(ctx, authzUserSubject(user.ID), "group", authzRelations...)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, undecidable(err)
 	}
 
 	records, err := assembleUserGroups(ctx, s.client, tuples, user, nil)
@@ -482,7 +482,7 @@ func (s *Users) ListProjects(ctx context.Context, params model.UserProjectParams
 	tuples, err := s.client.authz.ReadByUser(ctx, authzUserSubject(user.ID), "project", authzRelations...)
 
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, undecidable(err)
 	}
 
 	records, err := assembleUserProjects(ctx, s.client, tuples, user, nil)

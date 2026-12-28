@@ -3,6 +3,7 @@ package v1
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path"
@@ -323,4 +324,68 @@ func TestAuthorizerResolvesEveryGeneratedRoute(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAuthorizerAlsoChecksFailLikeTheFirst(t *testing.T) {
+	tests := []struct {
+		name   string
+		second func() (bool, error)
+		status int
+		failed float64
+	}{
+		{name: "denied", second: func() (bool, error) { return false, nil }, status: 404},
+		{name: "undecidable", second: func() (bool, error) { return false, errors.New("down") }, status: 503, failed: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			checker := authz.NewMockChecker(ctrl)
+
+			gomock.InOrder(
+				checker.EXPECT().Check(gomock.Any(), "user:member", "admin", "project:p1").Return(true, nil),
+				checker.EXPECT().Check(gomock.Any(), "user:member", "user", "group:p1").DoAndReturn(
+					func(context.Context, string, string, string) (bool, error) { return tt.second() },
+				),
+			)
+
+			failures := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "failures"}, []string{"relation"})
+			authorizer := NewAuthorizer(authorizeOperations(t), checker, nil, "/api/v1", failures)
+
+			router := chi.NewRouter()
+			router.Use(current.Middleware)
+			router.Use(func(next http.Handler) http.Handler {
+				return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					current.SetUser(r.Context(), &model.User{ID: "member"})
+					next.ServeHTTP(w, r)
+				})
+			})
+			router.Put("/api/v1/projects/{project_id}", authorizer.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			})).ServeHTTP)
+
+			res := httptest.NewRecorder()
+			router.ServeHTTP(res, httptest.NewRequest(http.MethodPut, "/api/v1/projects/p1", nil))
+
+			require.Equal(t, tt.status, res.Code)
+			require.Equal(t, tt.failed, testutil.ToFloat64(failures.WithLabelValues("user")))
+		})
+	}
+}
+
+func TestListingAnswersUnavailableWhenTheBackendFails(t *testing.T) {
+	failures := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "failures"}, []string{"relation"})
+	api := &API{failures: failures}
+
+	res := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/projects", nil)
+
+	require.False(t, api.undecidable(res, req, errors.New("database is gone")))
+	require.Equal(t, float64(0), testutil.ToFloat64(failures.WithLabelValues("list")))
+
+	err := fmt.Errorf("%w: %w", authz.ErrUndecidable, errors.New("down"))
+
+	require.True(t, api.undecidable(res, req, err))
+	require.Equal(t, http.StatusServiceUnavailable, res.Code)
+	require.Equal(t, float64(1), testutil.ToFloat64(failures.WithLabelValues("list")))
 }

@@ -32,6 +32,10 @@ func (a *API) ListProjects(w http.ResponseWriter, r *http.Request, params ListPr
 	)
 
 	if err != nil {
+		if a.undecidable(w, r, err) {
+			return
+		}
+
 		slog.Error(
 			"Failed to load projects",
 			slog.Any("error", err),

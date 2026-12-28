@@ -25,7 +25,7 @@ framework, dependency or style because the skill suggests one.
 
 ## Order of work
 
-1. **Contract** — `openapi/v1.yaml`, paths sorted, problem responses like the neighbours. Never
+1. **Contract** — `openapi/v1.yaml`, new paths next to related ones in the existing style of the file, problem responses like the neighbours. Never
    hand-write routes.
 2. **Generate** — `task generate` (server code, mocks, client). Never edit generated files
    (`pkg/api/**` generated output, `mock.go`, `frontend/client/**`).
@@ -36,7 +36,7 @@ framework, dependency or style because the skill suggests one.
 
 - **Authorization only through `x-authz`**: every operation of `openapi/v1.yaml` carries an `x-authz`
   rule (a test fails otherwise), routes come from the generated server interface, never from a
-  hand-written route tree or a per-route middleware; keep the paths sorted.
+  hand-written route tree or a per-route middleware; put new paths next to related ones.
 - **Authorization only through `pkg/authz`**: no inline role checks, no tuple writes from handlers
   (one service writes tuples). A resource outside the caller's scope answers **404**. Scoping is
   enforced in the store layer; never trust an id from the client.

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -49,6 +50,12 @@ func parseID(ref string) string {
 }
 
 // authzAssignmentFor returns the tuple assigning subject to object, if any.
+// undecidable marks the failure of an authorization read as one the caller
+// must answer with "unavailable" instead of an empty result.
+func undecidable(err error) error {
+	return fmt.Errorf("%w: %w", authz.ErrUndecidable, err)
+}
+
 func authzAssignmentFor(ctx context.Context, checker authz.Checker, object, subject string) (authz.TupleKey, bool, error) {
 	tuples, err := checker.Read(ctx, object, authzRelations...)
 
