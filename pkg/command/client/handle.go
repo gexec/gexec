@@ -62,10 +62,7 @@ func Handle(ccmd *cobra.Command, args []string, fn HandleFunc) {
 	child, err := v1.NewClientWithResponses(
 		server.String(),
 		v1.WithRequestEditorFn(WithTokenAuth(
-			firstNonEmpty(
-				viper.GetString("client.token"),
-				viper.GetString("server.token"),
-			),
+			viper.GetString("server.token"),
 		)),
 	)
 
@@ -82,16 +79,6 @@ func Handle(ccmd *cobra.Command, args []string, fn HandleFunc) {
 		fmt.Fprintf(os.Stderr, "Error: %s\n", err.Error())
 		os.Exit(2)
 	}
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if value != "" {
-			return value
-		}
-	}
-
-	return ""
 }
 
 // WithTokenAuth integrates token auth into the sdk. An access token (gxt_) is

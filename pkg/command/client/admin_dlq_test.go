@@ -11,6 +11,7 @@ import (
 
 	v1 "github.com/gexec/gexec/pkg/api/v1"
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/require"
 )
 
@@ -118,8 +119,6 @@ func TestWithTokenAuthSendsAccessTokensAsBearer(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/", nil)
 	require.NoError(t, WithTokenAuth("")(t.Context(), req))
 	require.Empty(t, req.Header)
-
-	require.Equal(t, "b", firstNonEmpty("", "b", "c"))
 }
 
 func TestAdminDlqListPagesThroughAllEntries(t *testing.T) {
@@ -148,4 +147,18 @@ func TestAdminDlqListPagesThroughAllEntries(t *testing.T) {
 	require.NoError(t, adminDlqList(ccmd, client, &out, adminDlqListBind{Format: "{{ len . }}", Order: "asc"}))
 	require.Equal(t, []string{"0", "100", "200"}, offsets)
 	require.Equal(t, "250", strings.TrimSpace(out.String()))
+}
+
+// The token of the environment is the one the client sends.
+func TestServerTokenComesFromTheEnvironment(t *testing.T) {
+	t.Setenv("GEXEC_SERVER_TOKEN", "gxt_pat_example")
+	t.Cleanup(viper.Reset)
+
+	viper.SetEnvPrefix("gexec")
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	viper.AutomaticEnv()
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	require.NoError(t, WithTokenAuth(viper.GetString("server.token"))(t.Context(), req))
+	require.Equal(t, "Bearer gxt_pat_example", req.Header.Get("Authorization"))
 }
