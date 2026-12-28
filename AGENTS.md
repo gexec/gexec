@@ -440,8 +440,9 @@ task be:build          # builds all three Go binaries into bin/
 
 # Code generation (run after changing openapi/v1.yaml or adding //go:generate)
 task generate          # runs be:generate, fe:generate and schema
-task schema            # = mise run schema: config/*.schema.json and chart/values.schema.json
+task schema            # = mise run schema: config/*.schema.json, chart/values.schema.json, chart/README.md
 task chart:lint        # = mise run chart:lint: helm lint of chart/ci/*-values.yaml
+task chart:docs        # = mise run chart:docs: chart/README.md with helm-docs
 task chart:valid       # = mise run chart:valid: helm template + kubeconform, and bad values must be refused
 
 # Linting
@@ -589,13 +590,13 @@ listed there. The certificate generator is the only flag set that is not
 configuration (`config.CertDefaults`).
 
 **The chart** renders `values.config` (the keys of `config/config.yml`) into a
-ConfigMap mounted as a directory at `/etc/gexec` (never with `subPath`), see
-`chart/README.md`. No pod of the chart gets configuration in environment
-variables (the migrate hook job is the one documented exception, it runs before
-the ConfigMap exists). Secrets are never part of the file: they live under
-`values.secrets`, each Secret is mounted at `/etc/secrets/<name>/` and the file
-holds `file:///etc/secrets/<name>/<key>`. A setting that holds a secret carries
-the struct tag `secret:"true"`; `config.ResolveSecrets`
+ConfigMap mounted as a directory at `/etc/gexec` (never with `subPath`), see the
+Helm chart section of `SPEC.md`. No pod of the chart gets configuration in
+environment variables (the migrate hook job is the one documented exception, it
+runs before the ConfigMap exists). Secrets are never part of the file: they live
+under `values.secrets`, each Secret is mounted at `/etc/secrets/<name>/` and the
+file holds `file:///etc/secrets/<name>/<key>`. A setting that holds a secret
+carries the struct tag `secret:"true"`; `config.ResolveSecrets`
 (`pkg/config/secrets.go`) resolves `file://` and `base64://` for those in one
 place, never at the use site.
 
@@ -636,10 +637,10 @@ and `config/config.json` (same content), `chart/values.yaml` with its
 `# -- (type) description` comment and the templates that render it
 (`_config.tpl`, with the project secret groups and hot keys in `_project.tpl`),
 `mise.toml` when the development loop needs it, the table below and the baseline
-of `SPEC.md`. Then run `mise run schema` to regenerate `config/*.schema.json`
-and `chart/values.schema.json` (`mise run schema:check` fails when either is
-stale or an example does not match its schema). Keys of features that do not
-exist yet are accepted and validated and change no behaviour.
+of `SPEC.md`. Then run `mise run schema` to regenerate `config/*.schema.json`,
+`chart/values.schema.json` and `chart/README.md` (`mise run schema:check` fails
+when one is stale or an example does not match its schema). Keys of features
+that do not exist yet are accepted and validated and change no behaviour.
 
 Key config sections (`pkg/config/config.go`; the target vocabulary is the
 baseline in `SPEC.md`, parts of it are still being implemented):
@@ -941,7 +942,9 @@ did not run.
 - Never edit an already-applied migration; add a later-timestamped one.
   Migrations must work on SQLite, PostgreSQL and MariaDB.
 - Never hand-edit generated code (`frontend/client/`, the `oapi-codegen` output,
-  `mock.go`).
+  `mock.go`) or generated files (`chart/README.md`: edit
+  `chart/README.md.gotmpl` and the `# --` comments of `chart/values.yaml`, then
+  run `task chart:docs`).
 - Do not delete or weaken a test to make it pass. If a test is wrong, say why in
   the issue and fix it deliberately.
 - Do not use `--no-verify`, `//nolint` without a reason comment, `any` or

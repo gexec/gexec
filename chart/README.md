@@ -1,132 +1,346 @@
-# gexec chart
+# gexec
 
-Helm chart of the server and the runner. Two profiles, set with `profile`:
+![Version: 0.0.0](https://img.shields.io/badge/Version-0.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 0.0.0](https://img.shields.io/badge/AppVersion-0.0.0-informational?style=flat-square)
 
-- `standalone` (default): one replica, SQLite, local uploads and the embedded
-  queue on one volume (`persistence`).
-- `ha`: several replicas, a networked database, an external queue and an object
-  store. See `ci/ha-values.yaml` for a complete example.
+Generic execution platform for Ansible/OpenTofu/Terraform
 
-The chart refuses combinations the server would refuse (`helm template` fails
-with one message per problem).
+**Homepage:** <https://gexec.eu>
 
-## Templates
+## Installing the Chart
 
-The three charts of the platform share one layout, only the names differ:
-
-| File                                                                                                                                 | Purpose                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `_helpers.tpl`                                                                                                                       | names, labels, profile checks (`validate`), migrate hook helpers                                                                  |
-| `_config.tpl`                                                                                                                        | rendering of the config file, the secrets catalogue, the checksums, the mounts                                                    |
-| `_project.tpl`                                                                                                                       | what differs per project: hot keys, extra secret groups, computed settings                                                        |
-| `server-configmap.yaml`                                                                                                              | `server.yaml` and `auth.yaml`                                                                                                     |
-| `secrets.yaml`                                                                                                                       | one Secret per group of `secrets` that is needed, from the catalogue                                                              |
-| `server-deployment.yaml`, `server-service.yaml`, `server-servicemonitor.yaml`, `server-pdb.yaml`                                     | the server (the pod disruption budget only for `ha`)                                                                              |
-| `migrate-job.yaml`, `migrate-secret.yaml`                                                                                            | the migrate hook, see below                                                                                                       |
-| `runner-deployment.yaml`, `runner-configmap.yaml`, `runner-service.yaml`, `runner-servicemonitor.yaml`, `runner-pdb.yaml` (optional) | the runner (gexec only): it dials out to the server, gets `runner.yaml` and its own token Secret, no database or storage settings |
-| `pvc.yaml`, `serviceaccount.yaml`, `httproute.yaml`                                                                                  | volume, service account, Gateway API route                                                                                        |
-
-There is no cleanup job: the cleanup runs inside the server, in its built-in
-worker.
-
-## Configuration
-
-`config` in the values holds the keys of `config/config.yml`, with the same
-names, and nothing else (a test fails for a key that is not a configuration
-key). The chart renders them into a ConfigMap (`server.yaml`, plus `auth.yaml`
-when `authFile` is set) that is mounted as a **directory** at `/etc/gexec`,
-never with `subPath`, so the kubelet updates the files in place when the
-ConfigMap changes. Every pod gets `--config-file /etc/gexec/server.yaml` as an
-argument. **No environment variable carries configuration**, the migrate hook
-job below is the only exception.
-
-- Computed by the chart, not set in `config`: `server.addr`, `server.replicas`,
-  `metrics.addr`, `log.pretty`, `log.color` and `auth.config`.
-- Keys that are not set keep the default of the binary.
-
-### Secrets
-
-Secret values are never part of the file or of `config`. They live under
-`secrets.<name>` in the values: a value (the chart makes a Secret of it, values
-that are left empty are generated and kept on upgrades where the application
-needs one) or `existingSecret` with the key names. Every Secret is mounted
-read-only below `/etc/secrets/<name>/` and the file refers to the keys with
-`file:///etc/secrets/<name>/<key>`; the server resolves `file://` and
-`base64://` for all secret settings when it loads the configuration. A key name
-that is set to an empty string is not referenced (for an existing Secret that
-does not hold it). Credentials of `config.auth.providers` and
-`authFile.providers` use the same references: set
-`secrets.providers.existingSecret`, its keys appear below
-`/etc/secrets/providers/` and a provider says
-`client_secret: file:///etc/secrets/providers/<key>`. `config.auth.providers`
-and `config.auth.dex.connectors` are inline; `authFile` (keys `providers` and
-`connectors`) becomes `auth.yaml` and `auth.config` points at it, its entries
-are appended and names must be unique across both.
-
-### Migrate hook job
-
-For a networked database a `pre-install,pre-upgrade` hook job runs
-`database migrate`. On a first install the ConfigMap, the Secrets and the
-ServiceAccount of the release do not exist when the hook runs, so the job mounts
-nothing of the release and has its own settings in **environment variables**
-built from the values (`config.database.*`, `config.authz.*`). The passwords
-come from the Secret you keep (`secrets.database.existingSecret`,
-`secrets.authz.existingSecret`) or, when the chart makes the Secrets, from the
-Secret `<release>-migrate` that is a hook resource itself (weight below the job,
-created right before it). Trade-off: the passwords are stored twice, and that
-hook Secret stays until the next install or upgrade replaces it, because Helm
-does not delete a hook that is not listed. Keep the Secrets yourself to avoid
-both. `mise run chart:valid` fails when a hook references an object that is a
-regular part of the release.
-
-### Hot or restart
-
-Every key is either **hot** (the process applies a change without a restart) or
-**restart**. The pod annotation `checksum/restart` is the checksum of the
-rendered file without the hot keys plus the providers, so a change of only hot
-keys updates the ConfigMap and leaves the pods alone, everything else rolls
-them. The hot keys are listed in the `gexec.project.hot` helper of
-`templates/_project.tpl`; they are exactly `HotKeys` in `pkg/config/classify.go`
-and a test keeps both lists equal (see `SPEC.md` §7.1 for the table).
-
-The process watches the mounted file, reloads it, validates it and applies a
-change of hot keys. A file that is invalid or changes a restart key is dropped,
-logged with the key names and counted in `gexec_config_reloads_total`; the
-checksum has rolled the pods for such a change anyway. A rotated Secret rolls
-the pods too when its value comes from `values.secrets` or its Secret is a
-different one (both are part of the checksum); generated values never change
-once the Secret exists, and a rotated existing Secret is not seen by the chart.
-Restart keys are read once.
-
-## Schemas
-
-- `values.schema.json` is generated from the comments and values of
-  `values.yaml` (`# -- (type) description`, see `hack/chart/schema.py`) and
-  makes Helm refuse an unknown key, a wrong type or a value outside an enum.
-- `config/config.schema.json` is generated from the config types and describes
-  the file that the chart renders.
-
-Regenerate both after changing a key: `mise run schema` (or `task generate`).
-`mise run schema:check` (`task schema:check`) fails when they are stale.
-
-## Checks
-
-```bash
-mise run chart:lint chart:valid   # or: task chart:lint chart:valid
+```console
+helm install gexec oci://ghcr.io/gexec/charts/gexec
 ```
 
-Both run for every profile in `ci/*-values.yaml`: `standalone`, `ha` with
-Secrets the user keeps and `ha-created` where the chart makes them. They lint,
-render, validate with kubeconform, check the hook references and prove that bad
-values (a typo, a wrong type, an unknown profile or enum) are refused.
+## Maintainers
 
-## Runner disruption
+| Name | Email | URL |
+| ---- | ------ | --- |
+| tboerger | <thomas@webhippie.de> | <https://github.com/tboerger> |
 
-`runner.podDisruptionBudget` (off by default, `maxUnavailable: 1`) renders only
-with `runner.replicas` of two or more; with a single replica the chart renders
-nothing instead of a budget that would block every drain. A budget cannot
-protect a running job: once the eviction is allowed the pod gets SIGTERM, the
-runner gives its jobs and its output flush
-`runner.terminationGracePeriodSeconds` (default 30s, the runner needs 15s for
-jobs plus 5s to flush), then the job is cut off and the lease watchdog of the
-server requeues it. The budget only keeps capacity during node drains.
+## Source Code
+
+* <https://github.com/gexec/gexec>
+
+## Values
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| annotations | object | `{}` | Define additional annotations |
+| authFile | object | `{"connectors":[],"providers":[]}` | Optional file with the root keys providers and connectors, delivered as auth.yaml, config.auth.config points at it automatically when it is not empty. Its entries are appended to config.auth.providers and config.auth.dex.connectors. |
+| authFile.connectors | list | `[]` | Dex connectors of the file, same entries as config.auth.dex.connectors |
+| authFile.providers | list | `[]` | Providers of the file, same entries as config.auth.providers |
+| config | object | `{"admin":{"create":true,"demo":false,"email":"admin@localhost","emails":[],"groups":[],"password_policy":"initial","subjects":[],"username":"admin"},"auth":{"dex":{"connectors":[],"development":false,"expiry":{"id_tokens":"24h","refresh_absolute":"720h","refresh_idle":"168h"},"local_users":true,"static_users":[]},"link_by":["email"],"mode":"embedded","providers":[],"provision":"allow","token":{"max_lifetime":"8760h"}},"authz":{"address":null,"api":null,"driver":"sqlite3","mode":"embedded","name":"/var/lib/gexec/authz.sqlite3","options":{},"port":null,"store":null,"tls":{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false},"username":null},"database":{"address":null,"driver":"sqlite3","name":"/var/lib/gexec/gexec.sqlite3","options":{},"port":null,"username":null},"i18n":{"default":"en","locales":["en","de"]},"log":{"level":"info"},"metrics":{"pprof":false},"queue":{"address":null,"dlq_max_age":"720h","driver":"embedded","embedded":{"path":"/var/lib/gexec/queue","store":"file"},"tls":{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false},"username":null},"ratelimit":{"address":null,"auth":{"burst":10,"rate":0.5},"driver":"memory","enabled":false,"execute":{"burst":10,"rate":5},"fail":"open","read":{"burst":100,"rate":50},"scim":{"burst":40,"rate":20},"state":{"burst":20,"rate":10},"upload":{"burst":10,"rate":5},"username":null,"write":{"burst":40,"rate":20}},"runner":{"ca":null,"concurrency":1,"lease":"2m","server":null,"tags":[]},"sandbox":{"bubblewrap":{"binary":"bwrap","network":true},"container":{"network":true,"runtime":"docker"},"driver":"host","images":{"ansible":null,"asdf":null,"default":null,"opentofu":null,"terraform":null},"kubernetes":{"kubeconfig":null,"namespace":"default","pod_template":null}},"scheduler":{"catchup":"10m","enabled":true,"interval":"15s"},"scim":{"enabled":false},"server":{"docs":true,"host":"http://localhost","root":"/","strict":true,"trusted_proxies":[]},"state":{"enabled":false,"inline_max":65536,"retain":10},"tracing":{"endpoint":null,"sample_ratio":0.1},"upload":{"bucket":null,"driver":"file","endpoint":null,"path":"/var/lib/gexec/uploads","pathstyle":false,"perms":"0755","proxy":true,"region":"us-east-1"}}` | The configuration file, rendered from these keys. Computed by the chart and not to be set here: server.addr, server.replicas, metrics.addr, log.pretty, log.color and auth.config. |
+| config.admin | object | `{"create":true,"demo":false,"email":"admin@localhost","emails":[],"groups":[],"password_policy":"initial","subjects":[],"username":"admin"}` | Platform admins and the bootstrap admin |
+| config.admin.create | bool | `true` | Create the bootstrap admin |
+| config.admin.demo | bool | `false` | Seed demo data |
+| config.admin.email | string | `"admin@localhost"` | Email of the bootstrap admin |
+| config.admin.emails | list | `[]` | E-mails promoted to platform admin |
+| config.admin.groups | list | `[]` | Groups promoted to platform admin |
+| config.admin.password_policy | string | `"initial"` | Password policy of the bootstrap admin, initial or enforce. The chart always generates admin.password into a Secret (set it from your own secret to choose it); a password generated by the server is shown once in the logs (`kubectl logs`) of the first start |
+| config.admin.subjects | list | `[]` | Subjects promoted to platform admin |
+| config.admin.username | string | `"admin"` | Username of the bootstrap admin |
+| config.auth | object | `{"dex":{"connectors":[],"development":false,"expiry":{"id_tokens":"24h","refresh_absolute":"720h","refresh_idle":"168h"},"local_users":true,"static_users":[]},"link_by":["email"],"mode":"embedded","providers":[],"provision":"allow","token":{"max_lifetime":"8760h"}}` | Authentication |
+| config.auth.dex | object | `{"connectors":[],"development":false,"expiry":{"id_tokens":"24h","refresh_absolute":"720h","refresh_idle":"168h"},"local_users":true,"static_users":[]}` | Embedded Dex |
+| config.auth.dex.connectors | list | `[]` | Additional Dex connectors, each an object with type, id, name and config |
+| config.auth.dex.development | bool | `false` | Enable the Dex development mode |
+| config.auth.dex.expiry | object | `{"id_tokens":"24h","refresh_absolute":"720h","refresh_idle":"168h"}` | Lifetime of the sessions of the embedded Dex, ignored with auth.mode external, where the issuer decides |
+| config.auth.dex.expiry.id_tokens | string | `"24h"` | Validity of an id token, the browser renews it before it ends |
+| config.auth.dex.expiry.refresh_absolute | string | `"720h"` | A session ends after this long at the latest |
+| config.auth.dex.expiry.refresh_idle | string | `"168h"` | A session that was not used for this long ends |
+| config.auth.dex.local_users | bool | `true` | Enable local password users in the embedded Dex |
+| config.auth.dex.static_users | list | `[]` | Read-only users seeded into Dex, each with id, username, email and a bcrypt hash, for development only |
+| config.auth.link_by | list | `["email"]` | Ordered attributes to link a login to a user: sub, email, username, upn |
+| config.auth.mode | string | `"embedded"` | Authentication mode, embedded (Dex in process) or external (providers from the top level auth.providers) |
+| config.auth.providers | list | `[]` | External providers, drivers oidc and entraid, all active at the same time. The client secrets are file references below /etc/secrets/providers/<name>, see secrets.providers |
+| config.auth.provision | string | `"allow"` | User provisioning, allow or require-preprovisioned |
+| config.auth.token | object | `{"max_lifetime":"8760h"}` | Access tokens of users and service accounts |
+| config.auth.token.max_lifetime | string | `"8760h"` | Longest lifetime of an access token, a token without an expiry gets this one |
+| config.authz | object | `{"address":null,"api":null,"driver":"sqlite3","mode":"embedded","name":"/var/lib/gexec/authz.sqlite3","options":{},"port":null,"store":null,"tls":{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false},"username":null}` | Authorization |
+| config.authz.address | string | `nil` | Authorization datastore address (networked embedded drivers only) |
+| config.authz.api | string | `nil` | API URL for an external OpenFGA service |
+| config.authz.driver | string | `"sqlite3"` | Driver of the embedded datastore (sqlite3, mysql, mariadb, postgres, postgresql). With more than one replica use a networked driver pointed at the SAME database for every replica, or mode external. The store and model are bootstrapped once by the migrate hook job. |
+| config.authz.mode | string | `"embedded"` | Authorization mode, embedded (OpenFGA in process) or external |
+| config.authz.name | string | `"/var/lib/gexec/authz.sqlite3"` | Authorization datastore name or SQLite path |
+| config.authz.options | object | `{}` | Additional driver options as key and value |
+| config.authz.port | string | `nil` | Authorization datastore port (networked embedded drivers only) |
+| config.authz.store | string | `nil` | Pre-provisioned store ID for an external OpenFGA service, leave empty to auto-provision and discover a store named "gexec" |
+| config.authz.tls | object | `{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false}` | TLS to the external OpenFGA service |
+| config.authz.tls.ca | string | `nil` | Path of the CA certificate |
+| config.authz.tls.cert | string | `nil` | Path of the client certificate |
+| config.authz.tls.enabled | bool | `false` | Use TLS |
+| config.authz.tls.key | string | `nil` | Path of the client key |
+| config.authz.tls.skip_verify | bool | `false` | Skip the verification of the server certificate, only for tests |
+| config.authz.username | string | `nil` | Authorization datastore username (networked embedded drivers only) |
+| config.database | object | `{"address":null,"driver":"sqlite3","name":"/var/lib/gexec/gexec.sqlite3","options":{},"port":null,"username":null}` | Main database of the application |
+| config.database.address | string | `nil` | Database address (networked drivers only) |
+| config.database.driver | string | `"sqlite3"` | Database driver, one of sqlite3, postgres, mysql or mariadb |
+| config.database.name | string | `"/var/lib/gexec/gexec.sqlite3"` | Database name, or the path of the SQLite file |
+| config.database.options | object | `{}` | Additional driver options as key and value |
+| config.database.port | string | `nil` | Database port (networked drivers only) |
+| config.database.username | string | `nil` | Database username (networked drivers only) |
+| config.i18n | object | `{"default":"en","locales":["en","de"]}` | Locales |
+| config.i18n.default | string | `"en"` | Default locale |
+| config.i18n.locales | list | `["en","de"]` | Enabled locales |
+| config.log | object | `{"level":"info"}` | Settings of the log output |
+| config.log.level | string | `"info"` | Log level for the server, one of panic, fatal, error, warn, info, debug or trace |
+| config.metrics | object | `{"pprof":false}` | Settings of the metrics endpoint |
+| config.metrics.pprof | bool | `false` | Enable pprof for the server |
+| config.queue | object | `{"address":null,"dlq_max_age":"720h","driver":"embedded","embedded":{"path":"/var/lib/gexec/queue","store":"file"},"tls":{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false},"username":null}` | Job queue and broker |
+| config.queue.address | string | `nil` | Address of an external queue (nats) |
+| config.queue.dlq_max_age | string | `"720h"` | How long a job that could not be worked is kept in the dead letter queue |
+| config.queue.driver | string | `"embedded"` | Queue driver, embedded or nats |
+| config.queue.embedded | object | `{"path":"/var/lib/gexec/queue","store":"file"}` | The embedded queue |
+| config.queue.embedded.path | string | `"/var/lib/gexec/queue"` | Directory of the embedded queue state, on the persistent volume |
+| config.queue.embedded.store | string | `"file"` | Store of the embedded queue, file or memory |
+| config.queue.tls | object | `{"ca":null,"cert":null,"enabled":false,"key":null,"skip_verify":false}` | TLS to an external queue |
+| config.queue.tls.ca | string | `nil` | Path of the CA certificate |
+| config.queue.tls.cert | string | `nil` | Path of the client certificate |
+| config.queue.tls.enabled | bool | `false` | Use TLS |
+| config.queue.tls.key | string | `nil` | Path of the client key |
+| config.queue.tls.skip_verify | bool | `false` | Skip the verification of the server certificate, only for tests |
+| config.queue.username | string | `nil` | Username of an external queue |
+| config.ratelimit | object | `{"address":null,"auth":{"burst":10,"rate":0.5},"driver":"memory","enabled":false,"execute":{"burst":10,"rate":5},"fail":"open","read":{"burst":100,"rate":50},"scim":{"burst":40,"rate":20},"state":{"burst":20,"rate":10},"upload":{"burst":10,"rate":5},"username":null,"write":{"burst":40,"rate":20}}` | Optional rate limiting |
+| config.ratelimit.address | string | `nil` | Redis address for the rate limiter |
+| config.ratelimit.auth | object | `{"burst":10,"rate":0.5}` | Limit of the authentication endpoints |
+| config.ratelimit.auth.burst | int | `10` | Burst of requests |
+| config.ratelimit.auth.rate | float | `0.5` | Requests per second |
+| config.ratelimit.driver | string | `"memory"` | Rate limit driver, memory or redis |
+| config.ratelimit.enabled | bool | `false` | Enable optional rate limiting |
+| config.ratelimit.execute | object | `{"burst":10,"rate":5}` | Limit of the execution triggers |
+| config.ratelimit.execute.burst | int | `10` | Burst of requests |
+| config.ratelimit.execute.rate | float | `5` | Requests per second |
+| config.ratelimit.fail | string | `"open"` | Behavior if the store is down, open or closed |
+| config.ratelimit.read | object | `{"burst":100,"rate":50}` | Limit of the read requests |
+| config.ratelimit.read.burst | int | `100` | Burst of requests |
+| config.ratelimit.read.rate | float | `50` | Requests per second |
+| config.ratelimit.scim | object | `{"burst":40,"rate":20}` | Limit of the SCIM endpoints |
+| config.ratelimit.scim.burst | int | `40` | Burst of requests |
+| config.ratelimit.scim.rate | float | `20` | Requests per second |
+| config.ratelimit.state | object | `{"burst":20,"rate":10}` | Limit of the Terraform and OpenTofu state endpoints |
+| config.ratelimit.state.burst | int | `20` | Burst of requests |
+| config.ratelimit.state.rate | float | `10` | Requests per second |
+| config.ratelimit.upload | object | `{"burst":10,"rate":5}` | Limit of the uploads |
+| config.ratelimit.upload.burst | int | `10` | Burst of requests |
+| config.ratelimit.upload.rate | float | `5` | Requests per second |
+| config.ratelimit.username | string | `nil` | Redis username for the rate limiter |
+| config.ratelimit.write | object | `{"burst":40,"rate":20}` | Limit of the write requests |
+| config.ratelimit.write.burst | int | `40` | Burst of requests |
+| config.ratelimit.write.rate | float | `20` | Requests per second |
+| config.runner | object | `{"ca":null,"concurrency":1,"lease":"2m","server":null,"tags":[]}` | Connection of the runner to the server and its capacity |
+| config.runner.ca | string | `nil` | Path to an additional CA bundle for the server connection |
+| config.runner.concurrency | int | `1` | Jobs a runner executes at once |
+| config.runner.lease | string | `"2m"` | Time the server waits for a silent runner before handing over its job |
+| config.runner.server | string | `nil` | Server address for the runner to connect, empty uses the server of the release. The runner only dials out |
+| config.runner.tags | list | `[]` | Tags of the runner, for example site=berlin |
+| config.sandbox | object | `{"bubblewrap":{"binary":"bwrap","network":true},"container":{"network":true,"runtime":"docker"},"driver":"host","images":{"ansible":null,"asdf":null,"default":null,"opentofu":null,"terraform":null},"kubernetes":{"kubeconfig":null,"namespace":"default","pod_template":null}}` | Isolation of the tools a job runs |
+| config.sandbox.bubblewrap | object | `{"binary":"bwrap","network":true}` | Settings of the bubblewrap driver |
+| config.sandbox.bubblewrap.binary | string | `"bwrap"` | Binary of bubblewrap |
+| config.sandbox.bubblewrap.network | bool | `true` | Share the host network namespace |
+| config.sandbox.container | object | `{"network":true,"runtime":"docker"}` | Settings of the container driver |
+| config.sandbox.container.network | bool | `true` | Give containers network access |
+| config.sandbox.container.runtime | string | `"docker"` | Container runtime, docker or podman |
+| config.sandbox.driver | string | `"host"` | Sandbox driver of the runner, host, bubblewrap, container or kubernetes |
+| config.sandbox.images | object | `{"ansible":null,"asdf":null,"default":null,"opentofu":null,"terraform":null}` | Images for the container and kubernetes drivers |
+| config.sandbox.images.ansible | string | `nil` | Image for Ansible jobs |
+| config.sandbox.images.asdf | string | `nil` | Image for asdf jobs |
+| config.sandbox.images.default | string | `nil` | Fallback image for an executor without its own |
+| config.sandbox.images.opentofu | string | `nil` | Image for OpenTofu jobs |
+| config.sandbox.images.terraform | string | `nil` | Image for Terraform jobs |
+| config.sandbox.kubernetes | object | `{"kubeconfig":null,"namespace":"default","pod_template":null}` | Settings of the kubernetes driver |
+| config.sandbox.kubernetes.kubeconfig | string | `nil` | Path of the kubeconfig, empty uses the service account of the pod |
+| config.sandbox.kubernetes.namespace | string | `"default"` | Namespace for the job pods |
+| config.sandbox.kubernetes.pod_template | string | `nil` | Path of a pod template for the job pods |
+| config.scheduler | object | `{"catchup":"10m","enabled":true,"interval":"15s"}` | Trigger of schedules |
+| config.scheduler.catchup | string | `"10m"` | Timeframe to catch up on missed schedules |
+| config.scheduler.enabled | bool | `true` | Trigger schedules |
+| config.scheduler.interval | string | `"15s"` | Interval to look for due schedules |
+| config.scim | object | `{"enabled":false}` | SCIM provisioning |
+| config.scim.enabled | bool | `false` | Enable SCIM provisioning |
+| config.server | object | `{"docs":true,"host":"http://localhost","root":"/","strict":true,"trusted_proxies":[]}` | Settings of the web server |
+| config.server.docs | bool | `true` | Enable OpenAPI docs for the server |
+| config.server.host | string | `"http://localhost"` | Public URL of the server, also the base of the Dex issuer |
+| config.server.root | string | `"/"` | Root path for the server address |
+| config.server.strict | bool | `true` | Refuse unsafe combinations at start (more than one replica with SQLite or the embedded queue), otherwise they are only logged |
+| config.server.trusted_proxies | list | `[]` | Proxies whose forwarding headers are trusted |
+| config.state | object | `{"enabled":false,"inline_max":65536,"retain":10}` | Terraform and OpenTofu remote state |
+| config.state.enabled | bool | `false` | Serve the remote state |
+| config.state.inline_max | int | `65536` | Largest state kept inline in the database, in bytes |
+| config.state.retain | int | `10` | Versions of a state to keep |
+| config.tracing | object | `{"endpoint":null,"sample_ratio":0.1}` | OpenTelemetry export of traces |
+| config.tracing.endpoint | string | `nil` | OTLP/HTTP URL of the trace collector like http://otel-collector:4318, empty exports no traces, trace contexts are still propagated and logged |
+| config.tracing.sample_ratio | float | `0.1` | Share of new traces that is recorded, 0 to 1 |
+| config.upload | object | `{"bucket":null,"driver":"file","endpoint":null,"path":"/var/lib/gexec/uploads","pathstyle":false,"perms":"0755","proxy":true,"region":"us-east-1"}` | Storage of uploaded files |
+| config.upload.bucket | string | `nil` | Upload bucket |
+| config.upload.driver | string | `"file"` | Upload driver, file or s3 |
+| config.upload.endpoint | string | `nil` | Upload endpoint |
+| config.upload.path | string | `"/var/lib/gexec/uploads"` | Upload path |
+| config.upload.pathstyle | bool | `false` | Upload path style |
+| config.upload.perms | string | `"0755"` | Upload permission |
+| config.upload.proxy | bool | `true` | Upload proxy |
+| config.upload.region | string | `"us-east-1"` | Upload region |
+| fullnameOverride | string | `""` | Override the fullname |
+| httpRoute | object | `{"annotations":{},"enabled":false,"hostnames":["gexec.cluster.local"],"labels":{},"parentRefs":[],"rules":[{"matches":[{"path":{"type":"PathPrefix","value":"/"}}]}]}` | Route of the Gateway API to the server |
+| httpRoute.annotations | object | `{}` | Additional annotations for the http route |
+| httpRoute.enabled | bool | `false` | Enable http route from gateway API |
+| httpRoute.hostnames | list | `["gexec.cluster.local"]` | Hostnames used for the http route |
+| httpRoute.labels | object | `{}` | Additional labels for the http route |
+| httpRoute.parentRefs | list | `[]` | Parent refs to attach the http route |
+| httpRoute.rules | list | `[{"matches":[{"path":{"type":"PathPrefix","value":"/"}}]}]` | Rules used to define routing rules |
+| labels | object | `{}` | Define additional labels |
+| migrate | object | `{"annotations":{},"enabled":true,"image":{"pullPolicy":"IfNotPresent","repository":"ghcr.io/gexec/gexec-server","tag":null},"labels":{},"podSecurityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"resources":{"limits":{},"requests":{}},"securityContext":{"runAsNonRoot":true,"runAsUser":1337,"seccompProfile":{"type":"RuntimeDefault"}}}` | Settings of the migrate hook job, only rendered with a networked database |
+| migrate.annotations | object | `{}` | Additional annotations for the migrate hook job |
+| migrate.enabled | bool | `true` | Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install. The passwords come from the Secrets you keep (secrets.database.existingSecret, secrets.authz.existingSecret) or, when the chart makes them, from the Secret <release>-migrate that is a hook resource itself. Trade-off: the passwords are stored twice and that hook Secret stays until the next install or upgrade replaces it, keep the Secrets yourself to avoid both. |
+| migrate.image | object | `{"pullPolicy":"IfNotPresent","repository":"ghcr.io/gexec/gexec-server","tag":null}` | Image of the migrate job |
+| migrate.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy, Always, IfNotPresent or Never |
+| migrate.image.repository | string | `"ghcr.io/gexec/gexec-server"` | Image repository used by deployment |
+| migrate.image.tag | string | `nil` | Optional tag for the repository |
+| migrate.labels | object | `{}` | Additional labels for the migrate hook job |
+| migrate.podSecurityContext | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}` | Security context of the container |
+| migrate.resources | object | `{"limits":{},"requests":{}}` | Resources for the deployment |
+| migrate.securityContext | object | `{"runAsNonRoot":true,"runAsUser":1337,"seccompProfile":{"type":"RuntimeDefault"}}` | Security context of the pod |
+| nameOverride | string | `""` | Override the name |
+| persistence | object | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":null,"mountPath":"/var/lib/gexec","size":"5Gi","storageClass":null}` | Volume for the data of the standalone profile |
+| persistence.accessModes | list | `["ReadWriteOnce"]` | Access modes of the volume |
+| persistence.annotations | object | `{}` | Annotations for the claim |
+| persistence.enabled | bool | `true` | Create a volume for the data (SQLite files, local uploads, embedded queue), only used by the standalone profile |
+| persistence.existingClaim | string | `nil` | Existing claim to use instead of creating one |
+| persistence.mountPath | string | `"/var/lib/gexec"` | Path where the volume is mounted, everything below is writable |
+| persistence.size | string | `"5Gi"` | Size of the volume |
+| persistence.storageClass | string | `nil` | Storage class of the volume |
+| profile | string | `"standalone"` | Deployment profile, standalone or ha. standalone: one replica, everything embedded, one volume for the data. ha: several replicas, external database, queue and object storage; the chart refuses unsafe combinations for either profile. |
+| pullSecrets | list | `[]` | Names of pull secrets if using a private registry |
+| runner | object | `{"extraEnvVariables":[],"extraInitContainers":[],"extraSidecarContainers":[],"extraVolumeMounts":[],"extraVolumes":[],"image":{"pullPolicy":"IfNotPresent","repository":"ghcr.io/gexec/gexec-runner","tag":null},"metrics":{"enabled":true,"internalPort":8001,"port":8001,"serviceMonitor":{"annotations":{},"enabled":false,"honorLabels":false,"interval":null,"jobLabel":null,"labels":{},"metricRelabelings":[],"namespace":null,"relabelings":[],"scrapeTimeout":null}},"podAnnotations":{},"podDisruptionBudget":{"enabled":false,"maxUnavailable":1},"podSecurityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"replicas":1,"resources":{"limits":{},"requests":{}},"securityContext":{"runAsNonRoot":true,"runAsUser":1337,"seccompProfile":{"type":"RuntimeDefault"}},"service":{"annotations":{},"labels":{},"port":8081,"type":"ClusterIP"},"terminationGracePeriodSeconds":30}` | Settings of the runner deployment |
+| runner.extraEnvVariables | list | `[]` | Extra environment variables for driver |
+| runner.extraInitContainers | list | `[]` | List of extra init containers |
+| runner.extraSidecarContainers | list | `[]` | List of extra sidecar containers |
+| runner.extraVolumeMounts | list | `[]` | List of extra volume mounts |
+| runner.extraVolumes | list | `[]` | List of extra volumes |
+| runner.image | object | `{"pullPolicy":"IfNotPresent","repository":"ghcr.io/gexec/gexec-runner","tag":null}` | Image of the runner |
+| runner.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy |
+| runner.image.repository | string | `"ghcr.io/gexec/gexec-runner"` | Image repository used by deployment |
+| runner.image.tag | string | `nil` | Optional tag for the repository |
+| runner.metrics | object | `{"enabled":true,"internalPort":8001,"port":8001,"serviceMonitor":{"annotations":{},"enabled":false,"honorLabels":false,"interval":null,"jobLabel":null,"labels":{},"metricRelabelings":[],"namespace":null,"relabelings":[],"scrapeTimeout":null}}` | Metrics of the runner |
+| runner.metrics.enabled | bool | `true` | Enable metrics |
+| runner.metrics.internalPort | int | `8001` | Internal metrics port of the service |
+| runner.metrics.port | int | `8001` | Metrics port of the service |
+| runner.metrics.serviceMonitor | object | `{"annotations":{},"enabled":false,"honorLabels":false,"interval":null,"jobLabel":null,"labels":{},"metricRelabelings":[],"namespace":null,"relabelings":[],"scrapeTimeout":null}` | ServiceMonitor of the Prometheus operator for the runner |
+| runner.metrics.serviceMonitor.annotations | object | `{}` | Additional annotations for the service monitor |
+| runner.metrics.serviceMonitor.enabled | bool | `false` | Enable service monitor |
+| runner.metrics.serviceMonitor.honorLabels | bool | `false` | HonorLabels chooses the metric’s labels on collisions with target labels |
+| runner.metrics.serviceMonitor.interval | string | `nil` | Interval at which metrics should be scraped |
+| runner.metrics.serviceMonitor.jobLabel | string | `nil` | Optional job label for the target service in Prometheus |
+| runner.metrics.serviceMonitor.labels | object | `{}` | Additional labels for the service monitor |
+| runner.metrics.serviceMonitor.metricRelabelings | list | `[]` | List of metric relabel configs to apply to samples before ingestion |
+| runner.metrics.serviceMonitor.namespace | string | `nil` | Namespace for ServiceMonitor, defaults to release namespace |
+| runner.metrics.serviceMonitor.relabelings | list | `[]` | List of relabel configs to apply to samples before scraping |
+| runner.metrics.serviceMonitor.scrapeTimeout | string | `nil` | Timeout after which the scrape is ended |
+| runner.podAnnotations | object | `{}` | Annotations specific for the pod |
+| runner.podDisruptionBudget | object | `{"enabled":false,"maxUnavailable":1}` | Pod disruption budget of the runner. It only keeps capacity during drains, it cannot protect a running job: once the eviction is allowed the pod gets SIGTERM, the runner gives its jobs and its output flush terminationGracePeriodSeconds, then the job is cut off and the lease watchdog of the server requeues it |
+| runner.podDisruptionBudget.enabled | bool | `false` | Create a pod disruption budget, only with two or more replicas; with a single replica nothing is rendered instead of a budget that would block every drain |
+| runner.podDisruptionBudget.maxUnavailable | int | `1` | Maximum of unavailable pods |
+| runner.podSecurityContext | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}` | Security context for the pod |
+| runner.replicas | int | `1` | Replicas for the deployment |
+| runner.resources | object | `{"limits":{},"requests":{}}` | Resources for the deployment |
+| runner.securityContext | object | `{"runAsNonRoot":true,"runAsUser":1337,"seccompProfile":{"type":"RuntimeDefault"}}` | Security context for the deployment |
+| runner.service | object | `{"annotations":{},"labels":{},"port":8081,"type":"ClusterIP"}` | Service of the runner, only for its metrics |
+| runner.service.annotations | object | `{}` | Additional annotations for the service |
+| runner.service.labels | object | `{}` | Additional labels for the service |
+| runner.service.port | int | `8081` | Port of the service |
+| runner.service.type | string | `"ClusterIP"` | Type of the service |
+| runner.terminationGracePeriodSeconds | int | `30` | Seconds the kubelet waits after SIGTERM before it kills the pod, at least the job grace plus the flush grace of the runner (15s and 5s) |
+| secrets | object | `{"admin":{"existingSecret":null,"password":null,"passwordKey":"password"},"authz":{"existingSecret":null,"password":null,"passwordKey":"password","token":null,"tokenKey":"token"},"database":{"existingSecret":null,"password":null,"passwordKey":"password"},"encrypt":{"existingSecret":null,"passphrase":null,"passphraseKey":"passphrase"},"metrics":{"existingSecret":null,"token":null,"tokenKey":"token"},"providers":{"existingSecret":null},"queue":{"existingSecret":null,"password":null,"passwordKey":"password","token":null,"tokenKey":"token"},"ratelimit":{"existingSecret":null,"password":null,"passwordKey":"password"},"runner":{"existingSecret":null,"token":null,"tokenKey":"token"},"scim":{"existingSecret":null,"token":null,"tokenKey":"token"},"upload":{"access":null,"accessKey":"access","existingSecret":null,"secret":null,"secretKey":"secret"}}` | Sources of the secret values |
+| secrets.admin | object | `{"existingSecret":null,"password":null,"passwordKey":"password"}` | Password of the bootstrap admin |
+| secrets.admin.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.admin.password | string | `nil` | Password of the admin user, generated if empty |
+| secrets.admin.passwordKey | string | `"password"` | Key within the secret to use |
+| secrets.authz | object | `{"existingSecret":null,"password":null,"passwordKey":"password","token":null,"tokenKey":"token"}` | Credentials of the embedded authorization datastore or of an external OpenFGA |
+| secrets.authz.existingSecret | string | `nil` | Existing secret to use instead of values |
+| secrets.authz.password | string | `nil` | Password of the datastore of the embedded OpenFGA |
+| secrets.authz.passwordKey | string | `"password"` | Key within the secret for the password |
+| secrets.authz.token | string | `nil` | Token of an external OpenFGA |
+| secrets.authz.tokenKey | string | `"token"` | Key within the secret for the token |
+| secrets.database | object | `{"existingSecret":null,"password":null,"passwordKey":"password"}` | Password of the database, not needed for sqlite3 |
+| secrets.database.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.database.password | string | `nil` | Password of the database |
+| secrets.database.passwordKey | string | `"password"` | Key within the secret to use |
+| secrets.encrypt | object | `{"existingSecret":null,"passphrase":null,"passphraseKey":"passphrase"}` | Encryption of secrets at rest |
+| secrets.encrypt.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.encrypt.passphrase | string | `nil` | Passphrase, generated if empty. Keep it, a lost passphrase makes encrypted values unreadable. |
+| secrets.encrypt.passphraseKey | string | `"passphrase"` | Key within the secret to use |
+| secrets.metrics | object | `{"existingSecret":null,"token":null,"tokenKey":"token"}` | Token that protects the metrics endpoint |
+| secrets.metrics.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.metrics.token | string | `nil` | Token of the metrics endpoint, not protected if empty |
+| secrets.metrics.tokenKey | string | `"token"` | Key within the secret to use |
+| secrets.providers | object | `{"existingSecret":null}` | Secrets the authentication providers refer to |
+| secrets.providers.existingSecret | string | `nil` | Existing secret whose keys are mounted as files below /etc/secrets/providers, refer to them from auth.providers with file:///etc/secrets/providers/<key> |
+| secrets.queue | object | `{"existingSecret":null,"password":null,"passwordKey":"password","token":null,"tokenKey":"token"}` | Credentials of an external queue |
+| secrets.queue.existingSecret | string | `nil` | Existing secret to use instead of values |
+| secrets.queue.password | string | `nil` | Password of the external queue |
+| secrets.queue.passwordKey | string | `"password"` | Key within the secret for the password, empty to not use one |
+| secrets.queue.token | string | `nil` | Token of the external queue |
+| secrets.queue.tokenKey | string | `"token"` | Key within the secret for the token, empty to not use one |
+| secrets.ratelimit | object | `{"existingSecret":null,"password":null,"passwordKey":"password"}` | Password of the Redis of the rate limiter |
+| secrets.ratelimit.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.ratelimit.password | string | `nil` | Password of Redis |
+| secrets.ratelimit.passwordKey | string | `"password"` | Key within the secret for the password, empty to not use one |
+| secrets.runner | object | `{"existingSecret":null,"token":null,"tokenKey":"token"}` | Token of the runner, mounted into the runner only |
+| secrets.runner.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.runner.token | string | `nil` | Token of the runner, generated if empty |
+| secrets.runner.tokenKey | string | `"token"` | Key within the secret for the token |
+| secrets.scim | object | `{"existingSecret":null,"token":null,"tokenKey":"token"}` | Token of the SCIM client |
+| secrets.scim.existingSecret | string | `nil` | Existing secret to use instead of a value |
+| secrets.scim.token | string | `nil` | Token of the SCIM client, generated if empty |
+| secrets.scim.tokenKey | string | `"token"` | Key within the secret to use |
+| secrets.upload | object | `{"access":null,"accessKey":"access","existingSecret":null,"secret":null,"secretKey":"secret"}` | Credentials of the object storage |
+| secrets.upload.access | string | `nil` | Access key of the object storage |
+| secrets.upload.accessKey | string | `"access"` | Key within the secret for the access key |
+| secrets.upload.existingSecret | string | `nil` | Existing secret to use instead of values |
+| secrets.upload.secret | string | `nil` | Secret key of the object storage |
+| secrets.upload.secretKey | string | `"secret"` | Key within the secret for the secret key |
+| server | object | `{"affinity":{},"extraEnvVariables":[],"extraInitContainers":[],"extraSidecarContainers":[],"extraVolumeMounts":[],"extraVolumes":[],"image":{"pullPolicy":"IfNotPresent","repository":"ghcr.io/gexec/gexec-server","tag":null},"metrics":{"enabled":true,"internalPort":8000,"port":8000,"serviceMonitor":{"annotations":{},"enabled":false,"honorLabels":false,"interval":null,"jobLabel":null,"labels":{},"metricRelabelings":[],"namespace":null,"relabelings":[],"scrapeTimeout":null}},"nodeSelector":{},"podAnnotations":{},"podDisruptionBudget":{"enabled":true,"minAvailable":1},"podSecurityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"replicas":1,"resources":{"limits":{},"requests":{}},"securityContext":{"fsGroup":1337,"runAsNonRoot":true,"runAsUser":1337,"seccompProfile":{"type":"RuntimeDefault"}},"service":{"annotations":{},"labels":{},"port":8080,"type":"ClusterIP"},"tolerations":[]}` | Settings of the server deployment |
+| server.affinity | object | `{}` | Affinity for the pod, the ha profile adds a preferred pod anti-affinity across nodes if empty |
+| server.extraEnvVariables | list | `[]` | Extra environment variables for the container |
+| server.extraInitContainers | list | `[]` | List of extra init containers |
+| server.extraSidecarContainers | list | `[]` | List of extra sidecar containers |
+| server.extraVolumeMounts | list | `[]` | List of extra volume mounts |
+| server.extraVolumes | list | `[]` | List of extra volumes |
+| server.image | object | `{"pullPolicy":"IfNotPresent","repository":"ghcr.io/gexec/gexec-server","tag":null}` | Image of the server |
+| server.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy, Always, IfNotPresent or Never |
+| server.image.repository | string | `"ghcr.io/gexec/gexec-server"` | Image repository used by deployment |
+| server.image.tag | string | `nil` | Optional tag for the repository |
+| server.metrics | object | `{"enabled":true,"internalPort":8000,"port":8000,"serviceMonitor":{"annotations":{},"enabled":false,"honorLabels":false,"interval":null,"jobLabel":null,"labels":{},"metricRelabelings":[],"namespace":null,"relabelings":[],"scrapeTimeout":null}}` | Metrics of the server |
+| server.metrics.enabled | bool | `true` | Enable metrics |
+| server.metrics.internalPort | int | `8000` | Internal metrics port of the service |
+| server.metrics.port | int | `8000` | Metrics port of the service |
+| server.metrics.serviceMonitor | object | `{"annotations":{},"enabled":false,"honorLabels":false,"interval":null,"jobLabel":null,"labels":{},"metricRelabelings":[],"namespace":null,"relabelings":[],"scrapeTimeout":null}` | Service monitor of the Prometheus operator |
+| server.metrics.serviceMonitor.annotations | object | `{}` | Additional annotations for the service monitor |
+| server.metrics.serviceMonitor.enabled | bool | `false` | Enable service monitor |
+| server.metrics.serviceMonitor.honorLabels | bool | `false` | HonorLabels chooses the metric’s labels on collisions with target labels |
+| server.metrics.serviceMonitor.interval | string | `nil` | Interval at which metrics should be scraped |
+| server.metrics.serviceMonitor.jobLabel | string | `nil` | Optional job label for the target service in Prometheus |
+| server.metrics.serviceMonitor.labels | object | `{}` | Additional labels for the service monitor |
+| server.metrics.serviceMonitor.metricRelabelings | list | `[]` | List of metric relabel configs to apply to samples before ingestion |
+| server.metrics.serviceMonitor.namespace | string | `nil` | Namespace for ServiceMonitor, defaults to release namespace |
+| server.metrics.serviceMonitor.relabelings | list | `[]` | List of relabel configs to apply to samples before scraping |
+| server.metrics.serviceMonitor.scrapeTimeout | string | `nil` | Timeout after which the scrape is ended |
+| server.nodeSelector | object | `{}` | Node selector for the pod |
+| server.podAnnotations | object | `{}` | Annotations specific for the pod |
+| server.podDisruptionBudget | object | `{"enabled":true,"minAvailable":1}` | Pod disruption budget of the server |
+| server.podDisruptionBudget.enabled | bool | `true` | Create a pod disruption budget, only with the ha profile and more than one replica |
+| server.podDisruptionBudget.minAvailable | int | `1` | Minimum of available pods |
+| server.podSecurityContext | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}` | Security context of the container |
+| server.replicas | int | `1` | Replicas for the deployment, must be 1 in the standalone profile |
+| server.resources | object | `{"limits":{},"requests":{}}` | Resources for the deployment |
+| server.securityContext | object | `{"fsGroup":1337,"runAsNonRoot":true,"runAsUser":1337,"seccompProfile":{"type":"RuntimeDefault"}}` | Security context of the pod |
+| server.service | object | `{"annotations":{},"labels":{},"port":8080,"type":"ClusterIP"}` | Service of the server |
+| server.service.annotations | object | `{}` | Additional annotations for the service |
+| server.service.labels | object | `{}` | Additional labels for the service |
+| server.service.port | int | `8080` | Port of the service |
+| server.service.type | string | `"ClusterIP"` | Type of the service |
+| server.tolerations | list | `[]` | Tolerations for the pod |
+| serviceAccount | object | `{"annotations":{},"create":true,"name":""}` | Service account of the pods |
+| serviceAccount.annotations | object | `{}` | Define annotations for the service account |
+| serviceAccount.create | bool | `true` | Create a new service account |
+| serviceAccount.name | string | `""` | Optional name for an existing service account |
+| updateStrategy | object | `{}` | Update strategy for deployment, empty selects Recreate for the standalone profile (a ReadWriteOnce volume cannot be attached twice) and RollingUpdate for the ha profile |

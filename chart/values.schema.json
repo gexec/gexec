@@ -413,7 +413,7 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "description": "Create a pod disruption budget, only with two or more replicas"
+              "description": "Create a pod disruption budget, only with two or more replicas; with a single replica nothing is rendered instead of a budget that would block every drain"
             },
             "maxUnavailable": {
               "type": "integer",
@@ -422,7 +422,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Pod disruption budget of the runner. It only keeps capacity during drains, it cannot protect a running job"
+          "description": "Pod disruption budget of the runner. It only keeps capacity during drains, it cannot protect a running job: once the eviction is allowed the pod gets SIGTERM, the runner gives its jobs and its output flush terminationGracePeriodSeconds, then the job is cut off and the lease watchdog of the server requeues it"
         },
         "image": {
           "type": "object",
@@ -649,7 +649,7 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install, see the chart README."
+          "description": "Run the database migrations as a Helm hook (pre-install, pre-upgrade) before the pods start. The hook is configured by environment variables from the values of config.database, because the ConfigMap and the Secrets of the release do not exist yet on the first install. The passwords come from the Secrets you keep (secrets.database.existingSecret, secrets.authz.existingSecret) or, when the chart makes them, from the Secret <release>-migrate that is a hook resource itself. Trade-off: the passwords are stored twice and that hook Secret stays until the next install or upgrade replaces it, keep the Secrets yourself to avoid both."
         },
         "annotations": {
           "type": "object",
@@ -1674,7 +1674,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "The configuration file, rendered from these keys"
+      "description": "The configuration file, rendered from these keys. Computed by the chart and not to be set here: server.addr, server.replicas, metrics.addr, log.pretty, log.color and auth.config."
     },
     "secrets": {
       "type": "object",

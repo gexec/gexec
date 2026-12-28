@@ -66,6 +66,11 @@ tasks:
     cmds:
       - mise run chart:lint
 
+  chart:docs:
+    desc: Generate chart/README.md with helm-docs
+    cmds:
+      - mise run chart:docs
+
   chart:valid:
     desc: Validate the rendered chart and check that bad values are refused
     cmds:
