@@ -38,6 +38,12 @@ type env struct {
 	srv     *httptest.Server
 	project *model.Project
 	runner  *model.Runner
+
+	// away makes the server refuse runner connections, which is how a test
+	// holds a runner offline: a runner whose connection is dropped otherwise
+	// reconnects within milliseconds and the offline state is gone before a
+	// test can look at it.
+	away atomic.Bool
 }
 
 func newEnv(t *testing.T) *env {
@@ -103,11 +109,21 @@ func newEnv(t *testing.T) *env {
 	runner, err := storage.Runners.ShowByTokenHash(ctx, model.HashToken(store.DemoRunnerToken))
 	require.NoError(t, err)
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/runners/connect", hub.ServeWS)
+	e := &env{t: t, storage: storage, hub: hub, project: project, runner: runner}
 
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/runners/connect", func(w http.ResponseWriter, r *http.Request) {
+		if e.away.Load() {
+			http.Error(w, "away", http.StatusServiceUnavailable)
+
+			return
+		}
+
+		hub.ServeWS(w, r)
+	})
+
+	e.srv = httptest.NewServer(mux)
+	t.Cleanup(e.srv.Close)
 
 	// Runs first: end the connections while the database is still there.
 	t.Cleanup(func() {
@@ -115,7 +131,7 @@ func newEnv(t *testing.T) *env {
 		time.Sleep(100 * time.Millisecond)
 	})
 
-	return &env{t: t, storage: storage, hub: hub, srv: srv, project: project, runner: runner}
+	return e
 }
 
 func (e *env) newExecution() *model.Execution {
@@ -398,14 +414,17 @@ func TestAJobSurvivesTheConnectionDroppingAndNothingGetsLostOrDoubled(t *testing
 	e.waitOutput(execution.ID, "line1")
 	e.waitStatus(execution.ID, model.ExecutionStatusRunning)
 
-	// The server drops all connections. The runner is gone for the server,
-	// the job goes on.
+	// The server drops all connections and stays unreachable. The runner is
+	// gone for the server, the job goes on.
+	e.away.Store(true)
 	e.hub.Close()
 	e.waitRunner("offline")
 
 	require.Equal(t, model.ExecutionStatusRunning, e.status(execution.ID), "the job is not failed because of a dropped connection")
 
+	// The job is over when the runner comes back, which reports it.
 	close(release)
+	e.away.Store(false)
 
 	e.waitStatus(execution.ID, model.ExecutionStatusSuccess)
 
@@ -446,12 +465,13 @@ func TestAJobFinishingWhileDisconnectedIsReportedAfterReconnecting(t *testing.T)
 	e.waitStatus(execution.ID, model.ExecutionStatusRunning)
 
 	// Keep the runner from coming back until the job is over, by taking
-	// the server away for a moment.
-	e.srv.Config.SetKeepAlivesEnabled(false)
+	// the server away.
+	e.away.Store(true)
 	e.hub.Close()
 	e.waitRunner("offline")
 
 	close(release)
+	e.away.Store(false)
 
 	e.waitStatus(execution.ID, model.ExecutionStatusSuccess)
 	e.waitOutput(execution.ID, "done while away")
