@@ -362,7 +362,7 @@ migrate:
   # before the pods start. With the hook the server does not migrate on start
   # (database.migrate is false), which is required with more than one replica.
   # Only rendered with a networked database, SQLite keeps the built-in
-  # migrations. The hook is configured by environment variables from
+  # migrations, and so does an embedded authz datastore on SQLite. The hook is configured by environment variables from
   # the values of config.database, because the ConfigMap and the Secrets of the
   # release do not exist yet on the first install. The passwords come from the
   # Secrets you keep (secrets.database.existingSecret, secrets.authz.existingSecret)
@@ -418,7 +418,7 @@ migrate:
 # -- (object) The configuration file, rendered from these keys. Computed by the
 # chart and not to be set here: server.addr, server.replicas, metrics.addr,
 # log.pretty, log.color, auth.config and database.migrate (false when the migrate
-# hook job runs, true for the built-in migrations of a single node).
+# hook job runs and prepares everything, true for the built-in migrations).
 config:
   # -- (object) Settings of the web server
   server:
@@ -534,7 +534,9 @@ config:
     # -- (string) Driver of the embedded datastore (sqlite3, mysql, mariadb,
     # postgres, postgresql). With more than one replica use a networked driver
     # pointed at the SAME database for every replica, or mode external. The
-    # store and model are bootstrapped once by the migrate hook job.
+    # store and model of a networked datastore are prepared once by the migrate
+    # hook job. A SQLite file lives in the pod, the job cannot prepare it, so
+    # the server keeps the built-in migrations then.
     driver: sqlite3
 
     # -- (string) Authorization datastore address (networked embedded drivers only)

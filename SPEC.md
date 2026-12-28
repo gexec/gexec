@@ -1046,9 +1046,11 @@ Because Kubernetes replica count is not visible to the process, the chart sets
   regular object of the release. With the hook the chart renders
   `database.migrate: false` into the server configuration (a computed key), so
   the server waits for the job instead of migrating; without it (SQLite on one
-  volume, or `migrate.enabled=false` with one replica) the built-in migrations
-  stay on. More than one replica without the hook job is refused at render time.
-  The job also prepares the embedded authorization datastore.
+  volume, `migrate.enabled=false` with one replica, or an embedded authorization
+  datastore on SQLite, a file in the pod that the job cannot prepare) the
+  built-in migrations stay on. More than one replica without the hook job is
+  refused at render time. The job also prepares the embedded authorization
+  datastore.
 - **Template layout** (the same in every chart of the platform): `_helpers.tpl`,
   `_config.tpl` (rendering of the file, the secrets catalogue, checksums,
   mounts), `_project.tpl` (hot keys, extra secret groups, computed settings),
