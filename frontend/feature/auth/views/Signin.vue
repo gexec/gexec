@@ -1,131 +1,105 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import OauthProviders from '../components/oauth-providers'
-import { loginAuth } from '../../../client'
-import { useAuthStore } from '../store/auth'
-import { useRoute, useRouter } from 'vue-router'
 import { safeRedirect } from '@/lib/utils'
-import * as z from 'zod'
-import { useForm } from 'vee-validate'
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { computed, unref } from 'vue'
-import { toast } from '@/components/ui/toast'
+import type { AuthIssuer } from '../../../client'
+import { useAuthStore } from '../store/auth'
 
-const { signInUser } = useAuthStore()
+const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
+const authStore = useAuthStore()
 
-const formSchema = z.object({
-  username: z.string().min(2).max(255),
-  password: z.string().min(6).max(255),
-})
+const issuers = ref<AuthIssuer[]>([])
+const loading = ref(true)
+const failed = ref(false)
+const working = ref(false)
 
-const { handleSubmit, isSubmitting, isValidating, errors, values } = useForm({
-  validationSchema: formSchema,
-})
+async function signIn(issuer: AuthIssuer) {
+  working.value = true
+  failed.value = false
 
-const isSubmitDisabled = computed(() => {
-  return (
-    unref(isSubmitting) ||
-    unref(isValidating) ||
-    unref(errors).password ||
-    unref(errors).username ||
-    !values.username ||
-    !values.password
-  )
-})
-
-const onSubmit = handleSubmit(async (values, actions) => {
   try {
-    const { data, error } = await loginAuth({
-      body: values as Required<typeof values>,
-    })
-
-    if (error?.status === 401) {
-      actions.setErrors({
-        username: 'Invalid username or password',
-      })
-      return
-    }
-
-    if (error) {
-      console.error(error)
-      toast({
-        title: 'An error occurred',
-        description:
-          'We have encountered an unexpected issue while signing you in. Try again later.',
-        variant: 'destructive',
-      })
-
-      return
-    }
-
-    signInUser(data.token)
-    await router.replace(safeRedirect(route.query.redirect))
+    await authStore.startSignIn(issuer, safeRedirect(route.query.redirect))
   } catch (error) {
     console.error(error)
-    toast({
-      title: 'An error occurred',
-      description:
-        'We have encountered an unexpected issue while signing you in. Try again later.',
-      variant: 'destructive',
-    })
+    failed.value = true
+    working.value = false
   }
-})
+}
+
+async function load() {
+  loading.value = true
+  failed.value = false
+
+  try {
+    issuers.value = await authStore.issuers()
+
+    // A single issuer needs no choice, unless the session just ended, then the
+    // user decides to sign in again, which avoids a loop with an issuer that
+    // is still signed in while this server refuses the user.
+    if (issuers.value.length === 1 && route.query.reason !== 'expired') {
+      await signIn(issuers.value[0])
+    }
+  } catch (error) {
+    console.error(error)
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 </script>
 
 <template>
   <div class="min-h-dvh flex items-center justify-center">
     <Card class="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle class="text-2xl text-center">Welcome back</CardTitle>
+        <CardTitle class="text-2xl text-center">{{
+          t('auth.welcome')
+        }}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <form @submit="onSubmit">
-          <div class="grid gap-4">
-            <FormField v-slot="{ componentField }" name="username">
-              <FormItem>
-                <FormLabel>Username</FormLabel>
-                <FormControl>
-                  <Input
-                    type="text"
-                    autocomplete="username"
-                    v-bind="componentField"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            </FormField>
+      <CardContent class="grid gap-4">
+        <p
+          v-if="route.query.reason === 'expired'"
+          class="text-center text-sm text-muted-foreground"
+        >
+          {{ t('auth.expired') }}
+        </p>
 
-            <FormField v-slot="{ componentField }" name="password">
-              <FormItem>
-                <FormLabel>Password</FormLabel>
-                <FormControl>
-                  <Input
-                    type="password"
-                    autocomplete="current-password"
-                    v-bind="componentField"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            </FormField>
-            <Button type="submit" class="w-full" :disabled="isSubmitDisabled"
-              >Sign in</Button
-            >
+        <p v-if="loading" class="text-center text-sm" aria-live="polite">
+          {{ t('common.loading') }}
+        </p>
 
-            <div class="text-center text-sm text-gray-500 my-4">Or</div>
-            <OauthProviders />
-          </div>
-        </form>
+        <template v-else-if="failed">
+          <p role="alert" class="text-center text-sm text-destructive">
+            {{ t('auth.signin_failed') }}
+          </p>
+          <Button variant="outline" @click="load">{{
+            t('auth.try_again')
+          }}</Button>
+        </template>
+
+        <p
+          v-else-if="issuers.length === 0"
+          class="text-center text-sm text-muted-foreground"
+        >
+          {{ t('auth.no_issuers') }}
+        </p>
+
+        <Button
+          v-for="issuer in issuers"
+          v-else
+          :key="issuer.name"
+          class="w-full"
+          :disabled="working"
+          @click="signIn(issuer)"
+        >
+          {{ t('auth.sign_in_with', { name: issuer.display || issuer.name }) }}
+        </Button>
       </CardContent>
     </Card>
   </div>

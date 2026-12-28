@@ -12,7 +12,7 @@ const routes = [
   },
   {
     name: 'callback',
-    path: '/auth/callback/:redirect_token',
+    path: '/auth/callback',
     component: () => import('../feature/auth/views/Callback.vue'),
   },
 
@@ -167,6 +167,9 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const authStore = useAuthStore()
   const projectsStore = useProjectsStore()
+
+  // A session of this tab is restored before the first decision.
+  await authStore.init()
 
   if (!unref(authStore.isAuthenticated) && to.path === '/') {
     return {

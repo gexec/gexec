@@ -33,6 +33,18 @@
     "title": "Zugriffstokens",
     "token": "Token"
   },
+  "auth": {
+    "callback_failed": "Die Anmeldung konnte nicht abgeschlossen werden.",
+    "callback_incomplete": "Die Antwort der Anmeldung ist unvollständig.",
+    "expired": "Die Sitzung ist beendet, bitte erneut anmelden.",
+    "no_issuers": "Es ist keine Anmeldemethode konfiguriert.",
+    "please_wait": "Bitte warten, die Anmeldung wird abgeschlossen.",
+    "sign_in_with": "Anmelden mit {name}",
+    "signin_failed": "Die Anmeldung ist gerade nicht möglich.",
+    "signing_in": "Anmeldung",
+    "try_again": "Erneut versuchen",
+    "welcome": "Willkommen zurück"
+  },
   "common": {
     "actions": "Aktionen",
     "error": "Ein Fehler ist aufgetreten",

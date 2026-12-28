@@ -33,6 +33,18 @@
     "title": "Access tokens",
     "token": "Token"
   },
+  "auth": {
+    "callback_failed": "The sign in could not be completed.",
+    "callback_incomplete": "The sign in answer is incomplete.",
+    "expired": "Your session has ended, sign in again.",
+    "no_issuers": "No sign in method is configured.",
+    "please_wait": "Please wait while the sign in is completed.",
+    "sign_in_with": "Sign in with {name}",
+    "signin_failed": "Signing in is not possible right now.",
+    "signing_in": "Signing in",
+    "try_again": "Try again",
+    "welcome": "Welcome back"
+  },
   "common": {
     "actions": "Actions",
     "error": "An error occurred",
