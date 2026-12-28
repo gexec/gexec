@@ -802,7 +802,12 @@ Compose files in `hack/compose/`:
   (`initial` never overwrites, `enforce` applies on every start). There is no
   default password: never reintroduce one in flags, tests or examples.
 - Never store, log or return a password. It is hashed (bcrypt) in the request
-  that carries it and handed to Dex's storage.
+  that carries it and handed to Dex's storage. The one exception: a new
+  bootstrap admin without `admin.password` gets a password from `pkg/secret`
+  that is written once to stdout (stderr for `token create`) and never through
+  `slog`; an existing admin changes only with `enforce` and a set
+  `admin.password`. Use `pkg/secret` for every generated secret, never a
+  hand-rolled generator.
 - Headless scripting: `gexec-server token create --name <n>` (also `list`, `revoke <id>`; `--user`, `--scope`, `--expires`) prints only a personal access token and uses `Tokens.Issue`, the rule of the API; it needs the database only.
 - Local users are managed with `gexec-server user` (list, show, create, update,
   delete, activate, deactivate, password, admin grant/revoke). Keep it on the
