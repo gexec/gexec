@@ -702,7 +702,11 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
 4. Give the operation an `x-authz` rule in `openapi/v1.yaml` (a test fails without one). There is
    no route to add: `pkg/router` registers the routes from the generated server interface and
    `pkg/api/v1/authorize.go` enforces the rule and loads the records of the path.
-   `gexec-server routes [--format table|json]` prints the route table.
+   `gexec-server routes [--format table|json]` prints the route table. The order of the checks, the
+   strict validation of the rules at start and the rule that user routes address people only are in
+   `SPEC.md` 8.3; `pkg/api/v1/resources.go` is the one repository specific file (loader, object
+   types, `Identify`). A migration creates a table in its final shape; never add an `ALTER` migration
+   for a column that exists only on an unreleased branch.
    `session: true` in the rule marks an operation that hands out or manages credentials (token
    management, refreshing a session): a request with an access token (`gxt_`) is refused there with
    403, a session passes on to the rule; it is invalid on a public operation. A denied resource

@@ -610,6 +610,20 @@ Every added permission needs a row in the role matrix test (§19.1).
 
 ### 8.3 Enforcement
 
+One order, in this sequence: authenticate (401), the `session` rule (403 for an
+access token), the read scope of a token (403), refuse a non-admin on a platform
+object (403, before anything is loaded), load the records of the path through
+the loader (404; a path may name a record by slug or id, relations are asked for
+the id through `Identify`), then the relation checks with `also` (404 when
+denied, 503 when the backend cannot decide). The rules are validated strictly at
+start and all problems are listed: unknown keys, object types and relations the
+model does not have, path parameters the path lacks, a security that does not
+match `public`, `session` on a public operation. A user route
+(`/users/{user_id}`) only addresses people; a service account id there answers
+404, service accounts are reached through `/service-accounts`. Identifiers of
+every table are 26 character ULIDs. The router returns an error when the contract
+cannot be loaded and the start command exits through `common.Fail`.
+
 - Every OpenAPI operation declares its relation through `x-authz`
   (`{relation, object}` derived from path parameters, or `{public: true}`); a
   test fails when one is missing; the middleware `Authorizer`
@@ -1285,6 +1299,7 @@ signatures, goreleaser binaries, release notes from conventional commits
 | 2026-12-28 | The embedded Dex always stores in the main database through `pkg/authn/dex/store`, our own implementation of Dex's `storage.Storage` on bun (SQLite, PostgreSQL, MariaDB) on the table `dex_objects`, so no Dex SQL storage, no `mattn/go-sqlite3` and no CGO are involved. The keys `auth.dex.storage.*` and the `<db>.dex` file are gone. Dex's conformance suite must pass against it on all three databases; a Dex update that changes the `Storage` interface fails the build on purpose. |
 | 2026-12-28 | The look of the embedded Dex (name, logo, favicon, theme) is fixed by the project and not configurable: the keys `auth.dex.theme.*` are gone. The pages show the product name, the logo and favicon are embedded assets served from the Dex mount under `theme/`. |
 | 2026-12-28 | The bootstrap admin respects `admin.password_policy`: a new admin always gets a password, `admin.password` or a generated one (`pkg/secret.Generate(24)`) that is printed once to stdout (stderr for `token create`) and never logged, which deliberately relaxes 'never print a password' for exactly this case; an existing admin changes only with `enforce` and a set `admin.password`. The chart always generates `admin.password` into a Secret; without it read the first start's output (`kubectl logs`). |
+| 2026-12-28 | Authorization has one strict order (authenticate, session, platform refusal, load records, relations by id) and one strict rule validation at start; user routes address people only; migrations create every table in its final shape (no ALTER for branch-introduced columns); dead letters redact credentials in the error text. |
 
 ### 20.3 Open questions
 
