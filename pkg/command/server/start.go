@@ -379,7 +379,7 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 				jobs.Job{
 					Name:  "cleanup",
 					Every: cleanupInterval,
-					Run:   storage.Users.CleanupRedirectTokens,
+					Run:   storage.Tokens.Cleanup,
 				},
 				jobs.Job{
 					Name:  "watchdog",

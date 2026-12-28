@@ -20,6 +20,7 @@ security:
   - Header: []
   - Bearer: []
   - Basic: []
+  - Token: []
 
 paths:
   /auth/{provider}/request:
@@ -153,6 +154,7 @@ paths:
       operationId: "RefreshAuth"
       x-authz:
         authenticated: true
+        session: true
       tags:
         - "auth"
       responses:
@@ -185,6 +187,7 @@ paths:
       operationId: "TokenProfile"
       x-authz:
         authenticated: true
+        session: true
       tags:
         - "profile"
       responses:
@@ -2866,6 +2869,218 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /profile/tokens:
+    get:
+      summary: "Fetch the access tokens of the current user"
+      operationId: "ListProfileTokens"
+      x-authz:
+        authenticated: true
+        session: true
+      tags:
+        - "profile"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokensResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      summary: "Create an access token for the current user"
+      operationId: "CreateProfileToken"
+      x-authz:
+        authenticated: true
+        session: true
+      tags:
+        - "profile"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokenCreatedResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /profile/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of the current user"
+      operationId: "DeleteProfileToken"
+      x-authz:
+        authenticated: true
+        session: true
+      tags:
+        - "profile"
+      parameters:
+        - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts:
+    get:
+      summary: "Fetch all service accounts"
+      operationId: "ListServiceAccounts"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/SearchQueryParam"
+        - $ref: "#/components/parameters/SortColumnParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+        - $ref: "#/components/parameters/PagingLimitParam"
+        - $ref: "#/components/parameters/PagingOffsetParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountsResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      summary: "Create a service account"
+      operationId: "CreateServiceAccount"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "service-account"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateServiceAccountBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}:
+    put:
+      summary: "Update a service account"
+      operationId: "UpdateServiceAccount"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      requestBody:
+        $ref: "#/components/requestBodies/UpdateServiceAccountBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/ServiceAccountResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      summary: "Delete a service account and its tokens"
+      operationId: "DeleteServiceAccount"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}/tokens:
+    get:
+      summary: "Fetch the access tokens of a service account"
+      operationId: "ListServiceAccountTokens"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+        session: true
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokensResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      summary: "Create an access token for a service account"
+      operationId: "CreateServiceAccountToken"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+        session: true
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+      requestBody:
+        $ref: "#/components/requestBodies/CreateAccessTokenBody"
+      responses:
+        "200":
+          $ref: "#/components/responses/AccessTokenCreatedResponse"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /service-accounts/{service_account_id}/tokens/{token_id}:
+    delete:
+      summary: "Revoke an access token of a service account"
+      operationId: "DeleteServiceAccountToken"
+      x-authz:
+        relation: "admin"
+        object: "platform:gexec"
+        session: true
+      tags:
+        - "service-account"
+      parameters:
+        - $ref: "#/components/parameters/ServiceAccountParam"
+        - $ref: "#/components/parameters/AccessTokenParam"
+      responses:
+        "200":
+          $ref: "#/components/responses/SuccessMessage"
+        "403":
+          $ref: "#/components/responses/NotAuthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
 components:
   securitySchemes:
     Header:
@@ -2878,6 +3093,11 @@ components:
     Basic:
       type: http
       scheme: basic
+    Token:
+      type: http
+      scheme: bearer
+      bearerFormat: gxt
+      description: "Personal or service account access token, starts with gxt_"
 
   parameters:
     SearchQueryParam:
@@ -3086,6 +3306,24 @@ components:
       x-example: "jdoe"
       x-go-name: "UserID"
 
+    AccessTokenParam:
+      in: "path"
+      name: "token_id"
+      description: "An access token identifier"
+      schema:
+        type: "string"
+      required: true
+      x-example: "01JABCDEF"
+      x-go-name: "TokenID"
+    ServiceAccountParam:
+      in: "path"
+      name: "service_account_id"
+      description: "A service account identifier or username"
+      schema:
+        type: "string"
+      required: true
+      x-example: "deploy-bot"
+      x-go-name: "ServiceAccountID"
     DeadLetterParam:
       in: "path"
       name: "sequence"
@@ -3098,6 +3336,53 @@ components:
       x-example: 1
 
   requestBodies:
+    CreateAccessTokenBody:
+      description: "The access token to create"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "name"
+            properties:
+              name:
+                type: "string"
+              scope:
+                type: "string"
+                enum:
+                  - "read"
+                  - "write"
+              expires_at:
+                type: "string"
+                format: "date-time"
+                x-omitempty: true
+    CreateServiceAccountBody:
+      description: "The service account to create"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "username"
+            properties:
+              username:
+                type: "string"
+              fullname:
+                type: "string"
+    UpdateServiceAccountBody:
+      description: "The service account to update"
+      required: true
+      content:
+        application/json:
+          schema:
+            type: "object"
+            properties:
+              fullname:
+                type: "string"
+              active:
+                type: "boolean"
     RedirectAuthBody:
       description: "The redirect token to authenticate"
       required: true
@@ -5037,6 +5322,57 @@ components:
                 items:
                   $ref: "#/components/schemas/DeadLetter"
 
+    AccessTokensResponse:
+      description: "A collection of access tokens"
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "tokens"
+            properties:
+              tokens:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/AccessToken"
+    AccessTokenCreatedResponse:
+      description: "A new access token, the secret is shown only here"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AccessTokenCreated"
+    ServiceAccountsResponse:
+      description: "A collection of service accounts"
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required:
+              - "total"
+              - "limit"
+              - "offset"
+              - "service_accounts"
+            properties:
+              total:
+                type: integer
+                format: int64
+              limit:
+                type: integer
+                format: int64
+              offset:
+                type: integer
+                format: int64
+              service_accounts:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ServiceAccount"
+    ServiceAccountResponse:
+      description: "A service account"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ServiceAccount"
+
   schemas:
     AuthToken:
       type: "object"
@@ -6025,6 +6361,78 @@ components:
           type: "array"
           items:
             $ref: "#/components/schemas/Validation"
+
+    AccessToken:
+      title: "AccessToken"
+      description: "An access token without its secret"
+      type: "object"
+      required:
+        - "id"
+        - "name"
+        - "prefix"
+        - "scope"
+        - "created_at"
+      properties:
+        id:
+          type: "string"
+          x-go-name: "ID"
+        name:
+          type: "string"
+        prefix:
+          type: "string"
+        scope:
+          type: "string"
+          enum:
+            - "read"
+            - "write"
+        expires_at:
+          type: "string"
+          format: "date-time"
+          x-omitempty: true
+        last_used_at:
+          type: "string"
+          format: "date-time"
+          x-omitempty: true
+        created_at:
+          type: "string"
+          format: "date-time"
+
+    AccessTokenCreated:
+      title: "AccessTokenCreated"
+      description: "An access token including its secret, which is never shown again"
+      allOf:
+        - $ref: "#/components/schemas/AccessToken"
+        - type: "object"
+          required:
+            - "token"
+          properties:
+            token:
+              type: "string"
+
+    ServiceAccount:
+      title: "ServiceAccount"
+      description: "A non-interactive user for automation"
+      type: "object"
+      required:
+        - "id"
+        - "username"
+        - "active"
+      properties:
+        id:
+          type: "string"
+          x-go-name: "ID"
+        username:
+          type: "string"
+        fullname:
+          type: "string"
+        active:
+          type: "boolean"
+        created_at:
+          type: "string"
+          format: "date-time"
+        updated_at:
+          type: "string"
+          format: "date-time"
 
     DeadLetter:
       title: "DeadLetter"

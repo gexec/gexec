@@ -27,10 +27,11 @@ import { useAuthStore } from '@/feature/auth/store/auth'
 import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { getInitials } from '@/lib/utils'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useProjectSwitch } from '@/composables/useProjectSwitch'
 import { useNavigationLinks } from '@/composables/useNavigationLinks'
 
+const router = useRouter()
 const authStore = useAuthStore()
 const projectsStore = useProjectsStore()
 
@@ -194,7 +195,7 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem>
+                <DropdownMenuItem @select="router.push('/profile')">
                   <BadgeCheck />
                   Account
                 </DropdownMenuItem>

@@ -107,6 +107,10 @@ auth:
     client:
       # Secret of the static client.
       secret: ~
+  # Personal and service account access tokens.
+  token:
+    # Longest lifetime of an access token, a token without an expiry gets this one.
+    max_lifetime: 8760h
 
 # Main database.
 database:

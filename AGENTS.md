@@ -575,7 +575,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 |---|---|---|
 | `server` | `GEXEC_SERVER_*` | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations) |
 | `database` | `GEXEC_DATABASE_*` | Driver, host, credentials (SQLite by default) |
-| `auth` | `GEXEC_AUTH_*` | `session.secret` and `session.expire`, `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
+| `auth` | `GEXEC_AUTH_*` | `session.secret` and `session.expire`, `token.max_lifetime` (access tokens, default `8760h`), `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz` | `GEXEC_AUTHZ_*` | `mode` embedded or external OpenFGA, embedded datastore |
 | `queue` | `GEXEC_QUEUE_*` | `driver` embedded or nats; `dlq_max_age` (default `720h`); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests) |
 | `upload` | `GEXEC_UPLOAD_*` | File storage (`file` or `s3`) |
@@ -830,7 +830,7 @@ never claim something works that you did not run.
 **Security and secrets**
 - Embedded backends (Dex, OpenFGA, the queue) work the same everywhere; a deployment chooses its
   backends in config, there is no `env` setting. There is no built-in default password or secret.
-- Credentials, environment secrets, runner tokens and access tokens (`gxt_…`) are shown once and
+- Credentials, environment secrets, runner tokens and access tokens (`gxt_pat_…`, `gxt_sat_…`) are shown once and
   stored only through `pkg/secret` or as a hash (tokens); they are returned by the API only at
   creation, never in list or detail responses, logs, metric labels or job argument lists.
 - Terraform and OpenTofu state, plan files and run output may contain secrets: treat them like

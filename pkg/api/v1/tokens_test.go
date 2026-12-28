@@ -1,0 +1,348 @@
+package v1
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/getkin/kin-openapi/openapi3"
+	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/gexec/gexec/pkg/authz"
+	"github.com/gexec/gexec/pkg/config"
+	"github.com/gexec/gexec/pkg/middleware/current"
+	"github.com/gexec/gexec/pkg/model"
+	"github.com/gexec/gexec/pkg/store"
+	"github.com/gexec/gexec/pkg/token"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/render"
+	cgmw "github.com/oapi-codegen/nethttp-middleware"
+	"github.com/stretchr/testify/require"
+)
+
+const sessionSecret = "0123456789abcdef0123456789abcdef"
+
+type tokenEnv struct {
+	t       *testing.T
+	storage *store.Store
+	router  http.Handler
+	admin   *model.User
+	member  *model.User
+}
+
+func newTokenEnv(t *testing.T) *tokenEnv {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	checker, err := authz.New(config.Authz{
+		Driver:  "sqlite3",
+		Name:    filepath.Join(dir, "authz.sqlite3"),
+		Options: map[string]string{"_pragma": "journal_mode(DELETE)"},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = checker.Close() })
+
+	storage, err := store.NewStore(
+		config.Database{
+			Driver:  "sqlite3",
+			Name:    filepath.Join(dir, "gexec.sqlite3"),
+			Options: map[string]string{"_pragma": "journal_mode(DELETE)"},
+		},
+		config.Scim{},
+		config.Encrypt{Passphrase: sessionSecret},
+		nil,
+		checker,
+		nil,
+	)
+	require.NoError(t, err)
+
+	_, err = storage.Open()
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = storage.Close() })
+
+	_, err = storage.Migrate(context.Background())
+	require.NoError(t, err)
+
+	cfg := config.Defaults()
+	cfg.Auth.Session.Secret = sessionSecret
+
+	api := New(cfg, nil, nil, nil, storage, nil, nil)
+
+	spec, err := GetSpec()
+	require.NoError(t, err)
+
+	spec.Servers = openapi3.Servers{{URL: "/api/v1"}}
+
+	operations, err := LoadOperations(spec)
+	require.NoError(t, err)
+
+	router := chi.NewRouter()
+	router.Use(render.SetContentType(render.ContentTypeJSON))
+	router.Use(current.Middleware)
+	router.Route("/api/v1", func(r chi.Router) {
+		validated := r.With(cgmw.OapiRequestValidatorWithOptions(spec, &cgmw.Options{
+			SilenceServersWarning: true,
+			Options:               openapi3filter.Options{AuthenticationFunc: api.Authentication},
+			ErrorHandler: func(w http.ResponseWriter, message string, statusCode int) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(statusCode)
+				_ = json.NewEncoder(w).Encode(Notification{Message: ToPtr(message), Status: ToPtr(statusCode)})
+			},
+		}))
+
+		HandlerWithOptions(api, ChiServerOptions{
+			BaseRouter:  validated,
+			Middlewares: []MiddlewareFunc{api.Authorizer(operations, "/api/v1").Middleware},
+		})
+	})
+
+	ctx := context.Background()
+
+	admin, err := storage.Users.Create(ctx, &model.User{Username: "admin1", Email: "a@example.com", Active: true, Admin: true})
+	require.NoError(t, err)
+
+	member, err := storage.Users.Create(ctx, &model.User{Username: "member1", Email: "m@example.com", Active: true})
+	require.NoError(t, err)
+
+	return &tokenEnv{t: t, storage: storage, router: router, admin: admin, member: member}
+}
+
+func (e *tokenEnv) session(user *model.User) string {
+	e.t.Helper()
+
+	jwt, err := token.Authed(sessionSecret, time.Hour, user.ID, user.Username, user.Email, user.Fullname, user.Admin)
+	require.NoError(e.t, err)
+
+	return jwt
+}
+
+func (e *tokenEnv) do(bearer, method, target string, body any) *httptest.ResponseRecorder {
+	e.t.Helper()
+
+	var payload bytes.Buffer
+
+	if body != nil {
+		require.NoError(e.t, json.NewEncoder(&payload).Encode(body))
+	}
+
+	req := httptest.NewRequest(method, "/api/v1"+target, &payload)
+	req.Header.Set("Content-Type", "application/json")
+
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+
+	res := httptest.NewRecorder()
+	e.router.ServeHTTP(res, req)
+
+	return res
+}
+
+func (e *tokenEnv) mint(user *model.User, scope string) (*model.UserToken, string) {
+	e.t.Helper()
+
+	record, secret, err := e.storage.Tokens.Create(context.Background(), user, "test", scope, time.Now().Add(time.Hour))
+	require.NoError(e.t, err)
+
+	return record, secret
+}
+
+func TestSessionCreatesListsAndRevokesPersonalTokens(t *testing.T) {
+	env := newTokenEnv(t)
+	jwt := env.session(env.member)
+
+	res := env.do(jwt, http.MethodPost, "/profile/tokens", map[string]any{"name": "laptop", "scope": "read"})
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+	require.Equal(t, "no-store", res.Header().Get("Cache-Control"))
+
+	var created AccessTokenCreated
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &created))
+	require.True(t, token.IsAccess(created.Token))
+	require.Contains(t, created.Token, "gxt_pat_")
+	require.NoError(t, token.ValidAccess(created.Token))
+	require.EqualValues(t, "read", created.Scope)
+	require.NotNil(t, created.ExpiresAt, "a token without an expiry gets the longest lifetime")
+
+	res = env.do(jwt, http.MethodGet, "/profile/tokens", nil)
+	require.Equal(t, http.StatusOK, res.Code)
+	require.NotContains(t, res.Body.String(), created.Token, "the secret is shown once")
+	require.NotContains(t, res.Body.String(), token.HashAccess(created.Token), "nor its hash")
+
+	var listed AccessTokensResponse
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &listed))
+	require.Len(t, listed.Tokens, 1)
+	require.Equal(t, created.Token[:14], listed.Tokens[0].Prefix)
+
+	// The token works as its owner.
+	res = env.do(created.Token, http.MethodGet, "/profile/self", nil)
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+	require.Contains(t, res.Body.String(), "member1")
+
+	res = env.do(jwt, http.MethodDelete, "/profile/tokens/"+created.ID, nil)
+	require.Equal(t, http.StatusOK, res.Code)
+
+	res = env.do(created.Token, http.MethodGet, "/profile/self", nil)
+	require.Equal(t, http.StatusUnauthorized, res.Code)
+
+	res = env.do(jwt, http.MethodDelete, "/profile/tokens/unknown", nil)
+	require.Equal(t, http.StatusNotFound, res.Code)
+}
+
+func TestTokenLifetimeIsBounded(t *testing.T) {
+	env := newTokenEnv(t)
+	jwt := env.session(env.member)
+
+	for name, expires := range map[string]time.Time{
+		"past":   time.Now().Add(-time.Hour),
+		"beyond": time.Now().Add(400 * 24 * time.Hour),
+	} {
+		res := env.do(jwt, http.MethodPost, "/profile/tokens", map[string]any{"name": name, "expires_at": expires})
+		require.Equal(t, http.StatusUnprocessableEntity, res.Code, name)
+	}
+
+	res := env.do(jwt, http.MethodPost, "/profile/tokens", map[string]any{"name": "ok", "expires_at": time.Now().Add(24 * time.Hour)})
+	require.Equal(t, http.StatusOK, res.Code)
+
+	res = env.do(jwt, http.MethodPost, "/profile/tokens", map[string]any{"name": ""})
+	require.Equal(t, http.StatusUnprocessableEntity, res.Code)
+}
+
+func TestInvalidTokensAreRefused(t *testing.T) {
+	env := newTokenEnv(t)
+
+	expired, expiredSecret, err := env.storage.Tokens.Create(context.Background(), env.member, "old", "", time.Now().Add(-time.Minute))
+	require.NoError(t, err)
+	require.NotNil(t, expired)
+
+	revoked, revokedSecret := env.mint(env.member, "")
+	require.NoError(t, env.storage.Tokens.Revoke(context.Background(), env.member, revoked.ID))
+
+	_, gone := env.mint(env.member, "")
+	env.member.Active = false
+	_, err = env.storage.Users.Update(context.Background(), env.member)
+	require.NoError(t, err)
+
+	for name, secret := range map[string]string{
+		"expired":           expiredSecret,
+		"revoked":           revokedSecret,
+		"deactivated owner": gone,
+		"garbage":           "gxt_garbage",
+	} {
+		res := env.do(secret, http.MethodGet, "/profile/self", nil)
+		require.Equal(t, http.StatusUnauthorized, res.Code, name)
+		require.NotContains(t, res.Body.String(), secret, name)
+	}
+}
+
+func TestTokenCannotMintOrRefreshCredentials(t *testing.T) {
+	env := newTokenEnv(t)
+	_, secret := env.mint(env.member, "")
+
+	for _, call := range []struct{ method, target string }{
+		{http.MethodPost, "/profile/tokens"},
+		{http.MethodGet, "/profile/tokens"},
+		{http.MethodDelete, "/profile/tokens/x"},
+		{http.MethodGet, "/profile/token"},
+		{http.MethodGet, "/auth/refresh"},
+	} {
+		res := env.do(secret, call.method, call.target, map[string]any{"name": "x"})
+		require.Equal(t, http.StatusForbidden, res.Code, call.method+" "+call.target)
+	}
+}
+
+func TestTokenNeverExceedsItsOwner(t *testing.T) {
+	env := newTokenEnv(t)
+	_, secret := env.mint(env.member, "")
+
+	// A member is no platform admin, with or without a token.
+	require.Equal(t, http.StatusForbidden, env.do(env.session(env.member), http.MethodGet, "/runners", nil).Code)
+	require.Equal(t, http.StatusForbidden, env.do(secret, http.MethodGet, "/runners", nil).Code)
+
+	// And a project of somebody else is not found.
+	require.Equal(t, http.StatusNotFound, env.do(secret, http.MethodGet, "/projects/unknown", nil).Code)
+
+	// The token of an admin is as powerful as the admin and no more.
+	_, adminSecret := env.mint(env.admin, "")
+	require.Equal(t, http.StatusOK, env.do(adminSecret, http.MethodGet, "/runners", nil).Code)
+}
+
+func TestReadScopeOnlyReads(t *testing.T) {
+	env := newTokenEnv(t)
+	_, secret := env.mint(env.admin, model.UserTokenScopeRead)
+
+	require.Equal(t, http.StatusOK, env.do(secret, http.MethodGet, "/projects", nil).Code)
+	require.Equal(t, http.StatusOK, env.do(secret, http.MethodGet, "/runners", nil).Code)
+	require.Equal(t, http.StatusForbidden, env.do(secret, http.MethodPost, "/projects", map[string]any{"name": "x"}).Code)
+	require.Equal(t, http.StatusForbidden, env.do(secret, http.MethodGet, "/projects/x/executions/y/purge", nil).Code)
+
+	_, write := env.mint(env.admin, model.UserTokenScopeWrite)
+	require.Equal(t, http.StatusOK, env.do(write, http.MethodPost, "/projects", map[string]any{"name": "created", "slug": "created"}).Code)
+}
+
+func TestServiceAccountsAreManagedByAdminsAndUseTokens(t *testing.T) {
+	env := newTokenEnv(t)
+	adminJWT := env.session(env.admin)
+
+	require.Equal(t, http.StatusForbidden, env.do(env.session(env.member), http.MethodPost, "/service-accounts", map[string]any{"username": "bot-one"}).Code)
+
+	res := env.do(adminJWT, http.MethodPost, "/service-accounts", map[string]any{"username": "bot-one", "fullname": "Bot"})
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+
+	var account ServiceAccount
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &account))
+	require.True(t, account.Active)
+
+	res = env.do(adminJWT, http.MethodPost, "/service-accounts/"+account.ID+"/tokens", map[string]any{"name": "ci"})
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+
+	var created AccessTokenCreated
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &created))
+
+	require.Contains(t, created.Token, "gxt_sat_")
+
+	// The service account is its own principal.
+	res = env.do(created.Token, http.MethodGet, "/profile/self", nil)
+	require.Equal(t, http.StatusOK, res.Code)
+	require.Contains(t, res.Body.String(), "bot-one")
+
+	// It has no access until it is given some, and cannot manage anything.
+	require.Equal(t, http.StatusNotFound, env.do(created.Token, http.MethodGet, "/projects/unknown", nil).Code)
+	require.Equal(t, http.StatusForbidden, env.do(created.Token, http.MethodGet, "/service-accounts", nil).Code)
+	require.Equal(t, http.StatusForbidden, env.do(created.Token, http.MethodPost, "/service-accounts/"+account.ID+"/tokens", map[string]any{"name": "x"}).Code)
+
+	// A session of a service account does not exist.
+	require.Equal(t, http.StatusUnauthorized, env.do(env.session(&model.User{ID: account.ID, Username: "bot-one"}), http.MethodGet, "/profile/self", nil).Code)
+
+	// People are not listed as service accounts and vice versa.
+	res = env.do(adminJWT, http.MethodGet, "/service-accounts", nil)
+	require.Equal(t, http.StatusOK, res.Code)
+	require.Contains(t, res.Body.String(), "bot-one")
+	require.NotContains(t, res.Body.String(), "member1")
+
+	// Deactivating revokes the access at once.
+	res = env.do(adminJWT, http.MethodPut, "/service-accounts/"+account.ID, map[string]any{"active": false})
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+	require.Equal(t, http.StatusUnauthorized, env.do(created.Token, http.MethodGet, "/profile/self", nil).Code)
+
+	res = env.do(adminJWT, http.MethodDelete, "/service-accounts/"+account.ID, nil)
+	require.Equal(t, http.StatusOK, res.Code)
+	require.Equal(t, http.StatusNotFound, env.do(adminJWT, http.MethodGet, "/service-accounts/"+account.ID+"/tokens", nil).Code)
+}
+
+func TestAccessTokenIsNotAcceptedAsHeaderOrBasic(t *testing.T) {
+	env := newTokenEnv(t)
+	_, secret := env.mint(env.member, "")
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/self", nil)
+	req.Header.Set("X-API-Key", secret)
+
+	res := httptest.NewRecorder()
+	env.router.ServeHTTP(res, req)
+
+	require.Equal(t, http.StatusUnauthorized, res.Code)
+}

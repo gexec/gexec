@@ -101,3 +101,21 @@ func TestAdminDlqCommandsAreRegistered(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "retry", found.Name())
 }
+
+func TestWithTokenAuthSendsAccessTokensAsBearer(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	require.NoError(t, WithTokenAuth("gxt_abc")(t.Context(), req))
+	require.Equal(t, "Bearer gxt_abc", req.Header.Get("Authorization"))
+	require.Empty(t, req.Header.Get("X-API-Key"))
+
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	require.NoError(t, WithTokenAuth("session")(t.Context(), req))
+	require.Equal(t, "session", req.Header.Get("X-API-Key"))
+	require.Empty(t, req.Header.Get("Authorization"))
+
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	require.NoError(t, WithTokenAuth("")(t.Context(), req))
+	require.Empty(t, req.Header)
+
+	require.Equal(t, "b", firstNonEmpty("", "b", "c"))
+}

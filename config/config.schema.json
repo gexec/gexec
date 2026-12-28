@@ -607,6 +607,20 @@
             }
           },
           "type": "object"
+        },
+        "token": {
+          "additionalProperties": false,
+          "description": "Personal and service account access tokens.",
+          "properties": {
+            "max_lifetime": {
+              "description": "Longest lifetime of an access token, a token without an expiry gets this one.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

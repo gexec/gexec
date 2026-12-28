@@ -22,6 +22,80 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AccessTokenScope.
+const (
+	AccessTokenScopeRead  AccessTokenScope = "read"
+	AccessTokenScopeWrite AccessTokenScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the AccessTokenScope enum.
+func (e AccessTokenScope) Valid() bool {
+	switch e {
+	case AccessTokenScopeRead:
+		return true
+	case AccessTokenScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrAccessTokenScope defines an error if an invalid value gets mapped.
+	ErrAccessTokenScope = fmt.Errorf("invalid type for AccessTokenScope")
+
+	stringToAccessTokenScope = map[string]AccessTokenScope{
+		"read":  AccessTokenScopeRead,
+		"write": AccessTokenScopeWrite,
+	}
+)
+
+// ToAccessTokenScope acts as a helper to map a string to the defined enum.
+func ToAccessTokenScope(val string) (AccessTokenScope, error) {
+	if res, ok := stringToAccessTokenScope[val]; ok {
+		return res, nil
+	}
+
+	return AccessTokenScope(""), ErrAccessTokenScope
+}
+
+// Defines values for AccessTokenCreatedScope.
+const (
+	AccessTokenCreatedScopeRead  AccessTokenCreatedScope = "read"
+	AccessTokenCreatedScopeWrite AccessTokenCreatedScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the AccessTokenCreatedScope enum.
+func (e AccessTokenCreatedScope) Valid() bool {
+	switch e {
+	case AccessTokenCreatedScopeRead:
+		return true
+	case AccessTokenCreatedScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrAccessTokenCreatedScope defines an error if an invalid value gets mapped.
+	ErrAccessTokenCreatedScope = fmt.Errorf("invalid type for AccessTokenCreatedScope")
+
+	stringToAccessTokenCreatedScope = map[string]AccessTokenCreatedScope{
+		"read":  AccessTokenCreatedScopeRead,
+		"write": AccessTokenCreatedScopeWrite,
+	}
+)
+
+// ToAccessTokenCreatedScope acts as a helper to map a string to the defined enum.
+func ToAccessTokenCreatedScope(val string) (AccessTokenCreatedScope, error) {
+	if res, ok := stringToAccessTokenCreatedScope[val]; ok {
+		return res, nil
+	}
+
+	return AccessTokenCreatedScope(""), ErrAccessTokenCreatedScope
+}
+
 // Defines values for CredentialKind.
 const (
 	Empty CredentialKind = "empty"
@@ -554,6 +628,43 @@ func ToSortOrderParam(val string) (SortOrderParam, error) {
 	return SortOrderParam(""), ErrSortOrderParam
 }
 
+// Defines values for CreateAccessTokenBodyScope.
+const (
+	CreateAccessTokenBodyScopeRead  CreateAccessTokenBodyScope = "read"
+	CreateAccessTokenBodyScopeWrite CreateAccessTokenBodyScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreateAccessTokenBodyScope enum.
+func (e CreateAccessTokenBodyScope) Valid() bool {
+	switch e {
+	case CreateAccessTokenBodyScopeRead:
+		return true
+	case CreateAccessTokenBodyScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrCreateAccessTokenBodyScope defines an error if an invalid value gets mapped.
+	ErrCreateAccessTokenBodyScope = fmt.Errorf("invalid type for CreateAccessTokenBodyScope")
+
+	stringToCreateAccessTokenBodyScope = map[string]CreateAccessTokenBodyScope{
+		"read":  CreateAccessTokenBodyScopeRead,
+		"write": CreateAccessTokenBodyScopeWrite,
+	}
+)
+
+// ToCreateAccessTokenBodyScope acts as a helper to map a string to the defined enum.
+func ToCreateAccessTokenBodyScope(val string) (CreateAccessTokenBodyScope, error) {
+	if res, ok := stringToCreateAccessTokenBodyScope[val]; ok {
+		return res, nil
+	}
+
+	return CreateAccessTokenBodyScope(""), ErrCreateAccessTokenBodyScope
+}
+
 // Defines values for ListDeadLettersParamsOrder.
 const (
 	ListDeadLettersParamsOrderAsc  ListDeadLettersParamsOrder = "asc"
@@ -700,6 +811,43 @@ func ToListGroupUsersParamsOrder(val string) (ListGroupUsersParamsOrder, error) 
 	}
 
 	return ListGroupUsersParamsOrder(""), ErrListGroupUsersParamsOrder
+}
+
+// Defines values for CreateProfileTokenJSONBodyScope.
+const (
+	CreateProfileTokenJSONBodyScopeRead  CreateProfileTokenJSONBodyScope = "read"
+	CreateProfileTokenJSONBodyScopeWrite CreateProfileTokenJSONBodyScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreateProfileTokenJSONBodyScope enum.
+func (e CreateProfileTokenJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateProfileTokenJSONBodyScopeRead:
+		return true
+	case CreateProfileTokenJSONBodyScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrCreateProfileTokenJSONBodyScope defines an error if an invalid value gets mapped.
+	ErrCreateProfileTokenJSONBodyScope = fmt.Errorf("invalid type for CreateProfileTokenJSONBodyScope")
+
+	stringToCreateProfileTokenJSONBodyScope = map[string]CreateProfileTokenJSONBodyScope{
+		"read":  CreateProfileTokenJSONBodyScopeRead,
+		"write": CreateProfileTokenJSONBodyScopeWrite,
+	}
+)
+
+// ToCreateProfileTokenJSONBodyScope acts as a helper to map a string to the defined enum.
+func ToCreateProfileTokenJSONBodyScope(val string) (CreateProfileTokenJSONBodyScope, error) {
+	if res, ok := stringToCreateProfileTokenJSONBodyScope[val]; ok {
+		return res, nil
+	}
+
+	return CreateProfileTokenJSONBodyScope(""), ErrCreateProfileTokenJSONBodyScope
 }
 
 // Defines values for ListProjectsParamsOrder.
@@ -1146,6 +1294,80 @@ func ToListGlobalRunnersParamsOrder(val string) (ListGlobalRunnersParamsOrder, e
 	return ListGlobalRunnersParamsOrder(""), ErrListGlobalRunnersParamsOrder
 }
 
+// Defines values for ListServiceAccountsParamsOrder.
+const (
+	ListServiceAccountsParamsOrderAsc  ListServiceAccountsParamsOrder = "asc"
+	ListServiceAccountsParamsOrderDesc ListServiceAccountsParamsOrder = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ListServiceAccountsParamsOrder enum.
+func (e ListServiceAccountsParamsOrder) Valid() bool {
+	switch e {
+	case ListServiceAccountsParamsOrderAsc:
+		return true
+	case ListServiceAccountsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrListServiceAccountsParamsOrder defines an error if an invalid value gets mapped.
+	ErrListServiceAccountsParamsOrder = fmt.Errorf("invalid type for ListServiceAccountsParamsOrder")
+
+	stringToListServiceAccountsParamsOrder = map[string]ListServiceAccountsParamsOrder{
+		"asc":  ListServiceAccountsParamsOrderAsc,
+		"desc": ListServiceAccountsParamsOrderDesc,
+	}
+)
+
+// ToListServiceAccountsParamsOrder acts as a helper to map a string to the defined enum.
+func ToListServiceAccountsParamsOrder(val string) (ListServiceAccountsParamsOrder, error) {
+	if res, ok := stringToListServiceAccountsParamsOrder[val]; ok {
+		return res, nil
+	}
+
+	return ListServiceAccountsParamsOrder(""), ErrListServiceAccountsParamsOrder
+}
+
+// Defines values for CreateServiceAccountTokenJSONBodyScope.
+const (
+	CreateServiceAccountTokenJSONBodyScopeRead  CreateServiceAccountTokenJSONBodyScope = "read"
+	CreateServiceAccountTokenJSONBodyScopeWrite CreateServiceAccountTokenJSONBodyScope = "write"
+)
+
+// Valid indicates whether the value is a known member of the CreateServiceAccountTokenJSONBodyScope enum.
+func (e CreateServiceAccountTokenJSONBodyScope) Valid() bool {
+	switch e {
+	case CreateServiceAccountTokenJSONBodyScopeRead:
+		return true
+	case CreateServiceAccountTokenJSONBodyScopeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+var (
+	// ErrCreateServiceAccountTokenJSONBodyScope defines an error if an invalid value gets mapped.
+	ErrCreateServiceAccountTokenJSONBodyScope = fmt.Errorf("invalid type for CreateServiceAccountTokenJSONBodyScope")
+
+	stringToCreateServiceAccountTokenJSONBodyScope = map[string]CreateServiceAccountTokenJSONBodyScope{
+		"read":  CreateServiceAccountTokenJSONBodyScopeRead,
+		"write": CreateServiceAccountTokenJSONBodyScopeWrite,
+	}
+)
+
+// ToCreateServiceAccountTokenJSONBodyScope acts as a helper to map a string to the defined enum.
+func ToCreateServiceAccountTokenJSONBodyScope(val string) (CreateServiceAccountTokenJSONBodyScope, error) {
+	if res, ok := stringToCreateServiceAccountTokenJSONBodyScope[val]; ok {
+		return res, nil
+	}
+
+	return CreateServiceAccountTokenJSONBodyScope(""), ErrCreateServiceAccountTokenJSONBodyScope
+}
+
 // Defines values for ListUsersParamsOrder.
 const (
 	ListUsersParamsOrderAsc  ListUsersParamsOrder = "asc"
@@ -1256,6 +1478,35 @@ func ToListUserProjectsParamsOrder(val string) (ListUserProjectsParamsOrder, err
 
 	return ListUserProjectsParamsOrder(""), ErrListUserProjectsParamsOrder
 }
+
+// AccessToken An access token without its secret
+type AccessToken struct {
+	CreatedAt  time.Time        `json:"created_at"`
+	ExpiresAt  *time.Time       `json:"expires_at,omitempty"`
+	ID         string           `json:"id"`
+	LastUsedAt *time.Time       `json:"last_used_at,omitempty"`
+	Name       string           `json:"name"`
+	Prefix     string           `json:"prefix"`
+	Scope      AccessTokenScope `json:"scope"`
+}
+
+// AccessTokenScope defines model for AccessToken.Scope.
+type AccessTokenScope string
+
+// AccessTokenCreated An access token including its secret, which is never shown again
+type AccessTokenCreated struct {
+	CreatedAt  time.Time               `json:"created_at"`
+	ExpiresAt  *time.Time              `json:"expires_at,omitempty"`
+	ID         string                  `json:"id"`
+	LastUsedAt *time.Time              `json:"last_used_at,omitempty"`
+	Name       string                  `json:"name"`
+	Prefix     string                  `json:"prefix"`
+	Scope      AccessTokenCreatedScope `json:"scope"`
+	Token      string                  `json:"token"`
+}
+
+// AccessTokenCreatedScope defines model for AccessTokenCreated.Scope.
+type AccessTokenCreatedScope string
 
 // AuthToken defines model for AuthToken.
 type AuthToken struct {
@@ -1546,6 +1797,16 @@ type Schedule struct {
 	UpdatedAt  *time.Time `json:"updated_at,omitempty"`
 }
 
+// ServiceAccount A non-interactive user for automation
+type ServiceAccount struct {
+	Active    bool       `json:"active"`
+	CreatedAt *time.Time `json:"created_at,omitempty"`
+	Fullname  *string    `json:"fullname,omitempty"`
+	ID        string     `json:"id"`
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+	Username  string     `json:"username"`
+}
+
 // Template Model to represent template
 type Template struct {
 	AllowOverride *bool      `json:"allow_override,omitempty"`
@@ -1677,6 +1938,9 @@ type Validation struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// TokenID defines model for AccessTokenParam.
+type TokenID = string
+
 // AuthCodeParam defines model for AuthCodeParam.
 type AuthCodeParam = string
 
@@ -1728,6 +1992,9 @@ type SearchQueryParam = string
 // SecretID defines model for SecretParam.
 type SecretID = string
 
+// ServiceAccountID defines model for ServiceAccountParam.
+type ServiceAccountID = string
+
 // SortColumnParam defines model for SortColumnParam.
 type SortColumnParam = string
 
@@ -1748,6 +2015,14 @@ type ValueID = string
 
 // VaultID defines model for VaultParam.
 type VaultID = string
+
+// AccessTokenCreatedResponse An access token including its secret, which is never shown again
+type AccessTokenCreatedResponse = AccessTokenCreated
+
+// AccessTokensResponse defines model for AccessTokensResponse.
+type AccessTokensResponse struct {
+	Tokens []AccessToken `json:"tokens"`
+}
 
 // ActionFailedError Generic response for errors and validations
 type ActionFailedError = Notification
@@ -2020,6 +2295,17 @@ type ProvidersResponse struct {
 // RefreshResponse defines model for RefreshResponse.
 type RefreshResponse = AuthToken
 
+// ServiceAccountResponse A non-interactive user for automation
+type ServiceAccountResponse = ServiceAccount
+
+// ServiceAccountsResponse defines model for ServiceAccountsResponse.
+type ServiceAccountsResponse struct {
+	Limit           int64            `json:"limit"`
+	Offset          int64            `json:"offset"`
+	ServiceAccounts []ServiceAccount `json:"service_accounts"`
+	Total           int64            `json:"total"`
+}
+
 // SuccessMessage Generic response for errors and validations
 type SuccessMessage = Notification
 
@@ -2064,6 +2350,16 @@ type ValidationError = Notification
 
 // VerifyResponse defines model for VerifyResponse.
 type VerifyResponse = AuthVerify
+
+// CreateAccessTokenBody defines model for CreateAccessTokenBody.
+type CreateAccessTokenBody struct {
+	ExpiresAt *time.Time                  `json:"expires_at,omitempty"`
+	Name      string                      `json:"name"`
+	Scope     *CreateAccessTokenBodyScope `json:"scope,omitempty"`
+}
+
+// CreateAccessTokenBodyScope defines model for CreateAccessTokenBody.Scope.
+type CreateAccessTokenBodyScope string
 
 // CreateGlobalRunnerBody defines model for CreateGlobalRunnerBody.
 type CreateGlobalRunnerBody struct {
@@ -2198,6 +2494,12 @@ type CreateProjectTemplateVaultBody struct {
 	Kind         *string `json:"kind,omitempty"`
 	Name         *string `json:"name,omitempty"`
 	Script       *string `json:"script,omitempty"`
+}
+
+// CreateServiceAccountBody defines model for CreateServiceAccountBody.
+type CreateServiceAccountBody struct {
+	Fullname *string `json:"fullname,omitempty"`
+	Username string  `json:"username"`
 }
 
 // CreateUserBody defines model for CreateUserBody.
@@ -2400,6 +2702,12 @@ type UpdateProjectTemplateVaultBody struct {
 	Script       *string `json:"script,omitempty"`
 }
 
+// UpdateServiceAccountBody defines model for UpdateServiceAccountBody.
+type UpdateServiceAccountBody struct {
+	Active   *bool   `json:"active,omitempty"`
+	Fullname *string `json:"fullname,omitempty"`
+}
+
 // UpdateUserBody defines model for UpdateUserBody.
 type UpdateUserBody struct {
 	Active   *bool   `json:"active,omitempty"`
@@ -2595,6 +2903,16 @@ type UpdateProfileJSONBody struct {
 	Password *string `json:"password,omitempty"`
 	Username *string `json:"username,omitempty"`
 }
+
+// CreateProfileTokenJSONBody defines body for CreateProfileToken for application/json ContentType.
+type CreateProfileTokenJSONBody struct {
+	ExpiresAt *time.Time                       `json:"expires_at,omitempty"`
+	Name      string                           `json:"name"`
+	Scope     *CreateProfileTokenJSONBodyScope `json:"scope,omitempty"`
+}
+
+// CreateProfileTokenJSONBodyScope defines model for CreateProfileTokenJSONBody.Scope.
+type CreateProfileTokenJSONBodyScope string
 
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
@@ -3144,6 +3462,49 @@ type UpdateGlobalRunnerJSONBody struct {
 	Token     *string `json:"token,omitempty"`
 }
 
+// ListServiceAccountsParams defines parameters for ListServiceAccounts.
+type ListServiceAccountsParams struct {
+	// Search Search query
+	Search *SearchQueryParam `form:"search,omitempty" json:"search,omitempty"`
+
+	// Sort Sorting column
+	Sort *SortColumnParam `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Order Sorting order
+	Order *ListServiceAccountsParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+
+	// Limit Paging limit
+	Limit *PagingLimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Paging offset
+	Offset *PagingOffsetParam `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListServiceAccountsParamsOrder defines parameters for ListServiceAccounts.
+type ListServiceAccountsParamsOrder string
+
+// CreateServiceAccountJSONBody defines body for CreateServiceAccount for application/json ContentType.
+type CreateServiceAccountJSONBody struct {
+	Fullname *string `json:"fullname,omitempty"`
+	Username string  `json:"username"`
+}
+
+// UpdateServiceAccountJSONBody defines body for UpdateServiceAccount for application/json ContentType.
+type UpdateServiceAccountJSONBody struct {
+	Active   *bool   `json:"active,omitempty"`
+	Fullname *string `json:"fullname,omitempty"`
+}
+
+// CreateServiceAccountTokenJSONBody defines body for CreateServiceAccountToken for application/json ContentType.
+type CreateServiceAccountTokenJSONBody struct {
+	ExpiresAt *time.Time                              `json:"expires_at,omitempty"`
+	Name      string                                  `json:"name"`
+	Scope     *CreateServiceAccountTokenJSONBodyScope `json:"scope,omitempty"`
+}
+
+// CreateServiceAccountTokenJSONBodyScope defines model for CreateServiceAccountTokenJSONBody.Scope.
+type CreateServiceAccountTokenJSONBodyScope string
+
 // ListUsersParams defines parameters for ListUsers.
 type ListUsersParams struct {
 	// Search Search query
@@ -3294,6 +3655,9 @@ type PermitGroupUserJSONRequestBody PermitGroupUserJSONBody
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody UpdateProfileJSONBody
 
+// CreateProfileTokenJSONRequestBody defines body for CreateProfileToken for application/json ContentType.
+type CreateProfileTokenJSONRequestBody CreateProfileTokenJSONBody
+
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody CreateProjectJSONBody
 
@@ -3392,6 +3756,15 @@ type CreateGlobalRunnerJSONRequestBody CreateGlobalRunnerJSONBody
 
 // UpdateGlobalRunnerJSONRequestBody defines body for UpdateGlobalRunner for application/json ContentType.
 type UpdateGlobalRunnerJSONRequestBody UpdateGlobalRunnerJSONBody
+
+// CreateServiceAccountJSONRequestBody defines body for CreateServiceAccount for application/json ContentType.
+type CreateServiceAccountJSONRequestBody CreateServiceAccountJSONBody
+
+// UpdateServiceAccountJSONRequestBody defines body for UpdateServiceAccount for application/json ContentType.
+type UpdateServiceAccountJSONRequestBody UpdateServiceAccountJSONBody
+
+// CreateServiceAccountTokenJSONRequestBody defines body for CreateServiceAccountToken for application/json ContentType.
+type CreateServiceAccountTokenJSONRequestBody CreateServiceAccountTokenJSONBody
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody CreateUserJSONBody
@@ -3724,6 +4097,30 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /profile/token (the `TokenProfile` operationId).
 	TokenProfile(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProfileTokens Fetch the access tokens of the current user
+	//
+	// Corresponds with GET /profile/tokens (the `ListProfileTokens` operationId).
+	ListProfileTokens(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProfileTokenWithBody Create an access token for the current user
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+	CreateProfileTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProfileToken Create an access token for the current user
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+	CreateProfileToken(ctx context.Context, body CreateProfileTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteProfileToken Revoke an access token of the current user
+	//
+	// Corresponds with DELETE /profile/tokens/{token_id} (the `DeleteProfileToken` operationId).
+	DeleteProfileToken(ctx context.Context, tokenID TokenID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProjects Fetch all available projects
 	//
@@ -4388,6 +4785,68 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /runners/{runner_id} (the `UpdateGlobalRunner` operationId).
 	UpdateGlobalRunner(ctx context.Context, runnerID RunnerID, body UpdateGlobalRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListServiceAccounts Fetch all service accounts
+	//
+	// Corresponds with GET /service-accounts (the `ListServiceAccounts` operationId).
+	ListServiceAccounts(ctx context.Context, params *ListServiceAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateServiceAccountWithBody Create a service account
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+	CreateServiceAccountWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateServiceAccount Create a service account
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+	CreateServiceAccount(ctx context.Context, body CreateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteServiceAccount Delete a service account and its tokens
+	//
+	// Corresponds with DELETE /service-accounts/{service_account_id} (the `DeleteServiceAccount` operationId).
+	DeleteServiceAccount(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateServiceAccountWithBody Update a service account
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+	UpdateServiceAccountWithBody(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateServiceAccount Update a service account
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+	UpdateServiceAccount(ctx context.Context, serviceAccountID ServiceAccountID, body UpdateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListServiceAccountTokens Fetch the access tokens of a service account
+	//
+	// Corresponds with GET /service-accounts/{service_account_id}/tokens (the `ListServiceAccountTokens` operationId).
+	ListServiceAccountTokens(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateServiceAccountTokenWithBody Create an access token for a service account
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+	CreateServiceAccountTokenWithBody(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateServiceAccountToken Create an access token for a service account
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+	CreateServiceAccountToken(ctx context.Context, serviceAccountID ServiceAccountID, body CreateServiceAccountTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteServiceAccountToken Revoke an access token of a service account
+	//
+	// Corresponds with DELETE /service-accounts/{service_account_id}/tokens/{token_id} (the `DeleteServiceAccountToken` operationId).
+	DeleteServiceAccountToken(ctx context.Context, serviceAccountID ServiceAccountID, tokenID TokenID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListUsers Fetch all available users
 	//
@@ -5131,6 +5590,70 @@ func (c *Client) UpdateProfile(ctx context.Context, body UpdateProfileJSONReques
 // Corresponds with GET /profile/token (the `TokenProfile` operationId).
 func (c *Client) TokenProfile(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTokenProfileRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProfileTokens Fetch the access tokens of the current user
+//
+// Corresponds with GET /profile/tokens (the `ListProfileTokens` operationId).
+func (c *Client) ListProfileTokens(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProfileTokensRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProfileTokenWithBody Create an access token for the current user
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+func (c *Client) CreateProfileTokenWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProfileTokenRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProfileToken Create an access token for the current user
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+func (c *Client) CreateProfileToken(ctx context.Context, body CreateProfileTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProfileTokenRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteProfileToken Revoke an access token of the current user
+//
+// Corresponds with DELETE /profile/tokens/{token_id} (the `DeleteProfileToken` operationId).
+func (c *Client) DeleteProfileToken(ctx context.Context, tokenID TokenID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteProfileTokenRequest(c.Server, tokenID)
 	if err != nil {
 		return nil, err
 	}
@@ -6865,6 +7388,168 @@ func (c *Client) UpdateGlobalRunner(ctx context.Context, runnerID RunnerID, body
 	return c.Client.Do(req)
 }
 
+// ListServiceAccounts Fetch all service accounts
+//
+// Corresponds with GET /service-accounts (the `ListServiceAccounts` operationId).
+func (c *Client) ListServiceAccounts(ctx context.Context, params *ListServiceAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListServiceAccountsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateServiceAccountWithBody Create a service account
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+func (c *Client) CreateServiceAccountWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateServiceAccountRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateServiceAccount Create a service account
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+func (c *Client) CreateServiceAccount(ctx context.Context, body CreateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateServiceAccountRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteServiceAccount Delete a service account and its tokens
+//
+// Corresponds with DELETE /service-accounts/{service_account_id} (the `DeleteServiceAccount` operationId).
+func (c *Client) DeleteServiceAccount(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteServiceAccountRequest(c.Server, serviceAccountID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateServiceAccountWithBody Update a service account
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+func (c *Client) UpdateServiceAccountWithBody(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateServiceAccountRequestWithBody(c.Server, serviceAccountID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateServiceAccount Update a service account
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+func (c *Client) UpdateServiceAccount(ctx context.Context, serviceAccountID ServiceAccountID, body UpdateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateServiceAccountRequest(c.Server, serviceAccountID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListServiceAccountTokens Fetch the access tokens of a service account
+//
+// Corresponds with GET /service-accounts/{service_account_id}/tokens (the `ListServiceAccountTokens` operationId).
+func (c *Client) ListServiceAccountTokens(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListServiceAccountTokensRequest(c.Server, serviceAccountID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateServiceAccountTokenWithBody Create an access token for a service account
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+func (c *Client) CreateServiceAccountTokenWithBody(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateServiceAccountTokenRequestWithBody(c.Server, serviceAccountID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateServiceAccountToken Create an access token for a service account
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+func (c *Client) CreateServiceAccountToken(ctx context.Context, serviceAccountID ServiceAccountID, body CreateServiceAccountTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateServiceAccountTokenRequest(c.Server, serviceAccountID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteServiceAccountToken Revoke an access token of a service account
+//
+// Corresponds with DELETE /service-accounts/{service_account_id}/tokens/{token_id} (the `DeleteServiceAccountToken` operationId).
+func (c *Client) DeleteServiceAccountToken(ctx context.Context, serviceAccountID ServiceAccountID, tokenID TokenID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteServiceAccountTokenRequest(c.Server, serviceAccountID, tokenID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListUsers Fetch all available users
 //
 // Corresponds with GET /users (the `ListUsers` operationId).
@@ -8548,6 +9233,107 @@ func NewTokenProfileRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListProfileTokensRequest constructs an http.Request for the ListProfileTokens method
+func NewListProfileTokensRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/profile/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateProfileTokenRequest calls the generic CreateProfileToken builder with application/json body
+func NewCreateProfileTokenRequest(server string, body CreateProfileTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateProfileTokenRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateProfileTokenRequestWithBody constructs an http.Request for the CreateProfileToken method, with any body, and a specified content type
+func NewCreateProfileTokenRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/profile/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteProfileTokenRequest constructs an http.Request for the DeleteProfileToken method
+func NewDeleteProfileTokenRequest(server string, tokenID TokenID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "token_id", tokenID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/profile/tokens/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12711,6 +13497,351 @@ func NewUpdateGlobalRunnerRequestWithBody(server string, runnerID RunnerID, cont
 	return req, nil
 }
 
+// NewListServiceAccountsRequest constructs an http.Request for the ListServiceAccounts method
+func NewListServiceAccountsRequest(server string, params *ListServiceAccountsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Order != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "order", *params.Order, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "offset", *params.Offset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateServiceAccountRequest calls the generic CreateServiceAccount builder with application/json body
+func NewCreateServiceAccountRequest(server string, body CreateServiceAccountJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateServiceAccountRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateServiceAccountRequestWithBody constructs an http.Request for the CreateServiceAccount method, with any body, and a specified content type
+func NewCreateServiceAccountRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteServiceAccountRequest constructs an http.Request for the DeleteServiceAccount method
+func NewDeleteServiceAccountRequest(server string, serviceAccountID ServiceAccountID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "service_account_id", serviceAccountID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateServiceAccountRequest calls the generic UpdateServiceAccount builder with application/json body
+func NewUpdateServiceAccountRequest(server string, serviceAccountID ServiceAccountID, body UpdateServiceAccountJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateServiceAccountRequestWithBody(server, serviceAccountID, "application/json", bodyReader)
+}
+
+// NewUpdateServiceAccountRequestWithBody constructs an http.Request for the UpdateServiceAccount method, with any body, and a specified content type
+func NewUpdateServiceAccountRequestWithBody(server string, serviceAccountID ServiceAccountID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "service_account_id", serviceAccountID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListServiceAccountTokensRequest constructs an http.Request for the ListServiceAccountTokens method
+func NewListServiceAccountTokensRequest(server string, serviceAccountID ServiceAccountID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "service_account_id", serviceAccountID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts/" + pathParam0 + "/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateServiceAccountTokenRequest calls the generic CreateServiceAccountToken builder with application/json body
+func NewCreateServiceAccountTokenRequest(server string, serviceAccountID ServiceAccountID, body CreateServiceAccountTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateServiceAccountTokenRequestWithBody(server, serviceAccountID, "application/json", bodyReader)
+}
+
+// NewCreateServiceAccountTokenRequestWithBody constructs an http.Request for the CreateServiceAccountToken method, with any body, and a specified content type
+func NewCreateServiceAccountTokenRequestWithBody(server string, serviceAccountID ServiceAccountID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "service_account_id", serviceAccountID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts/" + pathParam0 + "/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteServiceAccountTokenRequest constructs an http.Request for the DeleteServiceAccountToken method
+func NewDeleteServiceAccountTokenRequest(server string, serviceAccountID ServiceAccountID, tokenID TokenID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "service_account_id", serviceAccountID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "token_id", tokenID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/service-accounts/" + pathParam0 + "/tokens/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListUsersRequest constructs an http.Request for the ListUsers method
 func NewListUsersRequest(server string, params *ListUsersParams) (*http.Request, error) {
 	var err error
@@ -13778,6 +14909,34 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /profile/token (the `TokenProfile` operationId).
 	TokenProfileWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*TokenProfileResponse, error)
 
+	// ListProfileTokensWithResponse Fetch the access tokens of the current user
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /profile/tokens (the `ListProfileTokens` operationId).
+	ListProfileTokensWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProfileTokensResponse, error)
+
+	// CreateProfileTokenWithBodyWithResponse Create an access token for the current user
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+	CreateProfileTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProfileTokenResponse, error)
+
+	// CreateProfileTokenWithResponse Create an access token for the current user
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+	CreateProfileTokenWithResponse(ctx context.Context, body CreateProfileTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProfileTokenResponse, error)
+
+	// DeleteProfileTokenWithResponse Revoke an access token of the current user
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /profile/tokens/{token_id} (the `DeleteProfileToken` operationId).
+	DeleteProfileTokenWithResponse(ctx context.Context, tokenID TokenID, reqEditors ...RequestEditorFn) (*DeleteProfileTokenResponse, error)
+
 	// ListProjectsWithResponse Fetch all available projects
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -14521,6 +15680,76 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /runners/{runner_id} (the `UpdateGlobalRunner` operationId).
 	UpdateGlobalRunnerWithResponse(ctx context.Context, runnerID RunnerID, body UpdateGlobalRunnerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateGlobalRunnerResponse, error)
+
+	// ListServiceAccountsWithResponse Fetch all service accounts
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /service-accounts (the `ListServiceAccounts` operationId).
+	ListServiceAccountsWithResponse(ctx context.Context, params *ListServiceAccountsParams, reqEditors ...RequestEditorFn) (*ListServiceAccountsResponse, error)
+
+	// CreateServiceAccountWithBodyWithResponse Create a service account
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+	CreateServiceAccountWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateServiceAccountResponse, error)
+
+	// CreateServiceAccountWithResponse Create a service account
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+	CreateServiceAccountWithResponse(ctx context.Context, body CreateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServiceAccountResponse, error)
+
+	// DeleteServiceAccountWithResponse Delete a service account and its tokens
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /service-accounts/{service_account_id} (the `DeleteServiceAccount` operationId).
+	DeleteServiceAccountWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*DeleteServiceAccountResponse, error)
+
+	// UpdateServiceAccountWithBodyWithResponse Update a service account
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+	UpdateServiceAccountWithBodyWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateServiceAccountResponse, error)
+
+	// UpdateServiceAccountWithResponse Update a service account
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+	UpdateServiceAccountWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, body UpdateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateServiceAccountResponse, error)
+
+	// ListServiceAccountTokensWithResponse Fetch the access tokens of a service account
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /service-accounts/{service_account_id}/tokens (the `ListServiceAccountTokens` operationId).
+	ListServiceAccountTokensWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*ListServiceAccountTokensResponse, error)
+
+	// CreateServiceAccountTokenWithBodyWithResponse Create an access token for a service account
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+	CreateServiceAccountTokenWithBodyWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateServiceAccountTokenResponse, error)
+
+	// CreateServiceAccountTokenWithResponse Create an access token for a service account
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+	CreateServiceAccountTokenWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, body CreateServiceAccountTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServiceAccountTokenResponse, error)
+
+	// DeleteServiceAccountTokenWithResponse Revoke an access token of a service account
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /service-accounts/{service_account_id}/tokens/{token_id} (the `DeleteServiceAccountToken` operationId).
+	DeleteServiceAccountTokenWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, tokenID TokenID, reqEditors ...RequestEditorFn) (*DeleteServiceAccountTokenResponse, error)
 
 	// ListUsersWithResponse Fetch all available users
 	//
@@ -16359,6 +17588,185 @@ func (r TokenProfileResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r TokenProfileResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListProfileTokensResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessTokensResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProfileTokensResponse) GetJSON200() *AccessTokensResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListProfileTokensResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListProfileTokensResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProfileTokensResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProfileTokensResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProfileTokensResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProfileTokensResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateProfileTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessTokenCreatedResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateProfileTokenResponse) GetJSON200() *AccessTokenCreatedResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateProfileTokenResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateProfileTokenResponse) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateProfileTokenResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateProfileTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateProfileTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateProfileTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateProfileTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteProfileTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SuccessMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteProfileTokenResponse) GetJSON200() *SuccessMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteProfileTokenResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteProfileTokenResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteProfileTokenResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteProfileTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteProfileTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteProfileTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteProfileTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21451,6 +22859,447 @@ func (r UpdateGlobalRunnerResponse) ContentType() string {
 	return ""
 }
 
+type ListServiceAccountsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ServiceAccountsResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListServiceAccountsResponse) GetJSON200() *ServiceAccountsResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListServiceAccountsResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListServiceAccountsResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListServiceAccountsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListServiceAccountsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListServiceAccountsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListServiceAccountsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateServiceAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ServiceAccountResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateServiceAccountResponse) GetJSON200() *ServiceAccountResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateServiceAccountResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateServiceAccountResponse) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateServiceAccountResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateServiceAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateServiceAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateServiceAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateServiceAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteServiceAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SuccessMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteServiceAccountResponse) GetJSON200() *SuccessMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteServiceAccountResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteServiceAccountResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteServiceAccountResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteServiceAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteServiceAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteServiceAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteServiceAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateServiceAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ServiceAccountResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateServiceAccountResponse) GetJSON200() *ServiceAccountResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateServiceAccountResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateServiceAccountResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r UpdateServiceAccountResponse) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r UpdateServiceAccountResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateServiceAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateServiceAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateServiceAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateServiceAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListServiceAccountTokensResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessTokensResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListServiceAccountTokensResponse) GetJSON200() *AccessTokensResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListServiceAccountTokensResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListServiceAccountTokensResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListServiceAccountTokensResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListServiceAccountTokensResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListServiceAccountTokensResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListServiceAccountTokensResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListServiceAccountTokensResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateServiceAccountTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessTokenCreatedResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CreateServiceAccountTokenResponse) GetJSON200() *AccessTokenCreatedResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateServiceAccountTokenResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateServiceAccountTokenResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateServiceAccountTokenResponse) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateServiceAccountTokenResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateServiceAccountTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateServiceAccountTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateServiceAccountTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateServiceAccountTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteServiceAccountTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SuccessMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *NotAuthorizedError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFoundError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *InternalServerError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteServiceAccountTokenResponse) GetJSON200() *SuccessMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteServiceAccountTokenResponse) GetJSON403() *NotAuthorizedError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteServiceAccountTokenResponse) GetJSON404() *NotFoundError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteServiceAccountTokenResponse) GetJSON500() *InternalServerError {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteServiceAccountTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteServiceAccountTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteServiceAccountTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteServiceAccountTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListUsersResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -22884,6 +24733,58 @@ func (c *ClientWithResponses) TokenProfileWithResponse(ctx context.Context, reqE
 	return ParseTokenProfileResponse(rsp)
 }
 
+// ListProfileTokensWithResponse Fetch the access tokens of the current user
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /profile/tokens (the `ListProfileTokens` operationId).
+func (c *ClientWithResponses) ListProfileTokensWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProfileTokensResponse, error) {
+	rsp, err := c.ListProfileTokens(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProfileTokensResponse(rsp)
+}
+
+// CreateProfileTokenWithBodyWithResponse Create an access token for the current user
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+func (c *ClientWithResponses) CreateProfileTokenWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProfileTokenResponse, error) {
+	rsp, err := c.CreateProfileTokenWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProfileTokenResponse(rsp)
+}
+
+// CreateProfileTokenWithResponse Create an access token for the current user
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /profile/tokens (the `CreateProfileToken` operationId).
+func (c *ClientWithResponses) CreateProfileTokenWithResponse(ctx context.Context, body CreateProfileTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProfileTokenResponse, error) {
+	rsp, err := c.CreateProfileToken(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProfileTokenResponse(rsp)
+}
+
+// DeleteProfileTokenWithResponse Revoke an access token of the current user
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /profile/tokens/{token_id} (the `DeleteProfileToken` operationId).
+func (c *ClientWithResponses) DeleteProfileTokenWithResponse(ctx context.Context, tokenID TokenID, reqEditors ...RequestEditorFn) (*DeleteProfileTokenResponse, error) {
+	rsp, err := c.DeleteProfileToken(ctx, tokenID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteProfileTokenResponse(rsp)
+}
+
 // ListProjectsWithResponse Fetch all available projects
 //
 // Returns a wrapper object for the known response body format(s).
@@ -24262,6 +26163,136 @@ func (c *ClientWithResponses) UpdateGlobalRunnerWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseUpdateGlobalRunnerResponse(rsp)
+}
+
+// ListServiceAccountsWithResponse Fetch all service accounts
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /service-accounts (the `ListServiceAccounts` operationId).
+func (c *ClientWithResponses) ListServiceAccountsWithResponse(ctx context.Context, params *ListServiceAccountsParams, reqEditors ...RequestEditorFn) (*ListServiceAccountsResponse, error) {
+	rsp, err := c.ListServiceAccounts(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListServiceAccountsResponse(rsp)
+}
+
+// CreateServiceAccountWithBodyWithResponse Create a service account
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+func (c *ClientWithResponses) CreateServiceAccountWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateServiceAccountResponse, error) {
+	rsp, err := c.CreateServiceAccountWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateServiceAccountResponse(rsp)
+}
+
+// CreateServiceAccountWithResponse Create a service account
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /service-accounts (the `CreateServiceAccount` operationId).
+func (c *ClientWithResponses) CreateServiceAccountWithResponse(ctx context.Context, body CreateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServiceAccountResponse, error) {
+	rsp, err := c.CreateServiceAccount(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateServiceAccountResponse(rsp)
+}
+
+// DeleteServiceAccountWithResponse Delete a service account and its tokens
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /service-accounts/{service_account_id} (the `DeleteServiceAccount` operationId).
+func (c *ClientWithResponses) DeleteServiceAccountWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*DeleteServiceAccountResponse, error) {
+	rsp, err := c.DeleteServiceAccount(ctx, serviceAccountID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteServiceAccountResponse(rsp)
+}
+
+// UpdateServiceAccountWithBodyWithResponse Update a service account
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+func (c *ClientWithResponses) UpdateServiceAccountWithBodyWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateServiceAccountResponse, error) {
+	rsp, err := c.UpdateServiceAccountWithBody(ctx, serviceAccountID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateServiceAccountResponse(rsp)
+}
+
+// UpdateServiceAccountWithResponse Update a service account
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /service-accounts/{service_account_id} (the `UpdateServiceAccount` operationId).
+func (c *ClientWithResponses) UpdateServiceAccountWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, body UpdateServiceAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateServiceAccountResponse, error) {
+	rsp, err := c.UpdateServiceAccount(ctx, serviceAccountID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateServiceAccountResponse(rsp)
+}
+
+// ListServiceAccountTokensWithResponse Fetch the access tokens of a service account
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /service-accounts/{service_account_id}/tokens (the `ListServiceAccountTokens` operationId).
+func (c *ClientWithResponses) ListServiceAccountTokensWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, reqEditors ...RequestEditorFn) (*ListServiceAccountTokensResponse, error) {
+	rsp, err := c.ListServiceAccountTokens(ctx, serviceAccountID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListServiceAccountTokensResponse(rsp)
+}
+
+// CreateServiceAccountTokenWithBodyWithResponse Create an access token for a service account
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+func (c *ClientWithResponses) CreateServiceAccountTokenWithBodyWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateServiceAccountTokenResponse, error) {
+	rsp, err := c.CreateServiceAccountTokenWithBody(ctx, serviceAccountID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateServiceAccountTokenResponse(rsp)
+}
+
+// CreateServiceAccountTokenWithResponse Create an access token for a service account
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /service-accounts/{service_account_id}/tokens (the `CreateServiceAccountToken` operationId).
+func (c *ClientWithResponses) CreateServiceAccountTokenWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, body CreateServiceAccountTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServiceAccountTokenResponse, error) {
+	rsp, err := c.CreateServiceAccountToken(ctx, serviceAccountID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateServiceAccountTokenResponse(rsp)
+}
+
+// DeleteServiceAccountTokenWithResponse Revoke an access token of a service account
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /service-accounts/{service_account_id}/tokens/{token_id} (the `DeleteServiceAccountToken` operationId).
+func (c *ClientWithResponses) DeleteServiceAccountTokenWithResponse(ctx context.Context, serviceAccountID ServiceAccountID, tokenID TokenID, reqEditors ...RequestEditorFn) (*DeleteServiceAccountTokenResponse, error) {
+	rsp, err := c.DeleteServiceAccountToken(ctx, serviceAccountID, tokenID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteServiceAccountTokenResponse(rsp)
 }
 
 // ListUsersWithResponse Fetch all available users
@@ -25808,6 +27839,140 @@ func ParseTokenProfileResponse(rsp *http.Response) (*TokenProfileResponse, error
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListProfileTokensResponse parses an HTTP response from a ListProfileTokensWithResponse call
+func ParseListProfileTokensResponse(rsp *http.Response) (*ListProfileTokensResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProfileTokensResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessTokensResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateProfileTokenResponse parses an HTTP response from a CreateProfileTokenWithResponse call
+func ParseCreateProfileTokenResponse(rsp *http.Response) (*CreateProfileTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateProfileTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessTokenCreatedResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteProfileTokenResponse parses an HTTP response from a DeleteProfileTokenWithResponse call
+func ParseDeleteProfileTokenResponse(rsp *http.Response) (*DeleteProfileTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteProfileTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SuccessMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest InternalServerError
@@ -29812,6 +31977,342 @@ func ParseUpdateGlobalRunnerResponse(rsp *http.Response) (*UpdateGlobalRunnerRes
 	return response, nil
 }
 
+// ParseListServiceAccountsResponse parses an HTTP response from a ListServiceAccountsWithResponse call
+func ParseListServiceAccountsResponse(rsp *http.Response) (*ListServiceAccountsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListServiceAccountsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ServiceAccountsResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateServiceAccountResponse parses an HTTP response from a CreateServiceAccountWithResponse call
+func ParseCreateServiceAccountResponse(rsp *http.Response) (*CreateServiceAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateServiceAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ServiceAccountResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteServiceAccountResponse parses an HTTP response from a DeleteServiceAccountWithResponse call
+func ParseDeleteServiceAccountResponse(rsp *http.Response) (*DeleteServiceAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteServiceAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SuccessMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateServiceAccountResponse parses an HTTP response from a UpdateServiceAccountWithResponse call
+func ParseUpdateServiceAccountResponse(rsp *http.Response) (*UpdateServiceAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateServiceAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ServiceAccountResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListServiceAccountTokensResponse parses an HTTP response from a ListServiceAccountTokensWithResponse call
+func ParseListServiceAccountTokensResponse(rsp *http.Response) (*ListServiceAccountTokensResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListServiceAccountTokensResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessTokensResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateServiceAccountTokenResponse parses an HTTP response from a CreateServiceAccountTokenWithResponse call
+func ParseCreateServiceAccountTokenResponse(rsp *http.Response) (*CreateServiceAccountTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateServiceAccountTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessTokenCreatedResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteServiceAccountTokenResponse parses an HTTP response from a DeleteServiceAccountTokenWithResponse call
+func ParseDeleteServiceAccountTokenResponse(rsp *http.Response) (*DeleteServiceAccountTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteServiceAccountTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SuccessMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest NotAuthorizedError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFoundError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest InternalServerError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListUsersResponse parses an HTTP response from a ListUsersWithResponse call
 func ParseListUsersResponse(rsp *http.Response) (*ListUsersResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -30639,6 +33140,15 @@ type ServerInterface interface {
 	// TokenProfile Retrieve an unlimited auth token
 	// (GET /profile/token)
 	TokenProfile(w http.ResponseWriter, r *http.Request)
+	// ListProfileTokens Fetch the access tokens of the current user
+	// (GET /profile/tokens)
+	ListProfileTokens(w http.ResponseWriter, r *http.Request)
+	// CreateProfileToken Create an access token for the current user
+	// (POST /profile/tokens)
+	CreateProfileToken(w http.ResponseWriter, r *http.Request)
+	// DeleteProfileToken Revoke an access token of the current user
+	// (DELETE /profile/tokens/{token_id})
+	DeleteProfileToken(w http.ResponseWriter, r *http.Request, tokenID TokenID)
 	// ListProjects Fetch all available projects
 	// (GET /projects)
 	ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams)
@@ -30858,6 +33368,27 @@ type ServerInterface interface {
 	// UpdateGlobalRunner Update a specific runner
 	// (PUT /runners/{runner_id})
 	UpdateGlobalRunner(w http.ResponseWriter, r *http.Request, runnerID RunnerID)
+	// ListServiceAccounts Fetch all service accounts
+	// (GET /service-accounts)
+	ListServiceAccounts(w http.ResponseWriter, r *http.Request, params ListServiceAccountsParams)
+	// CreateServiceAccount Create a service account
+	// (POST /service-accounts)
+	CreateServiceAccount(w http.ResponseWriter, r *http.Request)
+	// DeleteServiceAccount Delete a service account and its tokens
+	// (DELETE /service-accounts/{service_account_id})
+	DeleteServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// UpdateServiceAccount Update a service account
+	// (PUT /service-accounts/{service_account_id})
+	UpdateServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// ListServiceAccountTokens Fetch the access tokens of a service account
+	// (GET /service-accounts/{service_account_id}/tokens)
+	ListServiceAccountTokens(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// CreateServiceAccountToken Create an access token for a service account
+	// (POST /service-accounts/{service_account_id}/tokens)
+	CreateServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID)
+	// DeleteServiceAccountToken Revoke an access token of a service account
+	// (DELETE /service-accounts/{service_account_id}/tokens/{token_id})
+	DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID, tokenID TokenID)
 	// ListUsers Fetch all available users
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request, params ListUsersParams)
@@ -31061,6 +33592,24 @@ func (_ Unimplemented) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 // TokenProfile Retrieve an unlimited auth token
 // (GET /profile/token)
 func (_ Unimplemented) TokenProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProfileTokens Fetch the access tokens of the current user
+// (GET /profile/tokens)
+func (_ Unimplemented) ListProfileTokens(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProfileToken Create an access token for the current user
+// (POST /profile/tokens)
+func (_ Unimplemented) CreateProfileToken(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteProfileToken Revoke an access token of the current user
+// (DELETE /profile/tokens/{token_id})
+func (_ Unimplemented) DeleteProfileToken(w http.ResponseWriter, r *http.Request, tokenID TokenID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -31499,6 +34048,48 @@ func (_ Unimplemented) ShowGlobalRunner(w http.ResponseWriter, r *http.Request, 
 // UpdateGlobalRunner Update a specific runner
 // (PUT /runners/{runner_id})
 func (_ Unimplemented) UpdateGlobalRunner(w http.ResponseWriter, r *http.Request, runnerID RunnerID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListServiceAccounts Fetch all service accounts
+// (GET /service-accounts)
+func (_ Unimplemented) ListServiceAccounts(w http.ResponseWriter, r *http.Request, params ListServiceAccountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateServiceAccount Create a service account
+// (POST /service-accounts)
+func (_ Unimplemented) CreateServiceAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteServiceAccount Delete a service account and its tokens
+// (DELETE /service-accounts/{service_account_id})
+func (_ Unimplemented) DeleteServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateServiceAccount Update a service account
+// (PUT /service-accounts/{service_account_id})
+func (_ Unimplemented) UpdateServiceAccount(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListServiceAccountTokens Fetch the access tokens of a service account
+// (GET /service-accounts/{service_account_id}/tokens)
+func (_ Unimplemented) ListServiceAccountTokens(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateServiceAccountToken Create an access token for a service account
+// (POST /service-accounts/{service_account_id}/tokens)
+func (_ Unimplemented) CreateServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteServiceAccountToken Revoke an access token of a service account
+// (DELETE /service-accounts/{service_account_id}/tokens/{token_id})
+func (_ Unimplemented) DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request, serviceAccountID ServiceAccountID, tokenID TokenID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -32464,6 +35055,60 @@ func (siw *ServerInterfaceWrapper) TokenProfile(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TokenProfile(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProfileTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListProfileTokens(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProfileTokens(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProfileToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateProfileToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProfileToken(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProfileToken operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProfileToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token_id" -------------
+	var tokenID TokenID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token_id", chi.URLParam(r, "token_id"), &tokenID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProfileToken(w, r, tokenID)
 	}))
 
 	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
@@ -35601,6 +38246,244 @@ func (siw *ServerInterfaceWrapper) UpdateGlobalRunner(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ListServiceAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListServiceAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListServiceAccountsParams
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "order" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "order", r.URL.Query(), &params.Order, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "order"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "order", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListServiceAccounts(w, r, params)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateServiceAccount operation middleware
+func (siw *ServerInterfaceWrapper) CreateServiceAccount(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateServiceAccount(w, r)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteServiceAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteServiceAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteServiceAccount(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateServiceAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateServiceAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateServiceAccount(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListServiceAccountTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListServiceAccountTokens(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListServiceAccountTokens(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateServiceAccountToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateServiceAccountToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateServiceAccountToken(w, r, serviceAccountID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteServiceAccountToken operation middleware
+func (siw *ServerInterfaceWrapper) DeleteServiceAccountToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "service_account_id" -------------
+	var serviceAccountID ServiceAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_account_id", chi.URLParam(r, "service_account_id"), &serviceAccountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_account_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "token_id" -------------
+	var tokenID TokenID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token_id", chi.URLParam(r, "token_id"), &tokenID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteServiceAccountToken(w, r, serviceAccountID, tokenID)
+	}))
+
+	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
+		handler = siw.HandlerMiddlewares[i](handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -36575,6 +39458,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/dead-letters/{sequence}/retry", wrapper.RetryDeadLetter)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/profile/tokens", wrapper.ListProfileTokens)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/profile/tokens", wrapper.CreateProfileToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/profile/tokens/{token_id}", wrapper.DeleteProfileToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/service-accounts", wrapper.ListServiceAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/service-accounts", wrapper.CreateServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.DeleteServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/service-accounts/{service_account_id}", wrapper.UpdateServiceAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.ListServiceAccountTokens)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/service-accounts/{service_account_id}/tokens", wrapper.CreateServiceAccountToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/service-accounts/{service_account_id}/tokens/{token_id}", wrapper.DeleteServiceAccountToken)
+	})
 
 	return r
 }
@@ -36584,149 +39497,164 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"n/53AA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

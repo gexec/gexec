@@ -56,6 +56,8 @@ auth:
       favicon: ~
     client:
       secret: ~
+  token:
+    max_lifetime: 8760h
 
 database:
   driver: sqlite3 # sqlite3|mysql|mariadb|postgres|postgresql

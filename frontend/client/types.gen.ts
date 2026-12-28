@@ -493,6 +493,44 @@ export type Notification = {
 }
 
 /**
+ * AccessToken
+ *
+ * An access token without its secret
+ */
+export type AccessToken = {
+  id: string
+  name: string
+  prefix: string
+  scope: 'read' | 'write'
+  expires_at?: string
+  last_used_at?: string
+  created_at: string
+}
+
+/**
+ * AccessTokenCreated
+ *
+ * An access token including its secret, which is never shown again
+ */
+export type AccessTokenCreated = AccessToken & {
+  token: string
+}
+
+/**
+ * ServiceAccount
+ *
+ * A non-interactive user for automation
+ */
+export type ServiceAccount = {
+  id: string
+  username: string
+  fullname?: string
+  active: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+/**
  * DeadLetter
  *
  * A job of the queue that could not be worked, without its payload
@@ -918,9 +956,44 @@ export type GroupParam = string
 export type UserParam = string
 
 /**
+ * An access token identifier
+ */
+export type AccessTokenParam = string
+
+/**
+ * A service account identifier or username
+ */
+export type ServiceAccountParam = string
+
+/**
  * The sequence of a dead letter
  */
 export type DeadLetterParam = number
+
+/**
+ * The access token to create
+ */
+export type CreateAccessTokenBody = {
+  name: string
+  scope?: 'read' | 'write'
+  expires_at?: string
+}
+
+/**
+ * The service account to create
+ */
+export type CreateServiceAccountBody = {
+  username: string
+  fullname?: string
+}
+
+/**
+ * The service account to update
+ */
+export type UpdateServiceAccountBody = {
+  fullname?: string
+  active?: boolean
+}
 
 /**
  * The redirect token to authenticate
@@ -7074,3 +7147,429 @@ export type RetryDeadLetterResponses = {
 
 export type RetryDeadLetterResponse =
   RetryDeadLetterResponses[keyof RetryDeadLetterResponses]
+
+export type ListProfileTokensData = {
+  body?: never
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type ListProfileTokensErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListProfileTokensError =
+  ListProfileTokensErrors[keyof ListProfileTokensErrors]
+
+export type ListProfileTokensResponses = {
+  /**
+   * A collection of access tokens
+   */
+  200: {
+    tokens: Array<AccessToken>
+  }
+}
+
+export type ListProfileTokensResponse =
+  ListProfileTokensResponses[keyof ListProfileTokensResponses]
+
+export type CreateProfileTokenData = {
+  /**
+   * The access token to create
+   */
+  body: CreateAccessTokenBody
+  path?: never
+  query?: never
+  url: '/profile/tokens'
+}
+
+export type CreateProfileTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateProfileTokenError =
+  CreateProfileTokenErrors[keyof CreateProfileTokenErrors]
+
+export type CreateProfileTokenResponses = {
+  /**
+   * A new access token, the secret is shown only here
+   */
+  200: AccessTokenCreated
+}
+
+export type CreateProfileTokenResponse =
+  CreateProfileTokenResponses[keyof CreateProfileTokenResponses]
+
+export type DeleteProfileTokenData = {
+  body?: never
+  path: {
+    /**
+     * An access token identifier
+     */
+    token_id: string
+  }
+  query?: never
+  url: '/profile/tokens/{token_id}'
+}
+
+export type DeleteProfileTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteProfileTokenError =
+  DeleteProfileTokenErrors[keyof DeleteProfileTokenErrors]
+
+export type DeleteProfileTokenResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteProfileTokenResponse =
+  DeleteProfileTokenResponses[keyof DeleteProfileTokenResponses]
+
+export type ListServiceAccountsData = {
+  body?: never
+  path?: never
+  query?: {
+    /**
+     * Search query
+     */
+    search?: string
+    /**
+     * Sorting column
+     */
+    sort?: string
+    /**
+     * Sorting order
+     */
+    order?: 'asc' | 'desc'
+    /**
+     * Paging limit
+     */
+    limit?: number
+    /**
+     * Paging offset
+     */
+    offset?: number
+  }
+  url: '/service-accounts'
+}
+
+export type ListServiceAccountsErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListServiceAccountsError =
+  ListServiceAccountsErrors[keyof ListServiceAccountsErrors]
+
+export type ListServiceAccountsResponses = {
+  /**
+   * A collection of service accounts
+   */
+  200: {
+    total: number
+    limit: number
+    offset: number
+    service_accounts: Array<ServiceAccount>
+  }
+}
+
+export type ListServiceAccountsResponse =
+  ListServiceAccountsResponses[keyof ListServiceAccountsResponses]
+
+export type CreateServiceAccountData = {
+  /**
+   * The service account to create
+   */
+  body: CreateServiceAccountBody
+  path?: never
+  query?: never
+  url: '/service-accounts'
+}
+
+export type CreateServiceAccountErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateServiceAccountError =
+  CreateServiceAccountErrors[keyof CreateServiceAccountErrors]
+
+export type CreateServiceAccountResponses = {
+  /**
+   * A service account
+   */
+  200: ServiceAccount
+}
+
+export type CreateServiceAccountResponse =
+  CreateServiceAccountResponses[keyof CreateServiceAccountResponses]
+
+export type DeleteServiceAccountData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or username
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}'
+}
+
+export type DeleteServiceAccountErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteServiceAccountError =
+  DeleteServiceAccountErrors[keyof DeleteServiceAccountErrors]
+
+export type DeleteServiceAccountResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteServiceAccountResponse =
+  DeleteServiceAccountResponses[keyof DeleteServiceAccountResponses]
+
+export type UpdateServiceAccountData = {
+  /**
+   * The service account to update
+   */
+  body: UpdateServiceAccountBody
+  path: {
+    /**
+     * A service account identifier or username
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}'
+}
+
+export type UpdateServiceAccountErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type UpdateServiceAccountError =
+  UpdateServiceAccountErrors[keyof UpdateServiceAccountErrors]
+
+export type UpdateServiceAccountResponses = {
+  /**
+   * A service account
+   */
+  200: ServiceAccount
+}
+
+export type UpdateServiceAccountResponse =
+  UpdateServiceAccountResponses[keyof UpdateServiceAccountResponses]
+
+export type ListServiceAccountTokensData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or username
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}/tokens'
+}
+
+export type ListServiceAccountTokensErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type ListServiceAccountTokensError =
+  ListServiceAccountTokensErrors[keyof ListServiceAccountTokensErrors]
+
+export type ListServiceAccountTokensResponses = {
+  /**
+   * A collection of access tokens
+   */
+  200: {
+    tokens: Array<AccessToken>
+  }
+}
+
+export type ListServiceAccountTokensResponse =
+  ListServiceAccountTokensResponses[keyof ListServiceAccountTokensResponses]
+
+export type CreateServiceAccountTokenData = {
+  /**
+   * The access token to create
+   */
+  body: CreateAccessTokenBody
+  path: {
+    /**
+     * A service account identifier or username
+     */
+    service_account_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}/tokens'
+}
+
+export type CreateServiceAccountTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Failed to validate request
+   */
+  422: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type CreateServiceAccountTokenError =
+  CreateServiceAccountTokenErrors[keyof CreateServiceAccountTokenErrors]
+
+export type CreateServiceAccountTokenResponses = {
+  /**
+   * A new access token, the secret is shown only here
+   */
+  200: AccessTokenCreated
+}
+
+export type CreateServiceAccountTokenResponse =
+  CreateServiceAccountTokenResponses[keyof CreateServiceAccountTokenResponses]
+
+export type DeleteServiceAccountTokenData = {
+  body?: never
+  path: {
+    /**
+     * A service account identifier or username
+     */
+    service_account_id: string
+    /**
+     * An access token identifier
+     */
+    token_id: string
+  }
+  query?: never
+  url: '/service-accounts/{service_account_id}/tokens/{token_id}'
+}
+
+export type DeleteServiceAccountTokenErrors = {
+  /**
+   * User is not authorized
+   */
+  403: Notification
+  /**
+   * Resource not found
+   */
+  404: Notification
+  /**
+   * Some internal server error
+   */
+  500: Notification
+}
+
+export type DeleteServiceAccountTokenError =
+  DeleteServiceAccountTokenErrors[keyof DeleteServiceAccountTokenErrors]
+
+export type DeleteServiceAccountTokenResponses = {
+  /**
+   * Plain success message
+   */
+  200: Notification
+}
+
+export type DeleteServiceAccountTokenResponse =
+  DeleteServiceAccountTokenResponses[keyof DeleteServiceAccountTokenResponses]

@@ -59,6 +59,9 @@
       "client": {
         "secret": null
       }
+    },
+    "token": {
+      "max_lifetime": "8760h"
     }
   },
   "database": {

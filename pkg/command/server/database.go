@@ -99,10 +99,10 @@ func dbCleanupAction(ccmd *cobra.Command, _ []string) {
 	storage := prepareStorage(ccmd.Context())
 	defer func() { _, _ = storage.Close() }()
 
-	if err := storage.Users.CleanupRedirectTokens(
+	if err := storage.Tokens.Cleanup(
 		context.Background(),
 	); err != nil {
-		common.Fail(err, "Failed to cleanup redirect tokens")
+		common.Fail(err, "Failed to cleanup tokens")
 	}
 
 	slog.Info(

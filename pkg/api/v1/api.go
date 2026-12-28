@@ -2,6 +2,7 @@ package v1
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -133,6 +134,40 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 
 		authenticating = user
 
+	case "Token":
+		text := bearerToken(input.RequestValidationInput.Request)
+
+		if !token.IsAccess(text) {
+			return fmt.Errorf("missing access token")
+		}
+
+		access, user, err := a.storage.Tokens.Authenticate(ctx, text)
+
+		if err != nil {
+			if !errors.Is(err, store.ErrTokenInvalid) {
+				logger.Error(
+					"Failed to authenticate access token",
+					slog.Any("error", err),
+				)
+			}
+
+			return fmt.Errorf("invalid access token")
+		}
+
+		// Only the id of the token is ever logged or traced.
+		logger.Debug(
+			"Authentication",
+			slog.String("token", access.ID),
+			slog.String("user", user.ID),
+		)
+
+		current.SetToken(
+			input.RequestValidationInput.Request.Context(),
+			access,
+		)
+
+		authenticating = user
+
 	case "Bearer":
 		header := input.RequestValidationInput.Request.Header.Get(
 			"Authorization",
@@ -140,6 +175,10 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 
 		if header == "" {
 			return fmt.Errorf("missing authorization bearer")
+		}
+
+		if token.IsAccess(bearerToken(input.RequestValidationInput.Request)) {
+			return fmt.Errorf("access tokens use their own scheme")
 		}
 
 		t, err := token.Verify(
@@ -214,6 +253,10 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 		return fmt.Errorf("unknown security scheme: %s", scheme)
 	}
 
+	if scheme != "Token" && authenticating.Kind == model.UserKindService {
+		return fmt.Errorf("service accounts authenticate with access tokens only")
+	}
+
 	logger.Debug(
 		"Authenticated",
 		slog.String("user", authenticating.Username),
@@ -225,4 +268,15 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 	)
 
 	return nil
+}
+
+// bearerToken returns the text of an Authorization: Bearer header.
+func bearerToken(r *http.Request) string {
+	header := strings.TrimSpace(r.Header.Get("Authorization"))
+
+	if len(header) < len("Bearer ") || !strings.EqualFold(header[:len("Bearer")], "Bearer") {
+		return ""
+	}
+
+	return strings.TrimSpace(header[len("Bearer"):])
 }

@@ -17,6 +17,13 @@ const routes = [
   },
 
   {
+    name: 'profile',
+    path: '/profile',
+    component: () => import('../feature/profile/views/Profile.vue'),
+    meta: { auth: true },
+  },
+
+  {
     name: 'dashboard',
     path: '/:project_slug',
     component: () => import('../feature/dashboard/views/Dashboard.vue'),
@@ -129,6 +136,13 @@ const routes = [
     name: 'global-events',
     path: '/admin/events',
     component: () => import('../feature/events/views/GlobalEvents.vue'),
+    meta: { auth: true },
+  },
+  {
+    name: 'service-accounts',
+    path: '/admin/service-accounts',
+    component: () =>
+      import('../feature/service-accounts/views/ServiceAccounts.vue'),
     meta: { auth: true },
   },
   {

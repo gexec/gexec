@@ -27,7 +27,8 @@ func (s *Users) List(ctx context.Context, params model.ListParams) ([]*model.Use
 
 	q := s.client.handle.NewSelect().
 		Model(&records).
-		Relation("Auths")
+		Relation("Auths").
+		Where("kind = ?", model.UserKindUser)
 
 	if val, ok := s.validSort(params.Sort); ok {
 		q = q.Order(strings.Join(

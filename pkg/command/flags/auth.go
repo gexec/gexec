@@ -24,6 +24,7 @@ var authTexts = map[string]string{
 	"auth.mode":                 "Authentication mode, embedded (Dex in process) or external (auth.providers)",
 	"auth.provision":            "User provisioning, allow or require-preprovisioned",
 	"auth.session.expire":       "Lifetime of a browser session and of its tokens",
+	"auth.token.max_lifetime":   "Longest lifetime of an access token",
 	"auth.session.secret":       "Secret that signs the tokens of a session",
 }
 

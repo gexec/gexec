@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"text/template"
 
 	v1 "github.com/gexec/gexec/pkg/api/v1"
@@ -61,7 +62,10 @@ func Handle(ccmd *cobra.Command, args []string, fn HandleFunc) {
 	child, err := v1.NewClientWithResponses(
 		server.String(),
 		v1.WithRequestEditorFn(WithTokenAuth(
-			viper.GetString("server.token"),
+			firstNonEmpty(
+				viper.GetString("client.token"),
+				viper.GetString("server.token"),
+			),
 		)),
 		v1.WithRequestEditorFn(WithBasicAuth(
 			viper.GetString("server.username"),
@@ -84,15 +88,34 @@ func Handle(ccmd *cobra.Command, args []string, fn HandleFunc) {
 	}
 }
 
-// WithTokenAuth integrates token auth into the sdk.
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if value != "" {
+			return value
+		}
+	}
+
+	return ""
+}
+
+// WithTokenAuth integrates token auth into the sdk. An access token (gxt_) is
+// sent as a bearer token, a session token as the api key.
 func WithTokenAuth(token string) v1.RequestEditorFn {
 	return func(_ context.Context, req *http.Request) error {
-		if token != "" {
+		switch {
+		case token == "":
+		case strings.HasPrefix(token, "gxt_"):
+			req.Header.Set(
+				"Authorization",
+				"Bearer "+token,
+			)
+		default:
 			req.Header.Set(
 				"X-API-Key",
 				token,
 			)
 		}
+
 		return nil
 	}
 }

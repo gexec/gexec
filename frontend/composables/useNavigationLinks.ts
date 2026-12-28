@@ -14,6 +14,7 @@ import {
   Play,
   Server,
   OctagonAlert,
+  KeyRound,
 } from 'lucide-vue-next'
 import { computed, unref } from 'vue'
 
@@ -101,6 +102,11 @@ export function useNavigationLinks() {
           name: 'Events',
           url: '/admin/events',
           icon: History,
+        },
+        {
+          name: 'Service accounts',
+          url: '/admin/service-accounts',
+          icon: KeyRound,
         },
         {
           name: 'Dead letters',

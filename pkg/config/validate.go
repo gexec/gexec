@@ -57,6 +57,10 @@ func (c *Config) Validate() error {
 		problem("queue.dlq_max_age must be positive")
 	}
 
+	if c.Auth.Token.MaxLifetime <= 0 {
+		problem("auth.token.max_lifetime must be positive")
+	}
+
 	oneOf("queue.driver", c.Queue.Driver, QueueDriverEmbedded, QueueDriverNATS)
 	oneOf("queue.embedded.store", c.Queue.Embedded.Store, QueueStoreFile, QueueStoreMemory)
 

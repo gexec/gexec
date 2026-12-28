@@ -15,6 +15,7 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/gexec/gexec/pkg/authz"
 	"github.com/gexec/gexec/pkg/middleware/current"
+	"github.com/gexec/gexec/pkg/model"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 	"github.com/prometheus/client_golang/prometheus"
@@ -62,6 +63,10 @@ type Rule struct {
 
 	// Also lists further checks that must hold as well.
 	Also []Check `json:"also,omitempty"`
+
+	// Session operations are for interactive sessions only, an access token
+	// is refused. They are the ones that hand out credentials.
+	Session bool `json:"session,omitempty"`
 }
 
 // Kind describes the rule for people, as the routes command shows it.
@@ -92,6 +97,10 @@ func (r Rule) validate() error {
 
 	if r.Public {
 		kinds++
+
+		if r.Session {
+			return fmt.Errorf("%w: a public operation has no session", ErrInvalidAuthz)
+		}
 	}
 
 	if r.Authenticated {
@@ -134,6 +143,21 @@ type Operation struct {
 
 	// Params are the path parameters in the order of the path.
 	Params []string
+}
+
+// mutatingReads are operations that change state although they are GETs.
+var mutatingReads = map[string]bool{
+	"PurgeProjectExecution": true,
+}
+
+// readOnly reports whether the operation only reads, which is what a token
+// with the read scope may do.
+func (o *Operation) readOnly() bool {
+	if mutatingReads[o.ID] {
+		return false
+	}
+
+	return o.Method == http.MethodGet || o.Method == http.MethodHead
 }
 
 // Operations is the route table of the contract keyed by "METHOD /path".
@@ -262,10 +286,10 @@ func (a *API) Authorizer(operations Operations, base string) *Authorizer {
 		failures = a.registry.RegisterCounter(prometheus.NewCounterVec(
 			prometheus.CounterOpts{
 				Namespace: a.registry.Namespace,
-				Name:      "authz_failures_total",
-				Help:      "Total number of requests refused because the authorization backend could not decide.",
+				Name:      "authz_check_errors_total",
+				Help:      "Total number of authorization checks that failed to decide, by relation. Such a request is refused.",
 			},
-			[]string{"operation"},
+			[]string{"relation"},
 		))
 	}
 
@@ -315,6 +339,20 @@ func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 			return
 		}
 
+		if access := current.GetToken(ctx); access != nil {
+			if op.Rule.Session {
+				z.respond(w, r, http.StatusForbidden, "Access tokens cannot do that")
+
+				return
+			}
+
+			if access.Scope == model.UserTokenScopeRead && !op.readOnly() {
+				z.respond(w, r, http.StatusForbidden, "The access token is read only")
+
+				return
+			}
+		}
+
 		for _, check := range op.Rule.checks() {
 			object := paramPattern.ReplaceAllStringFunc(check.Object, func(match string) string {
 				return chi.URLParam(r, match[1:len(match)-1])
@@ -349,7 +387,7 @@ func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 				)
 
 				if z.failures != nil {
-					z.failures.WithLabelValues(op.ID).Inc()
+					z.failures.WithLabelValues(check.Relation).Inc()
 				}
 
 				z.respond(w, r, http.StatusServiceUnavailable, "Failed to check authorization")

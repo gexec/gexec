@@ -25,6 +25,7 @@ const (
 	templateVaultContext     contextKey = "template_vault"
 	groupContext             contextKey = "group"
 	userContext              contextKey = "user"
+	serviceAccountContext    contextKey = "service_account"
 )
 
 // ProjectFromContext is used to get the requested project from the context.
@@ -184,6 +185,17 @@ func (a *API) GlobalRunnerFromContext(ctx context.Context) *model.Runner {
 // GroupFromContext is used to get the requested group from the context.
 func (a *API) GroupFromContext(ctx context.Context) *model.Group {
 	record, ok := ctx.Value(groupContext).(*model.Group)
+
+	if !ok {
+		return nil
+	}
+
+	return record
+}
+
+// ServiceAccountFromContext is used to get the requested service account from the context.
+func (a *API) ServiceAccountFromContext(ctx context.Context) *model.User {
+	record, ok := ctx.Value(serviceAccountContext).(*model.User)
 
 	if !ok {
 		return nil

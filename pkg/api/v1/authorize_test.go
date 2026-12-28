@@ -175,7 +175,7 @@ func TestAuthorizerMiddleware(t *testing.T) {
 				Return(tt.allowed, tt.checkErr).
 				Times(tt.checked)
 
-			failures := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "failures"}, []string{"operation"})
+			failures := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "failures"}, []string{"relation"})
 			loaded := false
 
 			authorizer := NewAuthorizer(
@@ -222,7 +222,7 @@ func TestAuthorizerMiddleware(t *testing.T) {
 
 			require.Equal(t, tt.status, res.Code)
 			require.Equal(t, tt.loaded, loaded)
-			require.Equal(t, tt.failCount, testutil.ToFloat64(failures.WithLabelValues("Project")))
+			require.Equal(t, tt.failCount, testutil.ToFloat64(failures.WithLabelValues("user")))
 		})
 	}
 }

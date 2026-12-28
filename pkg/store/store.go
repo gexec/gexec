@@ -70,6 +70,7 @@ type Store struct {
 	Auth         *Auth
 	Groups       *Groups
 	Users        *Users
+	Tokens       *Tokens
 	Projects     *Projects
 	Credentials  *Credentials
 	Repositories *Repositories
@@ -104,6 +105,7 @@ func (s *Store) bind() {
 	s.Auth = &Auth{client: s}
 	s.Groups = &Groups{client: s}
 	s.Users = &Users{client: s}
+	s.Tokens = &Tokens{client: s}
 	s.Projects = &Projects{client: s}
 	s.Credentials = &Credentials{client: s}
 	s.Repositories = &Repositories{client: s}

@@ -488,19 +488,40 @@ additional external providers next to it.
 
 ### 7.5 Access tokens
 
-- Created by a signed-in user (UI, API, CLI), shown once, stored as a hash
-  (`user_tokens`), prefix `gxt_` plus a checksum for secret scanning.
-- Properties: name, optional expiry, optional **scopes** (a subset of the owner's
-  permissions: `read`, `execute`, `state`, `admin`), optional project
-  restriction, `last_used_at`, revocable.
-- Authorization of a token request = intersection of the **owner's**
-  permissions and the token's scopes. Disabling or deleting a user (also via
-  SCIM) revokes all their tokens immediately.
-- Accepted as `Authorization: Bearer gxt_…` and, for Terraform's HTTP backend,
-  as HTTP basic password (§6).
-- Service accounts **(planned)**: a user flagged non-human, owned by a project
-  or group, without an IdP identity, used for CI/CD. Authorized exactly like a
-  user.
+- Created by a signed-in user (UI or API, `/profile/tokens`), shown once, stored
+  as a SHA-256 hash in `user_tokens` (kind `access`) with a display prefix. The
+  form is `gxt_<kind>_<random><checksum>`: `gxt_pat_` for the personal access
+  token of a user, `gxt_sat_` for the token of a service account, 43 characters
+  of randomness and a CRC32 checksum so that secret scanners find it and garbage
+  is refused before the database is asked.
+- Properties: name, expiry, **scope** `read` or `write` (default `write`),
+  `last_used_at` (written at most every five minutes), revocable. A token
+  without an expiry gets `auth.token.max_lifetime` (default `8760h`), an expiry
+  beyond it is refused. Revoking is immediate; revoked and long expired tokens
+  are removed by the cleanup job.
+- A token is its owner, never more: every request is authorized live with the
+  owner as subject (`user:<id>`), so the intersection with the owner's rights
+  holds by construction. `read` tokens only call operations that read.
+  Deactivating or deleting the owner (also via SCIM or the identity provider
+  sync) ends the use of all tokens at once, the owner is checked on every
+  request.
+- Accepted as `Authorization: Bearer gxt_...` (security scheme `Token`),
+  ignoring the session logic completely; the other schemes refuse a `gxt_`
+  token. Operations that hand out credentials are marked `session: true` in
+  their `x-authz` rule and answer 403 to a token: creating, listing and
+  revoking tokens, `/auth/refresh` and `/profile/token`. The id of a token, never
+  the token, is used in logs and traces.
+- Service accounts: users with `kind=service`, created by platform admins
+  through `/service-accounts`, active without a password or an identity at a
+  provider, so they cannot sign in (a session of one is refused). Their tokens
+  are managed through `/service-accounts/{id}/tokens`. They are authorized like
+  any user through tuples, an admin attaches them to projects and groups.
+  Owning them by a project or group **(planned)**.
+- `gexec-client` takes the token from `--client-token` or `GEXEC_CLIENT_TOKEN`
+  and sends it as a bearer token. Runner tokens are separate.
+- Not yet: restricting a token to one project, tokens as the basic auth
+  password of Terraform's HTTP backend (§6), a rate limit key per token (rate
+  limiting is planned, the request context carries the token for it).
 
 ### 7.6 SCIM 2.0
 
@@ -568,7 +589,7 @@ Every added permission needs a row in the role matrix test (§19.1).
   records of the path into the context (`API.Resources`). Vocabulary:
   `{relation, object: "type:{path_param}", also: [...]}`, `{authenticated: true}`,
   `{authenticated: true, list: <type>}` (the handler scopes the list),
-  `{public: true}` with `security: []`, and `{relation: admin, object: "platform:gexec"}`
+  `{public: true}` with `security: []`, the flag `session: true` on operations that hand out credentials (an access token is refused there with 403), and `{relation: admin, object: "platform:gexec"}`
   for platform admins. The routes are registered from the generated server
   interface, so the contract is the route table; `gexec-server routes
   [--format table|json]` prints it with the rule of every operation. A route
@@ -1029,7 +1050,7 @@ combination names the offending key and stops the process.
 | `tracing` | `endpoint`, `sample_ratio` |
 | `log` | `level` (`info`), `pretty`, `color` |
 | `database` | `driver` (`sqlite3`; `postgres`, `mysql`, `mariadb`), `address`, `port`, `username`, `password`, `name`, `options` |
-| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `session.secret` (signs session and state tokens, generated if empty), `session.expire` (lifetime of a session and its tokens), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
+| `auth` | `mode` (`embedded`: Dex in process; `external`: the providers), `providers` (list of external OpenID Connect providers, all active at once, each with a `driver`: `oidc` or `entraid`, `name`, `client_id`, `client_secret`, `endpoints`, `mappings`, `admins`), `config` (optional file with the root keys `providers` and `connectors`, a path, `file:///path` or `base64://content`), `provision` (`allow`; `require-preprovisioned`), `link_by` (ordered list of `sub`, `email`, `username`, `upn`; default `sub,email`, with `auth.mode=embedded` `email`), `session.secret` (signs session and state tokens, generated if empty), `session.expire` (lifetime of a session and its tokens), `token.max_lifetime` (`8760h`, longest lifetime of an access token, restart), `dex.*` (`connectors` (Dex entries `type`, `id`, `name`, `config`), `storage.*`, `static_users`, `local_users` (`true`), `development`, `theme.*`, `client.secret`) |
 | `authz` | `mode` (`embedded`; `external`); embedded datastore `driver`, `address`, `port`, `username`, `password`, `name`, `options` (empty: the main database, SQLite gets its own file); external `api`, `store`, `token`, `tls.*` |
 | `queue` | `driver` (`embedded`; `nats`), `address`, `username`, `password`, `token`, `tls.*`; `dlq_max_age` (`720h`, restart); embedded only: `embedded.path` (`storage/queue`), `embedded.store` (`file`; `file`, `memory`) |
 | `upload` | `driver` (`file`; `s3`), `path` (`storage/uploads`), `perms`, `endpoint`, `bucket`, `region`, `access`, `secret`, `pathstyle`, `proxy` |
@@ -1066,7 +1087,7 @@ external or embedded on the shared database). With `replicas > 1` the server
 refuses to start (`server.strict`) on SQLite (application, OpenFGA or Dex
 storage) and on the embedded queue.
 
-**Access tokens.** `gxt_<kind>_<random>`, kinds `user`, `scim`, `service`;
+**Access tokens.** `gxt_<kind>_<random><checksum>`, kinds `pat` and `sat` (§7.5);
 only a SHA-256 hash and a display prefix are stored, shown once, scoped,
 expiring, revocable. Effective rights are the intersection of the token scopes
 and the permissions of the owner. A token cannot create tokens.
@@ -1211,6 +1232,7 @@ signatures, goreleaser binaries, release notes from conventional commits
 | 2026-12-25 | The chart has no cleanup CronJob: cleanup is a scheduled job of the queue. A migrate hook job runs `database migrate` for networked databases with its own environment, the server migrates under a lock as well. |
 | 2026-12-28 | Routing and authorization derive from `openapi/v1.yaml`: every operation carries `x-authz`, the chi routes are registered from the generated server interface and the hand-written route tree and per-route middleware are gone. `gexec-server routes` prints the table. A denied project object answers 404 (before: 403), showing a project needs the `user` relation (before: any authenticated user). |
 | 2026-12-28 | Jobs that exhaust their deliveries or fail permanently move to a dead letter queue (stream `JOBS_DLQ`, `queue.dlq_max_age`) that platform admins manage through `/admin/dead-letters`, the `gexec-client admin dlq` commands and the web interface (§9.4a). |
+| 2026-12-28 | Access tokens are `gxt_pat_` and `gxt_sat_` secrets stored as a SHA-256 hash with scopes `read` and `write`, authorized live as their owner and refused on operations that hand out credentials (`x-authz` `session: true`). Service accounts are users of kind `service` managed by platform admins (§7.5). |
 | 2026-12-24 | Languages: English and German, with catalogs for frontend and backend. |
 
 ### 20.3 Open questions

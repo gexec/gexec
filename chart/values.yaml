@@ -484,6 +484,11 @@ config:
       # -- (string) Lifetime of a browser session and of its tokens
       expire: 12h
 
+    # -- (object) Access tokens of users and service accounts
+    token:
+      # -- (string) Longest lifetime of an access token, a token without an expiry gets this one
+      max_lifetime: 8760h
+
     # -- (object) Embedded Dex
     dex:
       # -- (bool) Enable local password users in the embedded Dex

@@ -36,6 +36,9 @@ import type {
   CreateGroupData,
   CreateGroupErrors,
   CreateGroupResponses,
+  CreateProfileTokenData,
+  CreateProfileTokenErrors,
+  CreateProfileTokenResponses,
   CreateProjectCredentialData,
   CreateProjectCredentialErrors,
   CreateProjectCredentialResponses,
@@ -75,6 +78,12 @@ import type {
   CreateProjectTemplateVaultData,
   CreateProjectTemplateVaultErrors,
   CreateProjectTemplateVaultResponses,
+  CreateServiceAccountData,
+  CreateServiceAccountErrors,
+  CreateServiceAccountResponses,
+  CreateServiceAccountTokenData,
+  CreateServiceAccountTokenErrors,
+  CreateServiceAccountTokenResponses,
   CreateUserData,
   CreateUserErrors,
   CreateUserResponses,
@@ -90,6 +99,9 @@ import type {
   DeleteGroupFromUserErrors,
   DeleteGroupFromUserResponses,
   DeleteGroupResponses,
+  DeleteProfileTokenData,
+  DeleteProfileTokenErrors,
+  DeleteProfileTokenResponses,
   DeleteProjectCredentialData,
   DeleteProjectCredentialErrors,
   DeleteProjectCredentialResponses,
@@ -135,6 +147,12 @@ import type {
   DeleteProjectTemplateVaultData,
   DeleteProjectTemplateVaultErrors,
   DeleteProjectTemplateVaultResponses,
+  DeleteServiceAccountData,
+  DeleteServiceAccountErrors,
+  DeleteServiceAccountResponses,
+  DeleteServiceAccountTokenData,
+  DeleteServiceAccountTokenErrors,
+  DeleteServiceAccountTokenResponses,
   DeleteUserData,
   DeleteUserErrors,
   DeleteUserFromGroupData,
@@ -165,6 +183,9 @@ import type {
   ListGroupUsersData,
   ListGroupUsersErrors,
   ListGroupUsersResponses,
+  ListProfileTokensData,
+  ListProfileTokensErrors,
+  ListProfileTokensResponses,
   ListProjectCredentialsData,
   ListProjectCredentialsErrors,
   ListProjectCredentialsResponses,
@@ -203,6 +224,12 @@ import type {
   ListProjectUsersResponses,
   ListProvidersData,
   ListProvidersResponses,
+  ListServiceAccountsData,
+  ListServiceAccountsErrors,
+  ListServiceAccountsResponses,
+  ListServiceAccountTokensData,
+  ListServiceAccountTokensErrors,
+  ListServiceAccountTokensResponses,
   ListUserGroupsData,
   ListUserGroupsErrors,
   ListUserGroupsResponses,
@@ -341,6 +368,9 @@ import type {
   UpdateProjectTemplateVaultData,
   UpdateProjectTemplateVaultErrors,
   UpdateProjectTemplateVaultResponses,
+  UpdateServiceAccountData,
+  UpdateServiceAccountErrors,
+  UpdateServiceAccountResponses,
   UpdateUserData,
   UpdateUserErrors,
   UpdateUserResponses,
@@ -451,8 +481,17 @@ export const refreshAuth = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/auth/refresh',
     ...options,
@@ -471,8 +510,17 @@ export const verifyAuth = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/auth/verify',
     ...options,
@@ -491,8 +539,17 @@ export const tokenProfile = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/profile/token',
     ...options,
@@ -511,8 +568,17 @@ export const showProfile = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/profile/self',
     ...options,
@@ -531,8 +597,17 @@ export const updateProfile = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/profile/self',
     ...options,
@@ -555,8 +630,17 @@ export const listProjects = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects',
     ...options,
@@ -575,8 +659,17 @@ export const createProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects',
     ...options,
@@ -599,8 +692,17 @@ export const deleteProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}',
     ...options,
@@ -619,8 +721,17 @@ export const showProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}',
     ...options,
@@ -639,8 +750,17 @@ export const updateProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}',
     ...options,
@@ -667,8 +787,17 @@ export const deleteProjectFromUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/users',
     ...options,
@@ -695,8 +824,17 @@ export const listProjectUsers = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/users',
     ...options,
@@ -719,8 +857,17 @@ export const attachProjectToUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/users',
     ...options,
@@ -747,8 +894,17 @@ export const permitProjectUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/users',
     ...options,
@@ -775,8 +931,17 @@ export const deleteProjectFromGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/groups',
     ...options,
@@ -803,8 +968,17 @@ export const listProjectGroups = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/groups',
     ...options,
@@ -827,8 +1001,17 @@ export const attachProjectToGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/groups',
     ...options,
@@ -855,8 +1038,17 @@ export const permitProjectGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/groups',
     ...options,
@@ -883,8 +1075,17 @@ export const listProjectEvents = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/events',
     ...options,
@@ -907,8 +1108,17 @@ export const listProjectRunners = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/runners',
     ...options,
@@ -931,8 +1141,17 @@ export const createProjectRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/runners',
     ...options,
@@ -959,8 +1178,17 @@ export const deleteProjectRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/runners/{runner_id}',
     ...options,
@@ -983,8 +1211,17 @@ export const showProjectRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/runners/{runner_id}',
     ...options,
@@ -1007,8 +1244,17 @@ export const updateProjectRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/runners/{runner_id}',
     ...options,
@@ -1035,8 +1281,17 @@ export const listProjectCredentials = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/credentials',
     ...options,
@@ -1059,8 +1314,17 @@ export const createProjectCredential = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/credentials',
     ...options,
@@ -1087,8 +1351,17 @@ export const deleteProjectCredential = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/credentials/{credential_id}',
     ...options,
@@ -1111,8 +1384,17 @@ export const showProjectCredential = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/credentials/{credential_id}',
     ...options,
@@ -1135,8 +1417,17 @@ export const updateProjectCredential = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/credentials/{credential_id}',
     ...options,
@@ -1163,8 +1454,17 @@ export const listProjectRepositories = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/repositories',
     ...options,
@@ -1187,8 +1487,17 @@ export const createProjectRepository = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/repositories',
     ...options,
@@ -1215,8 +1524,17 @@ export const deleteProjectRepository = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/repositories/{repository_id}',
     ...options,
@@ -1239,8 +1557,17 @@ export const showProjectRepository = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/repositories/{repository_id}',
     ...options,
@@ -1263,8 +1590,17 @@ export const updateProjectRepository = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/repositories/{repository_id}',
     ...options,
@@ -1291,8 +1627,17 @@ export const listProjectInventories = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/inventories',
     ...options,
@@ -1315,8 +1660,17 @@ export const createProjectInventory = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/inventories',
     ...options,
@@ -1343,8 +1697,17 @@ export const deleteProjectInventory = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/inventories/{inventory_id}',
     ...options,
@@ -1367,8 +1730,17 @@ export const showProjectInventory = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/inventories/{inventory_id}',
     ...options,
@@ -1391,8 +1763,17 @@ export const updateProjectInventory = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/inventories/{inventory_id}',
     ...options,
@@ -1419,8 +1800,17 @@ export const listProjectEnvironments = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments',
     ...options,
@@ -1443,8 +1833,17 @@ export const createProjectEnvironment = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments',
     ...options,
@@ -1471,8 +1870,17 @@ export const deleteProjectEnvironment = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}',
     ...options,
@@ -1495,8 +1903,17 @@ export const showProjectEnvironment = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}',
     ...options,
@@ -1519,8 +1936,17 @@ export const updateProjectEnvironment = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}',
     ...options,
@@ -1549,8 +1975,17 @@ export const createProjectEnvironmentSecret = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}/secrets',
     ...options,
@@ -1579,8 +2014,17 @@ export const deleteProjectEnvironmentSecret = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}/secrets/{secret_id}',
     ...options,
@@ -1605,8 +2049,17 @@ export const updateProjectEnvironmentSecret = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}/secrets/{secret_id}',
     ...options,
@@ -1635,8 +2088,17 @@ export const createProjectEnvironmentValue = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}/values',
     ...options,
@@ -1665,8 +2127,17 @@ export const deleteProjectEnvironmentValue = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}/values/{value_id}',
     ...options,
@@ -1691,8 +2162,17 @@ export const updateProjectEnvironmentValue = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/environments/{environment_id}/values/{value_id}',
     ...options,
@@ -1719,8 +2199,17 @@ export const listProjectTemplates = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates',
     ...options,
@@ -1743,8 +2232,17 @@ export const createProjectTemplate = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates',
     ...options,
@@ -1771,8 +2269,17 @@ export const deleteProjectTemplate = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}',
     ...options,
@@ -1795,8 +2302,17 @@ export const showProjectTemplate = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}',
     ...options,
@@ -1819,8 +2335,17 @@ export const updateProjectTemplate = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}',
     ...options,
@@ -1849,8 +2374,17 @@ export const createProjectTemplateSurvey = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}/surveys',
     ...options,
@@ -1879,8 +2413,17 @@ export const deleteProjectTemplateSurvey = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}/surveys/{survey_id}',
     ...options,
@@ -1905,8 +2448,17 @@ export const updateProjectTemplateSurvey = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}/surveys/{survey_id}',
     ...options,
@@ -1935,8 +2487,17 @@ export const createProjectTemplateVault = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}/vaults',
     ...options,
@@ -1965,8 +2526,17 @@ export const deleteProjectTemplateVault = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}/vaults/{vault_id}',
     ...options,
@@ -1991,8 +2561,17 @@ export const updateProjectTemplateVault = <
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/templates/{template_id}/vaults/{vault_id}',
     ...options,
@@ -2019,8 +2598,17 @@ export const listProjectSchedules = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/schedules',
     ...options,
@@ -2043,8 +2631,17 @@ export const createProjectSchedule = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/schedules',
     ...options,
@@ -2071,8 +2668,17 @@ export const deleteProjectSchedule = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/schedules/{schedule_id}',
     ...options,
@@ -2095,8 +2701,17 @@ export const showProjectSchedule = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/schedules/{schedule_id}',
     ...options,
@@ -2119,8 +2734,17 @@ export const updateProjectSchedule = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/schedules/{schedule_id}',
     ...options,
@@ -2147,8 +2771,17 @@ export const listProjectExecutions = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions',
     ...options,
@@ -2171,8 +2804,17 @@ export const createProjectExecution = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions',
     ...options,
@@ -2199,8 +2841,17 @@ export const deleteProjectExecution = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions/{execution_id}',
     ...options,
@@ -2223,8 +2874,17 @@ export const showProjectExecution = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions/{execution_id}',
     ...options,
@@ -2247,8 +2907,17 @@ export const purgeProjectExecution = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions/{execution_id}/purge',
     ...options,
@@ -2271,8 +2940,17 @@ export const outputProjectExecution = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions/{execution_id}/output',
     ...options,
@@ -2297,8 +2975,17 @@ export const streamProjectExecution = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/projects/{project_id}/executions/{execution_id}/stream',
     ...options,
@@ -2321,8 +3008,17 @@ export const listGlobalEvents = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/events',
     ...options,
@@ -2345,8 +3041,17 @@ export const listGlobalRunners = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/runners',
     ...options,
@@ -2369,8 +3074,17 @@ export const createGlobalRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/runners',
     ...options,
@@ -2397,8 +3111,17 @@ export const deleteGlobalRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/runners/{runner_id}',
     ...options,
@@ -2421,8 +3144,17 @@ export const showGlobalRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/runners/{runner_id}',
     ...options,
@@ -2445,8 +3177,17 @@ export const updateGlobalRunner = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/runners/{runner_id}',
     ...options,
@@ -2469,8 +3210,17 @@ export const listGroups = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups',
     ...options,
@@ -2489,8 +3239,17 @@ export const createGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups',
     ...options,
@@ -2513,8 +3272,17 @@ export const deleteGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}',
     ...options,
@@ -2533,8 +3301,17 @@ export const showGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}',
     ...options,
@@ -2553,8 +3330,17 @@ export const updateGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}',
     ...options,
@@ -2581,8 +3367,17 @@ export const deleteGroupFromUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/users',
     ...options,
@@ -2605,8 +3400,17 @@ export const listGroupUsers = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/users',
     ...options,
@@ -2629,8 +3433,17 @@ export const attachGroupToUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/users',
     ...options,
@@ -2657,8 +3470,17 @@ export const permitGroupUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/users',
     ...options,
@@ -2685,8 +3507,17 @@ export const deleteGroupFromProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/projects',
     ...options,
@@ -2713,8 +3544,17 @@ export const listGroupProjects = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/projects',
     ...options,
@@ -2737,8 +3577,17 @@ export const attachGroupToProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/projects',
     ...options,
@@ -2765,8 +3614,17 @@ export const permitGroupProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/groups/{group_id}/projects',
     ...options,
@@ -2789,8 +3647,17 @@ export const listUsers = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users',
     ...options,
@@ -2809,8 +3676,17 @@ export const createUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users',
     ...options,
@@ -2833,8 +3709,17 @@ export const deleteUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}',
     ...options,
@@ -2853,8 +3738,17 @@ export const showUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}',
     ...options,
@@ -2873,8 +3767,17 @@ export const updateUser = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}',
     ...options,
@@ -2901,8 +3804,17 @@ export const deleteUserFromGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/groups',
     ...options,
@@ -2925,8 +3837,17 @@ export const listUserGroups = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/groups',
     ...options,
@@ -2949,8 +3870,17 @@ export const attachUserToGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/groups',
     ...options,
@@ -2977,8 +3907,17 @@ export const permitUserGroup = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/groups',
     ...options,
@@ -3005,8 +3944,17 @@ export const deleteUserFromProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/projects',
     ...options,
@@ -3033,8 +3981,17 @@ export const listUserProjects = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/projects',
     ...options,
@@ -3057,8 +4014,17 @@ export const attachUserToProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/projects',
     ...options,
@@ -3085,8 +4051,17 @@ export const permitUserProject = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/users/{user_id}/projects',
     ...options,
@@ -3113,8 +4088,17 @@ export const listDeadLetters = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/admin/dead-letters',
     ...options,
@@ -3137,8 +4121,17 @@ export const discardDeadLetter = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/admin/dead-letters/{sequence}',
     ...options,
@@ -3161,9 +4154,364 @@ export const retryDeadLetter = <ThrowOnError extends boolean = false>(
   >({
     security: [
       { name: 'X-API-Key', type: 'apiKey' },
-      { scheme: 'bearer', type: 'http' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
       { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
     ],
     url: '/admin/dead-letters/{sequence}/retry',
+    ...options,
+  })
+
+/**
+ * Fetch the access tokens of the current user
+ */
+export const listProfileTokens = <ThrowOnError extends boolean = false>(
+  options?: Options<ListProfileTokensData, ThrowOnError>
+): RequestResult<
+  ListProfileTokensResponses,
+  ListProfileTokensErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListProfileTokensResponses,
+    ListProfileTokensErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/profile/tokens',
+    ...options,
+  })
+
+/**
+ * Create an access token for the current user
+ */
+export const createProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateProfileTokenData, ThrowOnError>
+): RequestResult<
+  CreateProfileTokenResponses,
+  CreateProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateProfileTokenResponses,
+    CreateProfileTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/profile/tokens',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Revoke an access token of the current user
+ */
+export const deleteProfileToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteProfileTokenData, ThrowOnError>
+): RequestResult<
+  DeleteProfileTokenResponses,
+  DeleteProfileTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteProfileTokenResponses,
+    DeleteProfileTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/profile/tokens/{token_id}',
+    ...options,
+  })
+
+/**
+ * Fetch all service accounts
+ */
+export const listServiceAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListServiceAccountsData, ThrowOnError>
+): RequestResult<
+  ListServiceAccountsResponses,
+  ListServiceAccountsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListServiceAccountsResponses,
+    ListServiceAccountsErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts',
+    ...options,
+  })
+
+/**
+ * Create a service account
+ */
+export const createServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<CreateServiceAccountData, ThrowOnError>
+): RequestResult<
+  CreateServiceAccountResponses,
+  CreateServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateServiceAccountResponses,
+    CreateServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete a service account and its tokens
+ */
+export const deleteServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteServiceAccountData, ThrowOnError>
+): RequestResult<
+  DeleteServiceAccountResponses,
+  DeleteServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteServiceAccountResponses,
+    DeleteServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts/{service_account_id}',
+    ...options,
+  })
+
+/**
+ * Update a service account
+ */
+export const updateServiceAccount = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateServiceAccountData, ThrowOnError>
+): RequestResult<
+  UpdateServiceAccountResponses,
+  UpdateServiceAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateServiceAccountResponses,
+    UpdateServiceAccountErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts/{service_account_id}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Fetch the access tokens of a service account
+ */
+export const listServiceAccountTokens = <ThrowOnError extends boolean = false>(
+  options: Options<ListServiceAccountTokensData, ThrowOnError>
+): RequestResult<
+  ListServiceAccountTokensResponses,
+  ListServiceAccountTokensErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListServiceAccountTokensResponses,
+    ListServiceAccountTokensErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts/{service_account_id}/tokens',
+    ...options,
+  })
+
+/**
+ * Create an access token for a service account
+ */
+export const createServiceAccountToken = <ThrowOnError extends boolean = false>(
+  options: Options<CreateServiceAccountTokenData, ThrowOnError>
+): RequestResult<
+  CreateServiceAccountTokenResponses,
+  CreateServiceAccountTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateServiceAccountTokenResponses,
+    CreateServiceAccountTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts/{service_account_id}/tokens',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+
+/**
+ * Revoke an access token of a service account
+ */
+export const deleteServiceAccountToken = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteServiceAccountTokenData, ThrowOnError>
+): RequestResult<
+  DeleteServiceAccountTokenResponses,
+  DeleteServiceAccountTokenErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteServiceAccountTokenResponses,
+    DeleteServiceAccountTokenErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: 'X-API-Key', type: 'apiKey' },
+      {
+        key: 'Bearer',
+        scheme: 'bearer',
+        type: 'http',
+      },
+      { scheme: 'basic', type: 'http' },
+      {
+        key: 'Token',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/service-accounts/{service_account_id}/tokens/{token_id}',
     ...options,
   })

@@ -75,3 +75,35 @@ func SetUser(ctx context.Context, user *model.User) {
 		user,
 	)
 }
+
+// GetToken returns the access token the request authenticated with, nil for a
+// request of a session.
+func GetToken(ctx context.Context) *model.UserToken {
+	general, ok := ctx.Value(generalKey).(*Context)
+
+	if !ok {
+		return nil
+	}
+
+	value, ok := general.Get("current_token")
+
+	if !ok {
+		return nil
+	}
+
+	if res, ok := value.(*model.UserToken); ok {
+		return res
+	}
+
+	return nil
+}
+
+// SetToken stores the access token of the request within the context.
+func SetToken(ctx context.Context, token *model.UserToken) {
+	general := ctx.Value(generalKey).(*Context)
+
+	general.Set(
+		"current_token",
+		token,
+	)
+}

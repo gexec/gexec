@@ -125,6 +125,10 @@ func (a *API) resourceFor(ctx context.Context, param string) (*resource, bool) {
 		return &resource{"group", groupContext, store.ErrGroupNotFound, func(ctx context.Context, id string) (any, error) {
 			return a.storage.Groups.Show(ctx, id)
 		}}, true
+	case "service_account_id":
+		return &resource{"service account", serviceAccountContext, store.ErrUserNotFound, func(ctx context.Context, id string) (any, error) {
+			return a.storage.Users.ShowServiceAccount(ctx, id)
+		}}, true
 	case "user_id":
 		return &resource{"user", userContext, store.ErrUserNotFound, func(ctx context.Context, id string) (any, error) {
 			return a.storage.Users.Show(ctx, id)
