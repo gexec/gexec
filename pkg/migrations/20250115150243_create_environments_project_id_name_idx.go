@@ -26,16 +26,6 @@ func init() {
 
 		return err
 	}, func(ctx context.Context, db *bun.DB) error {
-		type Environment struct {
-			bun.BaseModel `bun:"table:environments"`
-		}
-
-		_, err := db.NewDropIndex().
-			Model((*Environment)(nil)).
-			IfExists().
-			Index("environments_project_id_and_name_idx").
-			Exec(ctx)
-
-		return err
+		return dropIndex(ctx, db, "environments", "environments_project_id_and_name_idx")
 	})
 }

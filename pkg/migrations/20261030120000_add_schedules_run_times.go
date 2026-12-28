@@ -37,10 +37,7 @@ func init() {
 
 		return err
 	}, func(ctx context.Context, db *bun.DB) error {
-		if _, err := db.NewDropIndex().
-			Index("schedules_next_run_at_idx").
-			IfExists().
-			Exec(ctx); err != nil {
+		if err := dropIndex(ctx, db, "schedules", "schedules_next_run_at_idx"); err != nil {
 			return err
 		}
 

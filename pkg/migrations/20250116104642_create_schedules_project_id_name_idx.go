@@ -26,16 +26,6 @@ func init() {
 
 		return err
 	}, func(ctx context.Context, db *bun.DB) error {
-		type Schedule struct {
-			bun.BaseModel `bun:"table:schedules"`
-		}
-
-		_, err := db.NewDropIndex().
-			Model((*Schedule)(nil)).
-			IfExists().
-			Index("schedules_project_id_and_name_idx").
-			Exec(ctx)
-
-		return err
+		return dropIndex(ctx, db, "schedules", "schedules_project_id_and_name_idx")
 	})
 }
