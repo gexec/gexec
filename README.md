@@ -6,9 +6,10 @@
 [![GitHub Repo][github-repo-badge]][github-repo]
 [![Hosted By: Cloudsmith][hosted-by-cloudsmith-badge]][hosted-by-cloudsmith]
 
-> [!CAUTION] This project is in active development and does not provide any
-> stable release yet, you can expect breaking changes until our first real
-> release!
+<!-- prettier-ignore -->
+> [!CAUTION]
+> This project is in active development and does not provide any stable release
+> yet, you can expect breaking changes until our first real release!
 
 With Gexec we are building a generic execution platform for Ansible, OpenTofu
 and Terraform. Besides that it should be possible to execute any kind of script

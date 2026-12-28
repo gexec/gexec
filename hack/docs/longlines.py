@@ -54,6 +54,9 @@ def main():
             if not in_code and re.search(r"\]\(https?://", re.sub(r"`[^`]*`", "", line)):
                 print(f"{path}:{number}: inline link, use a reference")
                 bad += 1
+            if not in_code and re.match(r"\s*>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\S*.", line):
+                print(f"{path}:{number}: alert marker must be alone on its line")
+                bad += 1
             if len(line) <= LIMIT:
                 continue
             reason = classify(line, in_code)
