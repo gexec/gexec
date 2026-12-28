@@ -294,12 +294,6 @@ func seedDemo(ctx context.Context, storage *store.Store) error {
 		return err
 	}
 
-	password, err := config.Value(cfg.Admin.Password)
-
-	if err != nil {
-		return err
-	}
-
 	email, err := config.Value(cfg.Admin.Email)
 
 	if err != nil {
@@ -309,7 +303,7 @@ func seedDemo(ctx context.Context, storage *store.Store) error {
 	admin, err := storage.Users.Show(ctx, username)
 
 	if errors.Is(err, store.ErrUserNotFound) {
-		if err := storage.Admin(username, password, email, config.PasswordPolicyEnforce); err != nil {
+		if err := storage.Admin(username, email); err != nil {
 			return err
 		}
 

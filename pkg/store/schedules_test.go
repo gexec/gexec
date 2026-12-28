@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"github.com/gexec/gexec/pkg/config"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ func newScheduleFixture(t *testing.T) (*Store, *model.Project, *model.Schedule) 
 	ctx := context.Background()
 	storage := newDemoStore(t)
 
-	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
+	require.NoError(t, storage.Admin("admin", "admin@localhost"))
 
 	admin, err := storage.Users.Show(ctx, "admin")
 	require.NoError(t, err)

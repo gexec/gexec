@@ -406,7 +406,6 @@ func TestSessionOperationsAreTheCredentialOnes(t *testing.T) {
 	}
 
 	require.ElementsMatch(t, []string{
-		"RefreshAuth",
 		"ListProfileTokens", "CreateProfileToken", "DeleteProfileToken",
 		"ListServiceAccounts", "CreateServiceAccount", "UpdateServiceAccount", "DeleteServiceAccount",
 		"ListServiceAccountTokens", "CreateServiceAccountToken", "DeleteServiceAccountToken",

@@ -82,7 +82,7 @@ func newEnv(t *testing.T) *env {
 
 	_, err = storage.Migrate(ctx)
 	require.NoError(t, err)
-	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
+	require.NoError(t, storage.Admin("admin", "admin@localhost"))
 
 	admin, err := storage.Users.Show(ctx, "admin")
 	require.NoError(t, err)

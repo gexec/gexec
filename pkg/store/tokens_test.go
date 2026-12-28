@@ -234,9 +234,6 @@ func TestServiceAccountsHaveTokensButNoLogin(t *testing.T) {
 	require.True(t, account.Active)
 	require.Empty(t, account.Hashword)
 
-	_, err = storage.Auth.ByCreds(ctx, "deploy-bot", "")
-	require.Error(t, err)
-
 	_, secret, err := storage.Tokens.Create(ctx, account, "ci", "", time.Time{})
 	require.NoError(t, err)
 

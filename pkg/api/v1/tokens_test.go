@@ -4,14 +4,19 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/gexec/gexec/pkg/authn"
+	"github.com/gexec/gexec/pkg/authn/dex"
 	"github.com/gexec/gexec/pkg/authz"
 	"github.com/gexec/gexec/pkg/config"
 	"github.com/gexec/gexec/pkg/middleware/current"
@@ -22,9 +27,13 @@ import (
 	"github.com/go-chi/render"
 	cgmw "github.com/oapi-codegen/nethttp-middleware"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const sessionSecret = "0123456789abcdef0123456789abcdef"
+
+// testPassword is the password of every local user of the test issuer.
+const testPassword = "correct-horse-battery"
 
 type tokenEnv struct {
 	t       *testing.T
@@ -32,9 +41,18 @@ type tokenEnv struct {
 	router  http.Handler
 	admin   *model.User
 	member  *model.User
+	issuer  *dex.Embedded
+	api     *API
 }
 
 func newTokenEnv(t *testing.T) *tokenEnv {
+	t.Helper()
+
+	return newTokenEnvWith(t, nil)
+}
+
+// newTokenEnvWith changes the configuration before the server is built.
+func newTokenEnvWith(t *testing.T, mutate func(*config.Config)) *tokenEnv {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -69,9 +87,26 @@ func newTokenEnv(t *testing.T) *tokenEnv {
 	require.NoError(t, err)
 
 	cfg := config.Defaults()
-	cfg.Auth.Session.Secret = sessionSecret
+	cfg.Server.Host = "http://gexec.test"
+	cfg.Auth.Mode = config.AuthModeEmbedded
+	cfg.Auth.Dex.LocalUsers = true
+	cfg.Auth.Dex.Storage.Driver = "memory"
 
-	api := New(cfg, nil, nil, nil, storage, nil, nil)
+	if mutate != nil {
+		mutate(cfg)
+	}
+
+	issuer, err := dex.New(context.Background(), cfg, cfg.Database, dex.Options{PasswordGrant: true, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	require.NoError(t, err)
+	t.Cleanup(issuer.Close)
+
+	issuers, err := authn.Issuers(cfg)
+	require.NoError(t, err)
+
+	identity, err := authn.New(issuers, issuer.Client())
+	require.NoError(t, err)
+
+	api := New(cfg, nil, identity, issuers, nil, storage, nil, nil)
 
 	spec, err := GetSpec()
 	require.NoError(t, err)
@@ -109,16 +144,40 @@ func newTokenEnv(t *testing.T) *tokenEnv {
 	member, err := storage.Users.Create(ctx, &model.User{Username: "member1", Email: "m@example.com", Active: true})
 	require.NoError(t, err)
 
-	return &tokenEnv{t: t, storage: storage, router: router, admin: admin, member: member}
+	hash, err := bcrypt.GenerateFromPassword([]byte(testPassword), 10)
+	require.NoError(t, err)
+
+	for _, user := range []*model.User{admin, member} {
+		require.NoError(t, issuer.SetPassword(ctx, "", user.Username, user.Email, string(hash), false))
+	}
+
+	return &tokenEnv{t: t, storage: storage, router: router, admin: admin, member: member, issuer: issuer, api: api}
 }
 
+// session signs the user in at the issuer and returns the access token, the
+// credential of a signed in user.
 func (e *tokenEnv) session(user *model.User) string {
 	e.t.Helper()
 
-	jwt, err := token.Authed(sessionSecret, time.Hour, user.ID, user.Username, user.Email, user.Fullname, user.Admin)
+	res, err := e.issuer.Client().PostForm(e.issuer.Issuer()+"/token", url.Values{
+		"grant_type": {"password"},
+		"client_id":  {authn.WebClientID},
+		"username":   {user.Email},
+		"password":   {testPassword},
+		"scope":      {"openid email profile groups"},
+	})
 	require.NoError(e.t, err)
 
-	return jwt
+	defer func() { _ = res.Body.Close() }()
+
+	var body struct {
+		AccessToken string `json:"access_token"`
+	}
+
+	require.NoError(e.t, json.NewDecoder(res.Body).Decode(&body))
+	require.NotEmpty(e.t, body.AccessToken)
+
+	return body.AccessToken
 }
 
 func (e *tokenEnv) do(bearer, method, target string, body any) *httptest.ResponseRecorder {
@@ -239,7 +298,7 @@ func TestInvalidTokensAreRefused(t *testing.T) {
 	}
 }
 
-func TestTokenCannotMintOrRefreshCredentials(t *testing.T) {
+func TestTokenCannotMintOrListCredentials(t *testing.T) {
 	env := newTokenEnv(t)
 	_, secret := env.mint(env.member, "")
 
@@ -247,7 +306,6 @@ func TestTokenCannotMintOrRefreshCredentials(t *testing.T) {
 		{http.MethodPost, "/profile/tokens"},
 		{http.MethodGet, "/profile/tokens"},
 		{http.MethodDelete, "/profile/tokens/x"},
-		{http.MethodGet, "/auth/refresh"},
 	} {
 		res := env.do(secret, call.method, call.target, map[string]any{"name": "x"})
 		require.Equal(t, http.StatusForbidden, res.Code, call.method+" "+call.target)
@@ -314,9 +372,6 @@ func TestServiceAccountsAreManagedByAdminsAndUseTokens(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, env.do(created.Token, http.MethodGet, "/service-accounts", nil).Code)
 	require.Equal(t, http.StatusForbidden, env.do(created.Token, http.MethodPost, "/service-accounts/"+account.ID+"/tokens", map[string]any{"name": "x"}).Code)
 
-	// A session of a service account does not exist.
-	require.Equal(t, http.StatusUnauthorized, env.do(env.session(&model.User{ID: account.ID, Username: "bot-one"}), http.MethodGet, "/profile/self", nil).Code)
-
 	// People are not listed as service accounts and vice versa.
 	res = env.do(adminJWT, http.MethodGet, "/service-accounts", nil)
 	require.Equal(t, http.StatusOK, res.Code)
@@ -351,7 +406,7 @@ func TestAccessTokenWorksAsHeaderAndBearerOnly(t *testing.T) {
 			require.Equal(t, http.StatusOK, res.Code)
 
 			// Credentials of a session are still refused for a token.
-			req = httptest.NewRequest(http.MethodGet, "/api/v1/auth/refresh", nil)
+			req = httptest.NewRequest(http.MethodGet, "/api/v1/profile/tokens", nil)
 			set(req)
 
 			res = httptest.NewRecorder()

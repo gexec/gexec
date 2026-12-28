@@ -36,7 +36,9 @@ import (
 func Server(
 	cfg *config.Config,
 	registry *metrics.Metrics,
-	identity *authn.Authn,
+	identity *authn.Authenticator,
+	issuers []authn.Issuer,
+	dex http.Handler,
 	uploads upload.Upload,
 	storage *store.Store,
 	hub *dispatch.Hub,
@@ -83,6 +85,13 @@ func Server(
 	mux.Use(current.Middleware)
 
 	mux.Route(cfg.Server.Root, func(root chi.Router) {
+		if dex != nil {
+			// The embedded issuer answers below its own path, the one of its
+			// issuer URL, so the request keeps the whole path.
+			root.Handle("/dex", dex)
+			root.Handle("/dex/*", dex)
+		}
+
 		if cfg.Scim.Enabled {
 			srv, err := scim.New(
 				scim.WithRoot(
@@ -162,6 +171,7 @@ func Server(
 				cfg,
 				registry,
 				identity,
+				issuers,
 				uploads,
 				storage,
 				hub,
@@ -215,7 +225,6 @@ func Server(
 			v1.HandlerWithOptions(apiv1, v1.ChiServerOptions{
 				BaseRouter: validated,
 				Middlewares: []v1.MiddlewareFunc{
-					htmlProviders,
 					authorizer.Middleware,
 				},
 				ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
@@ -288,24 +297,6 @@ func Metrics(
 	})
 
 	return mux
-}
-
-// htmlProviders answers the browser redirects of the identity provider flow
-// as html, everything else of the contract is json.
-func htmlProviders(next http.Handler) http.Handler {
-	html := render.SetContentType(render.ContentTypeHTML)(next)
-
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		route := chi.RouteContext(r.Context()).RoutePattern()
-
-		if strings.HasSuffix(route, "/callback") || strings.HasSuffix(route, "/request") {
-			html.ServeHTTP(w, r)
-
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	})
 }
 
 // timeoutExceptStreams applies the regular request timeout to everything but

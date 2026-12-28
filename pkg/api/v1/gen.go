@@ -1508,10 +1508,19 @@ type AccessTokenCreated struct {
 // AccessTokenCreatedScope defines model for AccessTokenCreated.Scope.
 type AccessTokenCreatedScope string
 
-// AuthToken defines model for AuthToken.
-type AuthToken struct {
-	ExpiresAt *time.Time `json:"expires_at,omitempty"`
-	Token     *string    `json:"token,omitempty"`
+// AuthConfig The issuers a client can sign in at
+type AuthConfig struct {
+	Issuers []AuthIssuer `json:"issuers"`
+}
+
+// AuthIssuer An OpenID Connect issuer a client can sign in at
+type AuthIssuer struct {
+	ClientId string    `json:"client_id"`
+	Display  *string   `json:"display,omitempty"`
+	Icon     *string   `json:"icon,omitempty"`
+	Issuer   string    `json:"issuer"`
+	Name     string    `json:"name"`
+	Scopes   *[]string `json:"scopes,omitempty"`
 }
 
 // Credential Model to represent credential
@@ -1731,14 +1740,6 @@ type Project struct {
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 }
 
-// Provider Model to represent auth provider
-type Provider struct {
-	Display *string `json:"display,omitempty"`
-	Driver  *string `json:"driver,omitempty"`
-	Icon    *string `json:"icon,omitempty"`
-	Name    *string `json:"name,omitempty"`
-}
-
 // Repository Model to represent repository
 type Repository struct {
 	Branch    *string    `json:"branch,omitempty"`
@@ -1935,15 +1936,6 @@ type Validation struct {
 // TokenID defines model for AccessTokenParam.
 type TokenID = string
 
-// AuthCodeParam defines model for AuthCodeParam.
-type AuthCodeParam = string
-
-// AuthProviderParam defines model for AuthProviderParam.
-type AuthProviderParam = string
-
-// AuthStateParam defines model for AuthStateParam.
-type AuthStateParam = string
-
 // CredentialID defines model for CredentialParam.
 type CredentialID = string
 
@@ -2024,8 +2016,8 @@ type ActionFailedError = Notification
 // AlreadyAttachedError Generic response for errors and validations
 type AlreadyAttachedError = Notification
 
-// BadCredentialsError Generic response for errors and validations
-type BadCredentialsError = Notification
+// AuthConfigResponse The issuers a client can sign in at
+type AuthConfigResponse = AuthConfig
 
 // BadRequestError Generic response for errors and validations
 type BadRequestError = Notification
@@ -2090,12 +2082,6 @@ type GroupsResponse struct {
 
 // InternalServerError Generic response for errors and validations
 type InternalServerError = Notification
-
-// InvalidTokenError Generic response for errors and validations
-type InvalidTokenError = Notification
-
-// LoginResponse defines model for LoginResponse.
-type LoginResponse = AuthToken
 
 // NotAttachedError Generic response for errors and validations
 type NotAttachedError = Notification
@@ -2280,15 +2266,6 @@ type ProjectsResponse struct {
 	Total    int64     `json:"total"`
 }
 
-// ProvidersResponse defines model for ProvidersResponse.
-type ProvidersResponse struct {
-	Providers []Provider `json:"providers"`
-	Total     int64      `json:"total"`
-}
-
-// RefreshResponse defines model for RefreshResponse.
-type RefreshResponse = AuthToken
-
 // ServiceAccountResponse A non-interactive user for automation
 type ServiceAccountResponse = ServiceAccount
 
@@ -2302,9 +2279,6 @@ type ServiceAccountsResponse struct {
 
 // SuccessMessage Generic response for errors and validations
 type SuccessMessage = Notification
-
-// TokenResponse defines model for TokenResponse.
-type TokenResponse = AuthToken
 
 // UserGroupsResponse defines model for UserGroupsResponse.
 type UserGroupsResponse struct {
@@ -2525,12 +2499,6 @@ type GroupUserPermBody struct {
 	User string `json:"user"`
 }
 
-// LoginAuthBody defines model for LoginAuthBody.
-type LoginAuthBody struct {
-	Password string `json:"password"`
-	Username string `json:"username"`
-}
-
 // ProjectGroupDropBody defines model for ProjectGroupDropBody.
 type ProjectGroupDropBody struct {
 	Group string `json:"group"`
@@ -2551,11 +2519,6 @@ type ProjectUserDropBody struct {
 type ProjectUserPermBody struct {
 	Perm string `json:"perm"`
 	User string `json:"user"`
-}
-
-// RedirectAuthBody defines model for RedirectAuthBody.
-type RedirectAuthBody struct {
-	Token string `json:"token"`
 }
 
 // UpdateGlobalRunnerBody defines model for UpdateGlobalRunnerBody.
@@ -2748,26 +2711,6 @@ type ListDeadLettersParams struct {
 
 // ListDeadLettersParamsOrder defines parameters for ListDeadLetters.
 type ListDeadLettersParamsOrder string
-
-// LoginAuthJSONBody defines body for LoginAuth for application/json ContentType.
-type LoginAuthJSONBody struct {
-	Password string `json:"password"`
-	Username string `json:"username"`
-}
-
-// RedirectAuthJSONBody defines body for RedirectAuth for application/json ContentType.
-type RedirectAuthJSONBody struct {
-	Token string `json:"token"`
-}
-
-// CallbackProviderParams defines parameters for CallbackProvider.
-type CallbackProviderParams struct {
-	// State Auth state
-	State *AuthStateParam `form:"state,omitempty" json:"state,omitempty"`
-
-	// Code Auth code
-	Code *AuthCodeParam `form:"code,omitempty" json:"code,omitempty"`
-}
 
 // ListGlobalEventsParams defines parameters for ListGlobalEvents.
 type ListGlobalEventsParams struct {
@@ -3616,12 +3559,6 @@ type PermitUserProjectJSONBody struct {
 	Project string `json:"project"`
 }
 
-// LoginAuthJSONRequestBody defines body for LoginAuth for application/json ContentType.
-type LoginAuthJSONRequestBody LoginAuthJSONBody
-
-// RedirectAuthJSONRequestBody defines body for RedirectAuth for application/json ContentType.
-type RedirectAuthJSONRequestBody RedirectAuthJSONBody
-
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody CreateGroupJSONBody
 
@@ -3875,53 +3812,12 @@ type ClientInterface interface {
 	// Corresponds with POST /admin/dead-letters/{sequence}/retry (the `RetryDeadLetter` operationId).
 	RetryDeadLetter(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// LoginAuthWithBody Authenticate an user by credentials
+	// ShowAuthConfig Fetch how a client signs in at the identity provider
 	//
-	// Takes any type of body and a specified content type.
+	// Public. Lists the OpenID Connect issuers a browser can sign in at and the public client id to use with the authorization code flow and PKCE. Gexec itself holds no sessions, the client sends the token it got from the issuer as bearer token.
 	//
-	// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-	LoginAuthWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// LoginAuth Authenticate an user by credentials
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-	LoginAuth(ctx context.Context, body LoginAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// ListProviders Fetch the available auth providers
-	//
-	// Corresponds with GET /auth/providers (the `ListProviders` operationId).
-	ListProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// RedirectAuthWithBody Retrieve real token after redirect
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-	RedirectAuthWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// RedirectAuth Retrieve real token after redirect
-	//
-	// Takes a body of the `application/json` content type.
-	//
-	// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-	RedirectAuth(ctx context.Context, body RedirectAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// RefreshAuth Refresh an auth token before it expires
-	//
-	// Corresponds with GET /auth/refresh (the `RefreshAuth` operationId).
-	RefreshAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CallbackProvider Callback to parse the defined provider
-	//
-	// Corresponds with GET /auth/{provider}/callback (the `CallbackProvider` operationId).
-	CallbackProvider(ctx context.Context, provider AuthProviderParam, params *CallbackProviderParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// RequestProvider Request the redirect to defined provider
-	//
-	// Corresponds with GET /auth/{provider}/request (the `RequestProvider` operationId).
-	RequestProvider(ctx context.Context, provider AuthProviderParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /auth/config (the `ShowAuthConfig` operationId).
+	ShowAuthConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListGlobalEvents Fetch all events
 	//
@@ -5019,124 +4915,13 @@ func (c *Client) RetryDeadLetter(ctx context.Context, sequence DeadLetterParam, 
 	return c.Client.Do(req)
 }
 
-// LoginAuthWithBody Authenticate an user by credentials
+// ShowAuthConfig Fetch how a client signs in at the identity provider
 //
-// Takes any type of body and a specified content type.
+// Public. Lists the OpenID Connect issuers a browser can sign in at and the public client id to use with the authorization code flow and PKCE. Gexec itself holds no sessions, the client sends the token it got from the issuer as bearer token.
 //
-// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-func (c *Client) LoginAuthWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewLoginAuthRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// LoginAuth Authenticate an user by credentials
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-func (c *Client) LoginAuth(ctx context.Context, body LoginAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewLoginAuthRequest(c.Server, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// ListProviders Fetch the available auth providers
-//
-// Corresponds with GET /auth/providers (the `ListProviders` operationId).
-func (c *Client) ListProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListProvidersRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// RedirectAuthWithBody Retrieve real token after redirect
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-func (c *Client) RedirectAuthWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRedirectAuthRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// RedirectAuth Retrieve real token after redirect
-//
-// Takes a body of the `application/json` content type.
-//
-// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-func (c *Client) RedirectAuth(ctx context.Context, body RedirectAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRedirectAuthRequest(c.Server, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// RefreshAuth Refresh an auth token before it expires
-//
-// Corresponds with GET /auth/refresh (the `RefreshAuth` operationId).
-func (c *Client) RefreshAuth(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRefreshAuthRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CallbackProvider Callback to parse the defined provider
-//
-// Corresponds with GET /auth/{provider}/callback (the `CallbackProvider` operationId).
-func (c *Client) CallbackProvider(ctx context.Context, provider AuthProviderParam, params *CallbackProviderParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCallbackProviderRequest(c.Server, provider, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// RequestProvider Request the redirect to defined provider
-//
-// Corresponds with GET /auth/{provider}/request (the `RequestProvider` operationId).
-func (c *Client) RequestProvider(ctx context.Context, provider AuthProviderParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRequestProviderRequest(c.Server, provider)
+// Corresponds with GET /auth/config (the `ShowAuthConfig` operationId).
+func (c *Client) ShowAuthConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewShowAuthConfigRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -8013,19 +7798,8 @@ func NewRetryDeadLetterRequest(server string, sequence DeadLetterParam) (*http.R
 	return req, nil
 }
 
-// NewLoginAuthRequest calls the generic LoginAuth builder with application/json body
-func NewLoginAuthRequest(server string, body LoginAuthJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := runtime.JSONMarshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewLoginAuthRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewLoginAuthRequestWithBody constructs an http.Request for the LoginAuth method, with any body, and a specified content type
-func NewLoginAuthRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+// NewShowAuthConfigRequest constructs an http.Request for the ShowAuthConfig method
+func NewShowAuthConfigRequest(server string) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -8033,210 +7807,7 @@ func NewLoginAuthRequestWithBody(server string, contentType string, body io.Read
 		return nil, err
 	}
 
-	operationPath := "/auth/login"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewListProvidersRequest constructs an http.Request for the ListProviders method
-func NewListProvidersRequest(server string) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/auth/providers"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewRedirectAuthRequest calls the generic RedirectAuth builder with application/json body
-func NewRedirectAuthRequest(server string, body RedirectAuthJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := runtime.JSONMarshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewRedirectAuthRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewRedirectAuthRequestWithBody constructs an http.Request for the RedirectAuth method, with any body, and a specified content type
-func NewRedirectAuthRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/auth/redirect"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewRefreshAuthRequest constructs an http.Request for the RefreshAuth method
-func NewRefreshAuthRequest(server string) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/auth/refresh"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewCallbackProviderRequest constructs an http.Request for the CallbackProvider method
-func NewCallbackProviderRequest(server string, provider AuthProviderParam, params *CallbackProviderParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/auth/" + pathParam0 + "/callback"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.State != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.Code != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "code", *params.Code, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewRequestProviderRequest constructs an http.Request for the RequestProvider method
-func NewRequestProviderRequest(server string, provider AuthProviderParam) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "provider", provider, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/auth/" + pathParam0 + "/request"
+	operationPath := "/auth/config"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -14582,61 +14153,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /admin/dead-letters/{sequence}/retry (the `RetryDeadLetter` operationId).
 	RetryDeadLetterWithResponse(ctx context.Context, sequence DeadLetterParam, reqEditors ...RequestEditorFn) (*RetryDeadLetterResponse, error)
 
-	// LoginAuthWithBodyWithResponse Authenticate an user by credentials
+	// ShowAuthConfigWithResponse Fetch how a client signs in at the identity provider
 	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-	LoginAuthWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginAuthResponse, error)
-
-	// LoginAuthWithResponse Authenticate an user by credentials
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-	LoginAuthWithResponse(ctx context.Context, body LoginAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginAuthResponse, error)
-
-	// ListProvidersWithResponse Fetch the available auth providers
+	// Public. Lists the OpenID Connect issuers a browser can sign in at and the public client id to use with the authorization code flow and PKCE. Gexec itself holds no sessions, the client sends the token it got from the issuer as bearer token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /auth/providers (the `ListProviders` operationId).
-	ListProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProvidersResponse, error)
-
-	// RedirectAuthWithBodyWithResponse Retrieve real token after redirect
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-	RedirectAuthWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RedirectAuthResponse, error)
-
-	// RedirectAuthWithResponse Retrieve real token after redirect
-	//
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-	RedirectAuthWithResponse(ctx context.Context, body RedirectAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*RedirectAuthResponse, error)
-
-	// RefreshAuthWithResponse Refresh an auth token before it expires
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /auth/refresh (the `RefreshAuth` operationId).
-	RefreshAuthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RefreshAuthResponse, error)
-
-	// CallbackProviderWithResponse Callback to parse the defined provider
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /auth/{provider}/callback (the `CallbackProvider` operationId).
-	CallbackProviderWithResponse(ctx context.Context, provider AuthProviderParam, params *CallbackProviderParams, reqEditors ...RequestEditorFn) (*CallbackProviderResponse, error)
-
-	// RequestProviderWithResponse Request the redirect to defined provider
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with GET /auth/{provider}/request (the `RequestProvider` operationId).
-	RequestProviderWithResponse(ctx context.Context, provider AuthProviderParam, reqEditors ...RequestEditorFn) (*RequestProviderResponse, error)
+	// Corresponds with GET /auth/config (the `ShowAuthConfig` operationId).
+	ShowAuthConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ShowAuthConfigResponse, error)
 
 	// ListGlobalEventsWithResponse Fetch all events
 	//
@@ -15989,46 +15513,32 @@ func (r RetryDeadLetterResponse) ContentType() string {
 	return ""
 }
 
-type LoginAuthResponse struct {
+type ShowAuthConfigResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *LoginResponse
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *BadRequestError
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *BadCredentialsError
+	JSON200 *AuthConfigResponse
 	// JSON500 the response for an HTTP 500 `application/json` response
 	JSON500 *InternalServerError
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r LoginAuthResponse) GetJSON200() *LoginResponse {
+func (r ShowAuthConfigResponse) GetJSON200() *AuthConfigResponse {
 	return r.JSON200
 }
 
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r LoginAuthResponse) GetJSON400() *BadRequestError {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r LoginAuthResponse) GetJSON401() *BadCredentialsError {
-	return r.JSON401
-}
-
 // GetJSON500 returns the response for an HTTP 500 `application/json` response
-func (r LoginAuthResponse) GetJSON500() *InternalServerError {
+func (r ShowAuthConfigResponse) GetJSON500() *InternalServerError {
 	return r.JSON500
 }
 
 // GetBody returns the raw response body bytes
-func (r LoginAuthResponse) GetBody() []byte {
+func (r ShowAuthConfigResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r LoginAuthResponse) Status() string {
+func (r ShowAuthConfigResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -16036,7 +15546,7 @@ func (r LoginAuthResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r LoginAuthResponse) StatusCode() int {
+func (r ShowAuthConfigResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -16044,233 +15554,7 @@ func (r LoginAuthResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r LoginAuthResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type ListProvidersResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ProvidersResponse
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListProvidersResponse) GetJSON200() *ProvidersResponse {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r ListProvidersResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListProvidersResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListProvidersResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListProvidersResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type RedirectAuthResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *TokenResponse
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *BadRequestError
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *InvalidTokenError
-	// JSON500 the response for an HTTP 500 `application/json` response
-	JSON500 *InternalServerError
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r RedirectAuthResponse) GetJSON200() *TokenResponse {
-	return r.JSON200
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r RedirectAuthResponse) GetJSON400() *BadRequestError {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r RedirectAuthResponse) GetJSON401() *InvalidTokenError {
-	return r.JSON401
-}
-
-// GetJSON500 returns the response for an HTTP 500 `application/json` response
-func (r RedirectAuthResponse) GetJSON500() *InternalServerError {
-	return r.JSON500
-}
-
-// GetBody returns the raw response body bytes
-func (r RedirectAuthResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r RedirectAuthResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r RedirectAuthResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r RedirectAuthResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type RefreshAuthResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *RefreshResponse
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *InvalidTokenError
-	// JSON500 the response for an HTTP 500 `application/json` response
-	JSON500 *InternalServerError
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r RefreshAuthResponse) GetJSON200() *RefreshResponse {
-	return r.JSON200
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r RefreshAuthResponse) GetJSON401() *InvalidTokenError {
-	return r.JSON401
-}
-
-// GetJSON500 returns the response for an HTTP 500 `application/json` response
-func (r RefreshAuthResponse) GetJSON500() *InternalServerError {
-	return r.JSON500
-}
-
-// GetBody returns the raw response body bytes
-func (r RefreshAuthResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r RefreshAuthResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r RefreshAuthResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r RefreshAuthResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type CallbackProviderResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-}
-
-// GetBody returns the raw response body bytes
-func (r CallbackProviderResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r CallbackProviderResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r CallbackProviderResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CallbackProviderResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type RequestProviderResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-}
-
-// GetBody returns the raw response body bytes
-func (r RequestProviderResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r RequestProviderResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r RequestProviderResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r RequestProviderResponse) ContentType() string {
+func (r ShowAuthConfigResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -24081,108 +23365,19 @@ func (c *ClientWithResponses) RetryDeadLetterWithResponse(ctx context.Context, s
 	return ParseRetryDeadLetterResponse(rsp)
 }
 
-// LoginAuthWithBodyWithResponse Authenticate an user by credentials
+// ShowAuthConfigWithResponse Fetch how a client signs in at the identity provider
 //
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-func (c *ClientWithResponses) LoginAuthWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginAuthResponse, error) {
-	rsp, err := c.LoginAuthWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseLoginAuthResponse(rsp)
-}
-
-// LoginAuthWithResponse Authenticate an user by credentials
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /auth/login (the `LoginAuth` operationId).
-func (c *ClientWithResponses) LoginAuthWithResponse(ctx context.Context, body LoginAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginAuthResponse, error) {
-	rsp, err := c.LoginAuth(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseLoginAuthResponse(rsp)
-}
-
-// ListProvidersWithResponse Fetch the available auth providers
+// Public. Lists the OpenID Connect issuers a browser can sign in at and the public client id to use with the authorization code flow and PKCE. Gexec itself holds no sessions, the client sends the token it got from the issuer as bearer token.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /auth/providers (the `ListProviders` operationId).
-func (c *ClientWithResponses) ListProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListProvidersResponse, error) {
-	rsp, err := c.ListProviders(ctx, reqEditors...)
+// Corresponds with GET /auth/config (the `ShowAuthConfig` operationId).
+func (c *ClientWithResponses) ShowAuthConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ShowAuthConfigResponse, error) {
+	rsp, err := c.ShowAuthConfig(ctx, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListProvidersResponse(rsp)
-}
-
-// RedirectAuthWithBodyWithResponse Retrieve real token after redirect
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-func (c *ClientWithResponses) RedirectAuthWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RedirectAuthResponse, error) {
-	rsp, err := c.RedirectAuthWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseRedirectAuthResponse(rsp)
-}
-
-// RedirectAuthWithResponse Retrieve real token after redirect
-//
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /auth/redirect (the `RedirectAuth` operationId).
-func (c *ClientWithResponses) RedirectAuthWithResponse(ctx context.Context, body RedirectAuthJSONRequestBody, reqEditors ...RequestEditorFn) (*RedirectAuthResponse, error) {
-	rsp, err := c.RedirectAuth(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseRedirectAuthResponse(rsp)
-}
-
-// RefreshAuthWithResponse Refresh an auth token before it expires
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /auth/refresh (the `RefreshAuth` operationId).
-func (c *ClientWithResponses) RefreshAuthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RefreshAuthResponse, error) {
-	rsp, err := c.RefreshAuth(ctx, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseRefreshAuthResponse(rsp)
-}
-
-// CallbackProviderWithResponse Callback to parse the defined provider
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /auth/{provider}/callback (the `CallbackProvider` operationId).
-func (c *ClientWithResponses) CallbackProviderWithResponse(ctx context.Context, provider AuthProviderParam, params *CallbackProviderParams, reqEditors ...RequestEditorFn) (*CallbackProviderResponse, error) {
-	rsp, err := c.CallbackProvider(ctx, provider, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCallbackProviderResponse(rsp)
-}
-
-// RequestProviderWithResponse Request the redirect to defined provider
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /auth/{provider}/request (the `RequestProvider` operationId).
-func (c *ClientWithResponses) RequestProviderWithResponse(ctx context.Context, provider AuthProviderParam, reqEditors ...RequestEditorFn) (*RequestProviderResponse, error) {
-	rsp, err := c.RequestProvider(ctx, provider, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseRequestProviderResponse(rsp)
+	return ParseShowAuthConfigResponse(rsp)
 }
 
 // ListGlobalEventsWithResponse Fetch all events
@@ -26486,40 +25681,26 @@ func ParseRetryDeadLetterResponse(rsp *http.Response) (*RetryDeadLetterResponse,
 	return response, nil
 }
 
-// ParseLoginAuthResponse parses an HTTP response from a LoginAuthWithResponse call
-func ParseLoginAuthResponse(rsp *http.Response) (*LoginAuthResponse, error) {
+// ParseShowAuthConfigResponse parses an HTTP response from a ShowAuthConfigWithResponse call
+func ParseShowAuthConfigResponse(rsp *http.Response) (*ShowAuthConfigResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &LoginAuthResponse{
+	response := &ShowAuthConfigResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest LoginResponse
+		var dest AuthConfigResponse
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest BadRequestError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest BadCredentialsError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest InternalServerError
@@ -26528,151 +25709,6 @@ func ParseLoginAuthResponse(rsp *http.Response) (*LoginAuthResponse, error) {
 		}
 		response.JSON500 = &dest
 
-	}
-
-	return response, nil
-}
-
-// ParseListProvidersResponse parses an HTTP response from a ListProvidersWithResponse call
-func ParseListProvidersResponse(rsp *http.Response) (*ListProvidersResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ListProvidersResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ProvidersResponse
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseRedirectAuthResponse parses an HTTP response from a RedirectAuthWithResponse call
-func ParseRedirectAuthResponse(rsp *http.Response) (*RedirectAuthResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &RedirectAuthResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest TokenResponse
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest BadRequestError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest InvalidTokenError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest InternalServerError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseRefreshAuthResponse parses an HTTP response from a RefreshAuthWithResponse call
-func ParseRefreshAuthResponse(rsp *http.Response) (*RefreshAuthResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &RefreshAuthResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest RefreshResponse
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest InvalidTokenError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest InternalServerError
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON500 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseCallbackProviderResponse parses an HTTP response from a CallbackProviderWithResponse call
-func ParseCallbackProviderResponse(rsp *http.Response) (*CallbackProviderResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CallbackProviderResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	return response, nil
-}
-
-// ParseRequestProviderResponse parses an HTTP response from a RequestProviderWithResponse call
-func ParseRequestProviderResponse(rsp *http.Response) (*RequestProviderResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &RequestProviderResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
 	}
 
 	return response, nil
@@ -32772,24 +31808,9 @@ type ServerInterface interface {
 	// RetryDeadLetter Put a dead letter back on its queue as a new job
 	// (POST /admin/dead-letters/{sequence}/retry)
 	RetryDeadLetter(w http.ResponseWriter, r *http.Request, sequence DeadLetterParam)
-	// LoginAuth Authenticate an user by credentials
-	// (POST /auth/login)
-	LoginAuth(w http.ResponseWriter, r *http.Request)
-	// ListProviders Fetch the available auth providers
-	// (GET /auth/providers)
-	ListProviders(w http.ResponseWriter, r *http.Request)
-	// RedirectAuth Retrieve real token after redirect
-	// (POST /auth/redirect)
-	RedirectAuth(w http.ResponseWriter, r *http.Request)
-	// RefreshAuth Refresh an auth token before it expires
-	// (GET /auth/refresh)
-	RefreshAuth(w http.ResponseWriter, r *http.Request)
-	// CallbackProvider Callback to parse the defined provider
-	// (GET /auth/{provider}/callback)
-	CallbackProvider(w http.ResponseWriter, r *http.Request, provider AuthProviderParam, params CallbackProviderParams)
-	// RequestProvider Request the redirect to defined provider
-	// (GET /auth/{provider}/request)
-	RequestProvider(w http.ResponseWriter, r *http.Request, provider AuthProviderParam)
+	// ShowAuthConfig Fetch how a client signs in at the identity provider
+	// (GET /auth/config)
+	ShowAuthConfig(w http.ResponseWriter, r *http.Request)
 	// ListGlobalEvents Fetch all events
 	// (GET /events)
 	ListGlobalEvents(w http.ResponseWriter, r *http.Request, params ListGlobalEventsParams)
@@ -33149,39 +32170,9 @@ func (_ Unimplemented) RetryDeadLetter(w http.ResponseWriter, r *http.Request, s
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// LoginAuth Authenticate an user by credentials
-// (POST /auth/login)
-func (_ Unimplemented) LoginAuth(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ListProviders Fetch the available auth providers
-// (GET /auth/providers)
-func (_ Unimplemented) ListProviders(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// RedirectAuth Retrieve real token after redirect
-// (POST /auth/redirect)
-func (_ Unimplemented) RedirectAuth(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// RefreshAuth Refresh an auth token before it expires
-// (GET /auth/refresh)
-func (_ Unimplemented) RefreshAuth(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// CallbackProvider Callback to parse the defined provider
-// (GET /auth/{provider}/callback)
-func (_ Unimplemented) CallbackProvider(w http.ResponseWriter, r *http.Request, provider AuthProviderParam, params CallbackProviderParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// RequestProvider Request the redirect to defined provider
-// (GET /auth/{provider}/request)
-func (_ Unimplemented) RequestProvider(w http.ResponseWriter, r *http.Request, provider AuthProviderParam) {
+// ShowAuthConfig Fetch how a client signs in at the identity provider
+// (GET /auth/config)
+func (_ Unimplemented) ShowAuthConfig(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -33990,134 +32981,11 @@ func (siw *ServerInterfaceWrapper) RetryDeadLetter(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
-// LoginAuth operation middleware
-func (siw *ServerInterfaceWrapper) LoginAuth(w http.ResponseWriter, r *http.Request) {
+// ShowAuthConfig operation middleware
+func (siw *ServerInterfaceWrapper) ShowAuthConfig(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.LoginAuth(w, r)
-	}))
-
-	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
-		handler = siw.HandlerMiddlewares[i](handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListProviders operation middleware
-func (siw *ServerInterfaceWrapper) ListProviders(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListProviders(w, r)
-	}))
-
-	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
-		handler = siw.HandlerMiddlewares[i](handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RedirectAuth operation middleware
-func (siw *ServerInterfaceWrapper) RedirectAuth(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RedirectAuth(w, r)
-	}))
-
-	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
-		handler = siw.HandlerMiddlewares[i](handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RefreshAuth operation middleware
-func (siw *ServerInterfaceWrapper) RefreshAuth(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RefreshAuth(w, r)
-	}))
-
-	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
-		handler = siw.HandlerMiddlewares[i](handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CallbackProvider operation middleware
-func (siw *ServerInterfaceWrapper) CallbackProvider(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "provider" -------------
-	var provider AuthProviderParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params CallbackProviderParams
-
-	// ------------- Optional query parameter "state" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "code" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CallbackProvider(w, r, provider, params)
-	}))
-
-	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
-		handler = siw.HandlerMiddlewares[i](handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RequestProvider operation middleware
-func (siw *ServerInterfaceWrapper) RequestProvider(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "provider" -------------
-	var provider AuthProviderParam
-
-	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RequestProvider(w, r, provider)
+		siw.Handler.ShowAuthConfig(w, r)
 	}))
 
 	for i := len(siw.HandlerMiddlewares) - 1; i >= 0; i-- {
@@ -38791,22 +37659,7 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	}
 
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/{provider}/request", wrapper.RequestProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/{provider}/callback", wrapper.CallbackProvider)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/providers", wrapper.ListProviders)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/auth/redirect", wrapper.RedirectAuth)
-	})
-	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/auth/login", wrapper.LoginAuth)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/auth/refresh", wrapper.RefreshAuth)
+		r.Get(options.BaseURL+"/auth/config", wrapper.ShowAuthConfig)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/profile/self", wrapper.ShowProfile)
@@ -39162,165 +38015,159 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"EVruXrkv9y//MwA=",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

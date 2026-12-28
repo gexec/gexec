@@ -15,8 +15,6 @@ var (
 type UserTokenKind string
 
 const (
-	// UserTokenKindRedirect defines the kind used for redirects.
-	UserTokenKindRedirect UserTokenKind = "redirect"
 
 	// UserTokenKindAccess defines the kind of personal and service account
 	// access tokens, the token column holds the hash of the secret.

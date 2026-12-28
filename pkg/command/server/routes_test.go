@@ -31,7 +31,7 @@ func TestPrintRoutesTable(t *testing.T) {
 	require.Contains(t, text, "/api/v1/projects/{project_id}")
 	require.Contains(t, text, "ShowProject")
 	require.Contains(t, text, "user project:{project_id}")
-	require.Contains(t, text, "LoginAuth")
+	require.Contains(t, text, "ShowAuthConfig")
 	require.Contains(t, text, "public")
 	require.Contains(t, text, "admin platform:gexec")
 }

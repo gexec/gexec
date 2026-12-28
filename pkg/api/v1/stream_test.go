@@ -63,7 +63,7 @@ func newStreamAPI(t *testing.T) (*API, *store.Store, *model.Project, *model.User
 
 	_, err = storage.Migrate(ctx)
 	require.NoError(t, err)
-	require.NoError(t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
+	require.NoError(t, storage.Admin("admin", "admin@localhost"))
 
 	admin, err := storage.Users.Show(ctx, "admin")
 	require.NoError(t, err)

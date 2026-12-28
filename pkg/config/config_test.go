@@ -24,7 +24,6 @@ func TestProjectDefaults(t *testing.T) {
 	assert.Equal(t, 1, cfg.Runner.Concurrency)
 	assert.Equal(t, 2*time.Minute, cfg.Runner.Lease)
 	assert.Equal(t, 10, cfg.State.Retain)
-	assert.Equal(t, 12*time.Hour, cfg.Auth.Session.Expire)
 	assert.InDelta(t, 5.0, cfg.RateLimit.Execute.Rate, 0.001)
 	assert.Len(t, DefaultsFor("runner."), 6)
 }

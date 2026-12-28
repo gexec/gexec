@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/gexec/gexec/pkg/authn"
@@ -39,7 +40,8 @@ func init() {
 func New(
 	cfg *config.Config,
 	registry *metrics.Metrics,
-	identity *authn.Authn,
+	identity *authn.Authenticator,
+	issuers []authn.Issuer,
 	uploads upload.Upload,
 	storage *store.Store,
 	stream ExecutionStream,
@@ -50,6 +52,9 @@ func New(
 		registry: registry,
 		failures: authzFailures(registry),
 		identity: identity,
+		issuers:  issuers,
+		admins:   authn.AdminsFrom(cfg),
+		linked:   authn.NewCache[*model.User](5*time.Second, time.Now),
 		uploads:  uploads,
 		storage:  storage,
 		stream:   stream,
@@ -62,7 +67,10 @@ type API struct {
 	config   *config.Config
 	registry *metrics.Metrics
 	failures *prometheus.CounterVec
-	identity *authn.Authn
+	identity *authn.Authenticator
+	issuers  []authn.Issuer
+	admins   authn.Admins
+	linked   *authn.Cache[*model.User]
 	uploads  upload.Upload
 	storage  *store.Store
 	stream   ExecutionStream
@@ -149,36 +157,22 @@ func (a *API) Authentication(ctx context.Context, input *openapi3filter.Authenti
 
 		authenticating = user
 	} else {
-		t, err := token.Verify(
-			a.config.Auth.Session.Secret,
-			credential,
-		)
+		user, err := a.authenticateIssuer(ctx, credential)
 
 		if err != nil {
-			return fmt.Errorf("failed to parse auth token")
-		}
-
-		user, err := a.storage.Auth.ByID(
-			ctx,
-			t.Ident,
-		)
-
-		if err != nil {
-			logger.Error(
-				"Failed to find user",
+			logger.Debug(
+				"Failed to authenticate token of an issuer",
 				slog.Any("error", err),
-				slog.String("user", t.Ident),
 			)
 
-			return fmt.Errorf("failed to find user")
+			return fmt.Errorf("invalid token")
 		}
 
-		logger.Debug(
-			"Authentication",
-			slog.String("user", t.Login),
-		)
-
 		authenticating = user
+	}
+
+	if !authenticating.Active {
+		return fmt.Errorf("the user is not active")
 	}
 
 	if !accessToken && authenticating.Kind == model.UserKindService {
@@ -207,4 +201,48 @@ func bearerToken(r *http.Request) string {
 	}
 
 	return strings.TrimSpace(header[len("Bearer"):])
+}
+
+// authenticateIssuer verifies a token of an identity provider and returns the
+// user it belongs to, created at the first login if the provisioning allows
+// it. The result is remembered for a few seconds.
+func (a *API) authenticateIssuer(ctx context.Context, raw string) (*model.User, error) {
+	if a.identity == nil {
+		return nil, fmt.Errorf("no identity provider is configured")
+	}
+
+	claims, err := a.identity.Verify(ctx, raw)
+
+	if err != nil {
+		return nil, err
+	}
+
+	key := claims.Issuer + "\x00" + claims.Subject
+
+	if user, ok := a.linked.Get(key); ok {
+		return user, nil
+	}
+
+	user, err := a.storage.Auth.Link(
+		ctx,
+		store.Identity{
+			Issuer:        claims.Issuer,
+			Subject:       claims.Subject,
+			Username:      claims.Username,
+			Email:         claims.Email,
+			Fullname:      claims.Name,
+			EmailVerified: claims.EmailVerified,
+			Admin:         a.admins.Match(claims),
+		},
+		a.config.Auth.LinkOrder(),
+		a.config.Auth.Provision,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	a.linked.Set(key, user, time.Time{})
+
+	return user, nil
 }

@@ -223,10 +223,6 @@ func (s *Tokens) Authenticate(ctx context.Context, secret string) (*model.UserTo
 // Cleanup removes the redirect tokens and the access tokens that are of no
 // use any more, it is the periodic cleanup job.
 func (s *Tokens) Cleanup(ctx context.Context) error {
-	if err := s.client.Users.CleanupRedirectTokens(ctx); err != nil {
-		return err
-	}
-
 	return s.CleanupAccessTokens(ctx)
 }
 

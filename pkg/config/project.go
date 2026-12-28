@@ -186,8 +186,6 @@ var projectHotKeys = []string{
 // projectDefaults sets what this project changes or adds to the shared
 // defaults.
 func projectDefaults(c *Config) {
-	c.Auth.Session.Expire = 12 * time.Hour
-
 	c.RateLimit.Auth = RateClass{Rate: 0.5, Burst: 10}
 	c.RateLimit.Read = RateClass{Rate: 50, Burst: 100}
 	c.RateLimit.Write = RateClass{Rate: 20, Burst: 40}

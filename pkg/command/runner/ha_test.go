@@ -195,7 +195,7 @@ func (e *haEnv) newInstance(name string, first bool) *instance {
 	if first {
 		_, err = storage.Migrate(ctx)
 		require.NoError(e.t, err)
-		require.NoError(e.t, storage.Admin("admin", "secret", "admin@localhost", config.PasswordPolicyInitial))
+		require.NoError(e.t, storage.Admin("admin", "admin@localhost"))
 	}
 
 	mux := http.NewServeMux()
