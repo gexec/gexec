@@ -240,19 +240,25 @@ func serverAction(ccmd *cobra.Command, _ []string) {
 	setupReload(registry, &gr)
 
 	{
+		handler, err := router.Server(
+			cfg,
+			registry,
+			identity,
+			issuers,
+			dexHandler(embedded),
+			uploads,
+			storage,
+			hub,
+			broker,
+		)
+
+		if err != nil {
+			common.Fail(err, "Failed to set up the routes")
+		}
+
 		server := &http.Server{
-			Addr: cfg.Server.Addr,
-			Handler: router.Server(
-				cfg,
-				registry,
-				identity,
-				issuers,
-				dexHandler(embedded),
-				uploads,
-				storage,
-				hub,
-				broker,
-			),
+			Addr:         cfg.Server.Addr,
+			Handler:      handler,
 			ReadTimeout:  5 * time.Second,
 			WriteTimeout: 10 * time.Second,
 		}

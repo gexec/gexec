@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path"
 	"testing"
 
@@ -157,8 +158,8 @@ func TestAuthorizerMiddleware(t *testing.T) {
 		{name: "authenticated", method: "GET", path: "/me", user: member, status: 200},
 		{name: "list is scoped by the handler", method: "GET", path: "/projects", user: member, status: 200},
 		{name: "relation allowed", method: "GET", path: "/projects/p1", user: member, allowed: true, checked: 1, status: 200, loaded: true},
-		{name: "relation denied is not found", method: "GET", path: "/projects/p1", user: member, checked: 1, status: 404},
-		{name: "backend error never passes", method: "GET", path: "/projects/p1", user: member, checkErr: errors.New("down"), checked: 1, status: 503, failCount: 1},
+		{name: "relation denied is not found", method: "GET", path: "/projects/p1", user: member, checked: 1, status: 404, loaded: true},
+		{name: "backend error never passes", method: "GET", path: "/projects/p1", user: member, checkErr: errors.New("down"), checked: 1, status: 503, failCount: 1, loaded: true},
 		{name: "admin passes without a check", method: "GET", path: "/projects/p1", user: admin, status: 200, loaded: true},
 		{name: "also needs both", method: "PUT", path: "/projects/p1", user: member, allowed: true, checked: 2, status: 200, loaded: true},
 		{name: "platform for admins", method: "GET", path: "/runners", user: admin, status: 200},
@@ -187,6 +188,7 @@ func TestAuthorizerMiddleware(t *testing.T) {
 
 					return ctx, 0, ""
 				},
+				nil,
 				"/api/v1",
 				failures,
 			)
@@ -229,7 +231,7 @@ func TestAuthorizerMiddleware(t *testing.T) {
 }
 
 func TestAuthorizerRefusesARouteOutsideTheContract(t *testing.T) {
-	authorizer := NewAuthorizer(authorizeOperations(t), nil, nil, "/api/v1", nil)
+	authorizer := NewAuthorizer(authorizeOperations(t), nil, nil, nil, "/api/v1", nil)
 
 	router := chi.NewRouter()
 	router.Use(current.Middleware)
@@ -250,6 +252,7 @@ func TestAuthorizerAnswersTheStatusOfTheLoader(t *testing.T) {
 		func(ctx context.Context, _ *http.Request, _ *Operation) (context.Context, int, string) {
 			return ctx, http.StatusNotFound, "Failed to find project"
 		},
+		nil,
 		"/api/v1",
 		nil,
 	)
@@ -289,7 +292,7 @@ func TestAuthorizerResolvesEveryGeneratedRoute(t *testing.T) {
 				AnyTimes()
 
 			base := path.Join(root, "api", "v1")
-			authorizer := NewAuthorizer(operations, checker, nil, base, nil)
+			authorizer := NewAuthorizer(operations, checker, nil, nil, base, nil)
 
 			router := chi.NewRouter()
 			router.Use(current.Middleware)
@@ -350,7 +353,7 @@ func TestAuthorizerAlsoChecksFailLikeTheFirst(t *testing.T) {
 			)
 
 			failures := prometheus.NewCounterVec(prometheus.CounterOpts{Name: "failures"}, []string{"relation"})
-			authorizer := NewAuthorizer(authorizeOperations(t), checker, nil, "/api/v1", failures)
+			authorizer := NewAuthorizer(authorizeOperations(t), checker, nil, nil, "/api/v1", failures)
 
 			router := chi.NewRouter()
 			router.Use(current.Middleware)
@@ -410,4 +413,164 @@ func TestSessionOperationsAreTheCredentialOnes(t *testing.T) {
 		"ListServiceAccounts", "CreateServiceAccount", "UpdateServiceAccount", "DeleteServiceAccount",
 		"ListServiceAccountTokens", "CreateServiceAccountToken", "DeleteServiceAccountToken",
 	}, found)
+}
+
+func TestAuthorizerLoadsTheRecordsBeforeItAsksForTheRelation(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	checker := authz.NewMockChecker(ctrl)
+
+	// A record that does not exist answers 404 and never reaches the check.
+	checker.EXPECT().Check(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
+
+	authorizer := NewAuthorizer(
+		authorizeOperations(t),
+		checker,
+		func(ctx context.Context, _ *http.Request, _ *Operation) (context.Context, int, string) {
+			return ctx, http.StatusNotFound, "Failed to find project"
+		},
+		nil,
+		"/api/v1",
+		nil,
+	)
+
+	res := serveAs(t, authorizer, &model.User{ID: "member"}, "/api/v1/projects/{project_id}", "/api/v1/projects/ghost")
+
+	require.Equal(t, http.StatusNotFound, res.Code)
+}
+
+func TestAuthorizerAsksForTheIDOfTheRecordNotTheSlugOfThePath(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	checker := authz.NewMockChecker(ctrl)
+
+	checker.EXPECT().
+		Check(gomock.Any(), "user:member", "user", "project:01JPROJECT").
+		Return(true, nil).
+		Times(1)
+
+	authorizer := NewAuthorizer(
+		authorizeOperations(t),
+		checker,
+		nil,
+		func(_ context.Context, kind, fallback string) string {
+			if kind == "project" && fallback == "my-slug" {
+				return "01JPROJECT"
+			}
+
+			return fallback
+		},
+		"/api/v1",
+		nil,
+	)
+
+	res := serveAs(t, authorizer, &model.User{ID: "member"}, "/api/v1/projects/{project_id}", "/api/v1/projects/my-slug")
+
+	require.Equal(t, http.StatusOK, res.Code)
+}
+
+func TestAuthorizerRefusesNonAdminsOnPlatformObjectsBeforeLoading(t *testing.T) {
+	loaded := false
+
+	authorizer := NewAuthorizer(
+		authorizeOperations(t),
+		nil,
+		func(ctx context.Context, _ *http.Request, _ *Operation) (context.Context, int, string) {
+			loaded = true
+
+			return ctx, 0, ""
+		},
+		nil,
+		"/api/v1",
+		nil,
+	)
+
+	res := serveAs(t, authorizer, &model.User{ID: "member"}, "/api/v1/runners", "/api/v1/runners")
+
+	require.Equal(t, http.StatusForbidden, res.Code)
+	require.False(t, loaded)
+}
+
+func serveAs(t *testing.T, authorizer *Authorizer, user *model.User, pattern, target string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	router := chi.NewRouter()
+	router.Use(current.Middleware)
+	router.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			current.SetUser(r.Context(), user)
+			next.ServeHTTP(w, r)
+		})
+	})
+	router.Get(pattern, authorizer.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})).ServeHTTP)
+
+	res := httptest.NewRecorder()
+	router.ServeHTTP(res, httptest.NewRequest(http.MethodGet, target, nil))
+
+	return res
+}
+
+func TestStrictRulesRefuseWhatTheModelDoesNotKnow(t *testing.T) {
+	for name, tc := range map[string]struct{ authz, path, security string }{
+		"unknown key":          {"{authenticated: true, bogus: 1}", "/x", ""},
+		"unknown object type":  {"{relation: user, object: 'pack:{id}'}", "/x/{id}", ""},
+		"unknown relation":     {"{relation: viewer, object: 'project:{id}'}", "/x/{id}", ""},
+		"param not in path":    {"{relation: user, object: 'project:{id}'}", "/x", ""},
+		"platform needs admin": {"{relation: user, object: 'platform:gexec'}", "/x", ""},
+		"public with security": {"{public: true}", "/x", "security: [{Bearer: []}]"},
+		"security dropped":     {"{authenticated: true}", "/x", "security: []"},
+		"session on public":    {"{public: true, session: true}", "/x", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			spec, err := openapi3.NewLoader().LoadFromData([]byte(`
+openapi: "3.0.0"
+info: {title: test, version: "1"}
+paths:
+  ` + tc.path + `:
+    get:
+      operationId: Op
+      x-authz: ` + tc.authz + `
+      ` + tc.security + `
+      responses: {"200": {description: ok}}
+components:
+  securitySchemes:
+    Bearer: {type: http, scheme: bearer}
+`))
+			require.NoError(t, err)
+
+			_, err = LoadOperations(spec)
+			require.ErrorIs(t, err, ErrInvalidAuthz)
+		})
+	}
+}
+
+func TestABadContractListsAllItsProblems(t *testing.T) {
+	spec, err := openapi3.NewLoader().LoadFromData([]byte(`
+openapi: "3.0.0"
+info: {title: test, version: "1"}
+paths:
+  /a:
+    get:
+      operationId: A
+      responses: {"200": {description: ok}}
+  /b:
+    get:
+      operationId: B
+      x-authz: {relation: viewer, object: "project:{id}"}
+      responses: {"200": {description: ok}}
+`))
+	require.NoError(t, err)
+
+	_, err = LoadOperations(spec)
+	require.ErrorIs(t, err, ErrNoAuthz)
+	require.ErrorIs(t, err, ErrInvalidAuthz)
+}
+
+func TestTheObjectTypesAreTheOnesOfTheAuthorizationModel(t *testing.T) {
+	model, err := os.ReadFile("../../authz/model.fga")
+	require.NoError(t, err)
+
+	for kind := range ruleObjectTypes {
+		require.Contains(t, string(model), "type "+kind+"\n", kind)
+	}
 }

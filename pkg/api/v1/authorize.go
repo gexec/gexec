@@ -26,9 +26,6 @@ import (
 // the authorization rule of an operation.
 const ExtensionAuthz = "x-authz"
 
-// PlatformObject is the object of the rules that only platform admins pass.
-const PlatformObject = "platform:gexec"
-
 var (
 	// ErrNoAuthz is returned for an operation without an x-authz rule.
 	ErrNoAuthz = errors.New("operation has no x-authz rule")
@@ -146,11 +143,6 @@ type Operation struct {
 	Params []string
 }
 
-// mutatingReads are operations that change state although they are GETs.
-var mutatingReads = map[string]bool{
-	"PurgeProjectExecution": true,
-}
-
 // readOnly reports whether the operation only reads, which is what a token
 // with the read scope may do.
 func (o *Operation) readOnly() bool {
@@ -195,19 +187,24 @@ func (o Operations) Sorted() []*Operation {
 // exist without an authorization decision.
 func LoadOperations(spec *openapi3.T) (Operations, error) {
 	result := Operations{}
+	problems := []error{}
 
 	for route, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
 			raw, ok := op.Extensions[ExtensionAuthz]
 
 			if !ok {
-				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrNoAuthz)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrNoAuthz))
+
+				continue
 			}
 
 			encoded, err := json.Marshal(raw)
 
 			if err != nil {
-				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrInvalidAuthz)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, ErrInvalidAuthz))
+
+				continue
 			}
 
 			// A raw message of the loader is already json, anything else
@@ -219,11 +216,21 @@ func LoadOperations(spec *openapi3.T) (Operations, error) {
 			rule := Rule{}
 
 			if err := json.Unmarshal(encoded, &rule); err != nil {
-				return nil, fmt.Errorf("%s %s (%s): %w: %v", method, route, op.OperationID, ErrInvalidAuthz, err)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w: %v", method, route, op.OperationID, ErrInvalidAuthz, err))
+
+				continue
 			}
 
 			if err := rule.validate(); err != nil {
-				return nil, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, err)
+				problems = append(problems, fmt.Errorf("%s %s (%s): %w", method, route, op.OperationID, err))
+
+				continue
+			}
+
+			if err := strictRule(op, method, route, encoded, rule); err != nil {
+				problems = append(problems, err)
+
+				continue
 			}
 
 			params := []string{}
@@ -244,6 +251,12 @@ func LoadOperations(spec *openapi3.T) (Operations, error) {
 		}
 	}
 
+	if len(problems) > 0 {
+		sort.Slice(problems, func(i, j int) bool { return problems[i].Error() < problems[j].Error() })
+
+		return nil, errors.Join(problems...)
+	}
+
 	return result, nil
 }
 
@@ -251,21 +264,28 @@ func LoadOperations(spec *openapi3.T) (Operations, error) {
 // context. It returns the status and message to answer with on failure.
 type Loader func(ctx context.Context, r *http.Request, op *Operation) (context.Context, int, string)
 
+// Identify returns the id the relationship tuples use for the record of the
+// given type that the loader put into the context. A path may name a record by
+// a slug, the tuples always hold the id. The fallback is the value of the path.
+type Identify func(ctx context.Context, kind, fallback string) string
+
 // Authorizer enforces the x-authz rules of the contract on the request.
 type Authorizer struct {
 	operations Operations
 	checker    authz.Checker
 	loader     Loader
+	identify   Identify
 	base       string
 	failures   *prometheus.CounterVec
 }
 
 // NewAuthorizer builds the authorization middleware for the operations. Base
-// is the prefix the contract is mounted below, loader may be nil.
+// is the prefix the contract is mounted below, loader and identify may be nil.
 func NewAuthorizer(
 	operations Operations,
 	checker authz.Checker,
 	loader Loader,
+	identify Identify,
 	base string,
 	failures *prometheus.CounterVec,
 ) *Authorizer {
@@ -273,6 +293,7 @@ func NewAuthorizer(
 		operations: operations,
 		checker:    checker,
 		loader:     loader,
+		identify:   identify,
 		base:       path.Clean("/" + base),
 		failures:   failures,
 	}
@@ -281,7 +302,7 @@ func NewAuthorizer(
 // Authorizer returns the middleware of the contract of this API, mounted
 // below the given base path.
 func (a *API) Authorizer(operations Operations, base string) *Authorizer {
-	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, base, a.failures)
+	return NewAuthorizer(operations, a.storage.Authz(), a.Resources, a.recordID, base, a.failures)
 }
 
 // authzFailures registers the counter of authorization questions the backend
@@ -383,10 +404,37 @@ func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 			}
 		}
 
+		// Platform rules do not look at records, a stranger learns nothing
+		// about their existence.
+		if op.Rule.Object == PlatformObject && !principal.Admin {
+			z.respond(w, r, http.StatusForbidden, "Only admins can access this resource")
+
+			return
+		}
+
+		// The records of the path come first, so a record that does not exist
+		// answers 404 whatever the relation would have said.
+		if z.loader != nil && len(op.Params) > 0 {
+			loaded, status, message := z.loader(ctx, r, op)
+
+			if status != 0 {
+				z.respond(w, r, status, message)
+
+				return
+			}
+
+			ctx = loaded
+			r = r.WithContext(ctx)
+		}
+
 		for _, check := range op.Rule.checks() {
 			object := paramPattern.ReplaceAllStringFunc(check.Object, func(match string) string {
 				return chi.URLParam(r, match[1:len(match)-1])
 			})
+
+			if kind, id, found := strings.Cut(object, ":"); found && z.identify != nil {
+				object = kind + ":" + z.identify(ctx, kind, id)
+			}
 
 			if object == PlatformObject {
 				if !principal.Admin {
@@ -430,18 +478,6 @@ func (z *Authorizer) Middleware(next http.Handler) http.Handler {
 
 				return
 			}
-		}
-
-		if z.loader != nil && len(op.Params) > 0 {
-			loaded, status, message := z.loader(ctx, r, op)
-
-			if status != 0 {
-				z.respond(w, r, status, message)
-
-				return
-			}
-
-			r = r.WithContext(loaded)
 		}
 
 		next.ServeHTTP(w, r)

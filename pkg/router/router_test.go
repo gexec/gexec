@@ -85,7 +85,8 @@ func TestEmbeddedIssuerThroughTheRouter(t *testing.T) {
 	uploads, err := upload.NewFileUpload(cfg.Upload)
 	require.NoError(t, err)
 
-	handler := Server(cfg, nil, identity, issuers, embedded.Handler(), uploads, storage, nil, nil)
+	handler, err := Server(cfg, nil, identity, issuers, embedded.Handler(), uploads, storage, nil, nil)
+	require.NoError(t, err)
 
 	get := func(target, bearer string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, "http://gexec.test"+target, nil)

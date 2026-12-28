@@ -11,6 +11,39 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+// PlatformObject is the object of the rules that only platform admins pass.
+const PlatformObject = "platform:gexec"
+
+// ruleObjectTypes are the record types a rule may name and their relations,
+// the types of the authorization model.
+var ruleObjectTypes = map[string][]string{
+	"project": {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+	"group":   {model.OwnerPerm, model.AdminPerm, model.UserPerm},
+}
+
+// mutatingReads are operations that change state although they are GETs.
+var mutatingReads = map[string]bool{
+	"PurgeProjectExecution": true,
+}
+
+// recordID returns the id of the loaded record of the given type, or the one
+// of the path when it is none: a path may name a record by its slug, the
+// relationship tuples always hold the id.
+func (a *API) recordID(ctx context.Context, kind, fallback string) string {
+	switch kind {
+	case "project":
+		if record := a.ProjectFromContext(ctx); record != nil {
+			return record.ID
+		}
+	case "group":
+		if record := a.GroupFromContext(ctx); record != nil {
+			return record.ID
+		}
+	}
+
+	return fallback
+}
+
 // resource describes how the record of one path parameter is loaded.
 type resource struct {
 	name     string
@@ -130,8 +163,16 @@ func (a *API) resourceFor(ctx context.Context, param string) (*resource, bool) {
 			return a.storage.Users.ShowServiceAccount(ctx, id)
 		}}, true
 	case "user_id":
+		// User routes address people only, service accounts are reached
+		// through their own routes and a user route answers 404 for them.
 		return &resource{"user", userContext, store.ErrUserNotFound, func(ctx context.Context, id string) (any, error) {
-			return a.storage.Users.Show(ctx, id)
+			record, err := a.storage.Users.Show(ctx, id)
+
+			if err == nil && record.Kind == model.UserKindService {
+				return nil, store.ErrUserNotFound
+			}
+
+			return record, err
 		}}, true
 	}
 
