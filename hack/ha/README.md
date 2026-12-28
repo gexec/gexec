@@ -38,6 +38,9 @@ All of it is in [`compose.yml`](compose.yml).
 - `queue.driver=nats`, the embedded queue is private to each server
 - a database server for `database.*` and `authz.*`, never sqlite, which is a
   private file per server. The embedded authz works on Postgres and MySQL
+- `database.migrate=false` on all servers and the migrations run once by
+  `gexec-server database migrate` (the `migrate` service), the built-in
+  migrations are refused with more than one replica
 - the same `encrypt.passphrase` on all servers
 - uploads on S3 or a volume the servers share
 - a load balancer that allows long lived connections, the runners hold a

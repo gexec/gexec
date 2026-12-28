@@ -525,6 +525,14 @@ Kanidm | OIDC |
 - To add a migration: create a new `YYYYMMDDHHMMSS_description.go` file in
   `pkg/migrations/` and register it in `migrations.go`.
 - Models live in `pkg/model/` as bun-tagged structs.
+- Who migrates when: with `database.migrate=true` (default) the server applies
+  the migrations at start, which suits a single node. With `false` it never
+  writes the schema, it waits until `gexec-server database migrate` has run
+  (that command always migrates, also the datastore, store and model of the
+  embedded authorization engine) and fails naming it when the time is over. The
+  chart runs the command in a hook job and renders `false` for the server;
+  `true` is refused with `server.replicas > 1`. Anything new that changes a
+  schema at start follows the same switch.
 - The embedded Dex stores in this same database, in the table `dex_objects`
   (migration `20261228110000_create_dex_objects.go`), through
   `pkg/authn/dex/store`, our implementation of Dex's whole `storage.Storage`
@@ -648,7 +656,7 @@ baseline in `SPEC.md`, parts of it are still being implemented):
 | Section     | Env prefix          | Purpose                                                                                                                                                                                                                      |
 | ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server`    | `GEXEC_SERVER_*`    | HTTP listen address, public URL (`host`), TLS, frontend path, trusted proxies, `replicas` (chart hint), `strict` (refuse unsafe combinations)                                                                                |
-| `database`  | `GEXEC_DATABASE_*`  | Driver, host, credentials (SQLite by default)                                                                                                                                                                                |
+| `database`  | `GEXEC_DATABASE_*`  | Driver, host, credentials (SQLite by default), `migrate` (built-in migrations at start, off with a migration job)                                                                                                            |
 | `auth`      | `GEXEC_AUTH_*`      | `token.max_lifetime` (access tokens, default `8760h`), `dex.expiry.*` (session lifetime of the embedded Dex, ignored with external), `mode` embedded Dex or external OIDC, providers file, provisioning and linking, `dex.*` |
 | `authz`     | `GEXEC_AUTHZ_*`     | `mode` embedded or external OpenFGA, embedded datastore                                                                                                                                                                      |
 | `queue`     | `GEXEC_QUEUE_*`     | `driver` embedded or nats; `dlq_max_age` (default `720h`); `embedded.path` (default `storage/queue`), `embedded.store` (`file`; `memory` for tests)                                                                          |
