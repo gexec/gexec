@@ -15,21 +15,21 @@ mounted.
 hack/ha/test.sh
 ```
 
-Needs docker, go, curl, jq and bc. `KEEP=1` leaves the stack running
-afterwards, `SKIP_SCHEDULE=1` skips the check of schedules that takes a few
-minutes. The servers are available directly on `:18081` and `:18082` (metrics
-and health on `:18091` and `:18092`), the load balancer on `:18080`.
+Needs docker, go, curl, jq and bc. `KEEP=1` leaves the stack running afterwards,
+`SKIP_SCHEDULE=1` skips the check of schedules that takes a few minutes. The
+servers are available directly on `:18081` and `:18082` (metrics and health on
+`:18091` and `:18092`), the load balancer on `:18080`.
 
 ## What it checks
 
-| Failure                                      | Expectation                                                     |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| Request on either server                     | The job runs, even if the runner is connected to the other one  |
-| `kill -9` of the server holding the runner   | The job goes on, finishes, nothing in its output is doubled     |
-| One NATS node gone                           | Nothing changes                                                 |
-| The whole NATS cluster gone                  | `/readyz` reports `queue: failing` and stays 200, the job is not lost |
-| Postgres gone                                | `/readyz` reports `database: failing` and stays 200, everything recovers |
-| Two servers, a schedule every minute         | One execution per minute, not one per server                    |
+| Failure                                    | Expectation                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------ |
+| Request on either server                   | The job runs, even if the runner is connected to the other one           |
+| `kill -9` of the server holding the runner | The job goes on, finishes, nothing in its output is doubled              |
+| One NATS node gone                         | Nothing changes                                                          |
+| The whole NATS cluster gone                | `/readyz` reports `queue: failing` and stays 200, the job is not lost    |
+| Postgres gone                              | `/readyz` reports `database: failing` and stays 200, everything recovers |
+| Two servers, a schedule every minute       | One execution per minute, not one per server                             |
 
 ## Configuration a highly available setup needs
 
@@ -45,11 +45,12 @@ All of it is in [`compose.yml`](compose.yml).
 
 ## Known behaviour
 
-- The queue does not store anything. A dispatch published while a server has
-  no connection to the queue can get lost, the watchdog hands the execution out
+- The queue does not store anything. A dispatch published while a server has no
+  connection to the queue can get lost, the watchdog hands the execution out
   again, which takes up to about a minute and a half.
 - A scheduled run is triggered at most once. When creating its execution fails
   right after the run was claimed, it is logged and not tried again.
-- Probes: `/healthz` only tells that the process is alive, `/readyz` lists the state of the
-  database, authz, queue and storage but always answers 200, so that a short outage of one of them
-  does not take every pod out of the Service. Both are served on the metrics address.
+- Probes: `/healthz` only tells that the process is alive, `/readyz` lists the
+  state of the database, authz, queue and storage but always answers 200, so
+  that a short outage of one of them does not take every pod out of the Service.
+  Both are served on the metrics address.
