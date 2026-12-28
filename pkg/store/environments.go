@@ -312,7 +312,7 @@ func (s *Environments) Delete(ctx context.Context, project *model.Project, name 
 	q := s.client.handle.NewDelete().
 		Model((*model.Environment)(nil)).
 		Where("project_id = ?", project.ID).
-		Where("id = ? OR slug = ?", name)
+		Where("id = ?", record.ID)
 
 	if _, err := q.Exec(ctx); err != nil {
 		return err

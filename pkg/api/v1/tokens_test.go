@@ -429,3 +429,30 @@ func TestAccessTokenWorksAsHeaderAndBearerOnly(t *testing.T) {
 
 	require.Equal(t, http.StatusUnauthorized, res.Code)
 }
+
+// A path names a record by its id or its slug, the nested ones too.
+func TestPathsAcceptIDOrSlug(t *testing.T) {
+	env := newTokenEnv(t)
+	adminJWT := env.session(env.admin)
+	ctx := context.Background()
+
+	storage := env.storage.WithPrincipal(env.admin)
+
+	project, err := storage.Projects.Create(ctx, &model.Project{Name: "Slugged", Slug: "slugged"})
+	require.NoError(t, err)
+
+	repository, err := storage.Repositories.Create(ctx, project, &model.Repository{ProjectID: project.ID, Name: "Repo", Slug: "the-repo", URL: "https://example.com/r.git", Branch: "main"})
+	require.NoError(t, err)
+
+	for _, target := range []string{
+		"/projects/" + project.ID,
+		"/projects/slugged",
+		"/projects/slugged/repositories/" + repository.ID,
+		"/projects/" + project.ID + "/repositories/the-repo",
+	} {
+		require.Equal(t, http.StatusOK, env.do(adminJWT, http.MethodGet, target, nil).Code, target)
+	}
+
+	require.Equal(t, http.StatusNotFound, env.do(adminJWT, http.MethodGet, "/projects/unknown", nil).Code)
+	require.Equal(t, http.StatusNotFound, env.do(adminJWT, http.MethodGet, "/projects/slugged/repositories/unknown", nil).Code)
+}
