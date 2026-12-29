@@ -78,8 +78,14 @@
     "trace": "Trace"
   },
   "nav": {
+    "account": "Account",
+    "add_project": "Add project",
+    "admin": "Admin",
     "dead_letters": "Dead letters",
-    "service_accounts": "Service accounts"
+    "project": "Project",
+    "projects": "Projects",
+    "service_accounts": "Service accounts",
+    "sign_out": "Log out"
   },
   "profile": {
     "title": "Account"

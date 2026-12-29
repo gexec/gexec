@@ -83,7 +83,7 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
               :side-offset="4"
             >
               <DropdownMenuLabel class="text-xs text-muted-foreground">
-                Projects
+                {{ t('nav.projects') }}
               </DropdownMenuLabel>
               <DropdownMenuItem
                 v-for="project in projects"
@@ -112,7 +112,7 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
                     <Plus class="size-4" />
                   </div>
                   <div class="font-medium text-muted-foreground">
-                    Add project
+                    {{ t('nav.add_project') }}
                   </div>
                 </DropdownMenuItem>
               </template>
@@ -123,7 +123,7 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
     </SidebarHeader>
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel>Project</SidebarGroupLabel>
+        <SidebarGroupLabel>{{ t('nav.project') }}</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem v-for="item in links.project" :key="item.name">
             <SidebarMenuButton as-child>
@@ -136,7 +136,7 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
         </SidebarMenu>
       </SidebarGroup>
       <SidebarGroup v-if="user.isAdmin">
-        <SidebarGroupLabel>Admin</SidebarGroupLabel>
+        <SidebarGroupLabel>{{ t('nav.admin') }}</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem v-for="item in links.admin" :key="item.name">
             <SidebarMenuButton as-child>
@@ -199,13 +199,13 @@ const usersInitials = computed(() => getInitials(unref(user).displayName))
               <DropdownMenuGroup>
                 <DropdownMenuItem @select="router.push('/profile')">
                   <BadgeCheck />
-                  Account
+                  {{ t('nav.account') }}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem @select="authStore.signOutUser">
                 <LogOut />
-                Log out
+                {{ t('nav.sign_out') }}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
