@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: binaries
+name: Binary Publish
 
 "on":
   workflow_dispatch:
@@ -12,17 +12,29 @@ name: binaries
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
   packages: write
+  id-token: write
 
 jobs:
   binaries:
+    name: Binary Publish
     runs-on: ubuntu-latest
 
     steps:
+      - name: Generate token
+        if: github.event_name != 'pull_request'
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.TOKEN_EXCHANGE_APP }}
+          private-key: ${{ secrets.TOKEN_EXCHANGE_KEY }}
+          permission-contents: write
+          permission-packages: write
+
       - name: Checkout source
         uses: actions/checkout@v7
         with:
@@ -38,14 +50,9 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: eu-central-1
 
-      - name: Setup signing
-        if: github.event_name != 'pull_request'
-        uses: crazy-max/ghaction-import-gpg@v7
-        with:
-          gpg_private_key: ${{ secrets.GNUPG_KEY }}
-          passphrase: ${{ secrets.GNUPG_PASSWORD }}
-
       - name: Run release
+        env:
+          GITHUB_TOKEN: ${{ github.event_name == 'pull_request' && secrets.GITHUB_TOKEN || steps.token.outputs.token }}
         run: |
           if [[ $GITHUB_REF == refs/tags/* ]]; then
             task build:release
@@ -69,8 +76,6 @@ jobs:
 
       - name: Upload packages
         if: startsWith(github.ref, 'refs/tags/')
-        env:
-          CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
         run: |
           for PACKAGE in dist/gexec-*.deb; do
             cloudsmith push deb gexec/general/any-distro/any-version "${PACKAGE}"
@@ -79,5 +84,7 @@ jobs:
           for PACKAGE in dist/gexec-*.rpm; do
             cloudsmith push rpm gexec/general/any-distro/any-version "${PACKAGE}"
           done
+        env:
+          CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
 
 ...

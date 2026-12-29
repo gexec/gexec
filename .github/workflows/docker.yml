@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
-name: docker
+name: Docker Publish
 
 "on":
   workflow_dispatch:
@@ -14,16 +14,30 @@ name: docker
       - master
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 jobs:
-  server:
+  docker:
+    name: Docker ${{ matrix.component.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        component:
+          - ident: server
+            name: Server
+          - ident: runner
+            name: Runner
+          - ident: client
+            name: Client
 
     steps:
       - name: Checkout source
@@ -38,16 +52,23 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           images: |
-            ghcr.io/gexec/gexec-server
+            ghcr.io/gexec/gexec-${{ matrix.component.ident }}
           labels: |
             org.opencontainers.image.vendor=Gexec
             maintainer=Thomas Boerger <thomas@webhippie.de>
           tags: |
             type=ref,event=pr
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=0.0.0-{{date 'YYYYMMDDHHmmss'}},enable=${{ github.ref == 'refs/heads/master' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
+
+      - name: Docker version
+        id: version
+        run: echo "value=$(printf '%s\n' "$TAGS" | tail -n 1)" >> "$GITHUB_OUTPUT"
+        env:
+          TAGS: ${{ steps.meta.outputs.tag-names }}
 
       - name: Setup qemu
         uses: docker/setup-qemu-action@v4
@@ -55,6 +76,41 @@ jobs:
       - name: Setup buildx
         id: buildx
         uses: docker/setup-buildx-action@v4
+
+      - name: Build scan
+        uses: docker/build-push-action@v7
+        with:
+          builder: ${{ steps.buildx.outputs.name }}
+          context: .
+          file: cmd/gexec-${{ matrix.component.ident }}/Dockerfile
+          platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v7
+          load: true
+          push: false
+          tags: gexec-${{ matrix.component.ident }}:scan
+          cache-from: type=gha,scope=${{ matrix.component.ident }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component.ident }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.value }}
+            REVISION=${{ github.sha }}
+
+      - name: Scan image
+        run: |
+          trivy image --scanners vuln --format table --output trivy.txt gexec-${{ matrix.component.ident }}:scan
+
+      - name: Scan report
+        if: always() && hashFiles('trivy.txt') != ''
+        run: |
+          {
+            echo '## Trivy report'
+            echo
+            echo '```text'
+            cat trivy.txt
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Scan verdict
+        run: |
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 gexec-${{ matrix.component.ident }}:scan
 
       - name: Ghcr login
         uses: docker/login-action@v4
@@ -64,157 +120,33 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build image
+      - name: Publish image
+        if: github.event_name != 'pull_request'
+        id: publish
         uses: docker/build-push-action@v7
         with:
           builder: ${{ steps.buildx.outputs.name }}
           context: .
-          file: cmd/gexec-server/Dockerfile
+          file: cmd/gexec-${{ matrix.component.ident }}/Dockerfile
           platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v7
-          push: ${{ github.event_name != 'pull_request' }}
-          labels: ${{ steps.meta.outputs.labels }}
+          load: true
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.component.ident }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component.ident }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.value }}
+            REVISION=${{ github.sha }}
 
       - name: Sign images
         if: github.event_name != 'pull_request'
         env:
-          COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
-          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          DIGEST: ${{ steps.publish.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
         run: |
-          echo "${{ steps.meta.outputs.tags }}" | while read -r TAG; do
-            cosign sign --yes --key env://COSIGN_KEY ${TAG}
-          done
-
-  runner:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v7
-
-      - name: Install tools
-        uses: jdx/mise-action@v5
-
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          images: |
-            ghcr.io/gexec/gexec-runner
-          labels: |
-            org.opencontainers.image.vendor=Gexec
-            maintainer=Thomas Boerger <thomas@webhippie.de>
-          tags: |
-            type=ref,event=pr
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-
-      - name: Setup qemu
-        uses: docker/setup-qemu-action@v4
-
-      - name: Setup buildx
-        id: buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Ghcr login
-        uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build image
-        uses: docker/build-push-action@v7
-        with:
-          builder: ${{ steps.buildx.outputs.name }}
-          context: .
-          file: cmd/gexec-runner/Dockerfile
-          platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v7
-          push: ${{ github.event_name != 'pull_request' }}
-          labels: ${{ steps.meta.outputs.labels }}
-          tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Sign images
-        if: github.event_name != 'pull_request'
-        env:
-          COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
-          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
-        run: |
-          echo "${{ steps.meta.outputs.tags }}" | while read -r TAG; do
-            cosign sign --yes --key env://COSIGN_KEY ${TAG}
-          done
-
-  client:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v7
-
-      - name: Install tools
-        uses: jdx/mise-action@v5
-
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          images: |
-            ghcr.io/gexec/gexec-client
-          labels: |
-            org.opencontainers.image.vendor=Gexec
-            maintainer=Thomas Boerger <thomas@webhippie.de>
-          tags: |
-            type=ref,event=pr
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-
-      - name: Setup qemu
-        uses: docker/setup-qemu-action@v4
-
-      - name: Setup buildx
-        id: buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Ghcr login
-        uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build image
-        uses: docker/build-push-action@v7
-        with:
-          builder: ${{ steps.buildx.outputs.name }}
-          context: .
-          file: cmd/gexec-client/Dockerfile
-          platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v7
-          push: ${{ github.event_name != 'pull_request' }}
-          labels: ${{ steps.meta.outputs.labels }}
-          tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Sign images
-        if: github.event_name != 'pull_request'
-        env:
-          COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
-          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
-        run: |
-          echo "${{ steps.meta.outputs.tags }}" | while read -r TAG; do
-            cosign sign --yes --key env://COSIGN_KEY ${TAG}
+          echo "${TAGS}" | sed 's/:[^:/]*$//' | sort -u | while read -r IMAGE; do
+            cosign sign --yes "${IMAGE}@${DIGEST}"
           done
 
 ...

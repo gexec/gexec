@@ -5,6 +5,7 @@ version: 2
 before:
   hooks:
     - task fe:install
+    - task fe:generate
     - task fe:build
 
 builds:
