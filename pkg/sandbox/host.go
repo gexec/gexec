@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"syscall"
 	"time"
 )
 
@@ -42,7 +41,7 @@ func (h *host) Run(ctx context.Context, spec Spec, output func(line string)) err
 // sandboxing, since it waits on its own child and shares this process
 // group).
 func runCommand(ctx context.Context, cmd *exec.Cmd, output func(line string)) error {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	isolate(cmd)
 
 	stdout, err := cmd.StdoutPipe()
 
@@ -75,14 +74,12 @@ func watchCancellation(ctx context.Context, cmd *exec.Cmd, done <-chan struct{})
 	case <-ctx.Done():
 	}
 
-	pgid := cmd.Process.Pid
-
-	_ = syscall.Kill(-pgid, syscall.SIGTERM)
+	terminate(cmd)
 
 	select {
 	case <-done:
 	case <-time.After(5 * time.Second):
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		kill(cmd)
 	}
 }
 
