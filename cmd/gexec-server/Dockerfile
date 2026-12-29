@@ -26,7 +26,7 @@ RUN --mount=type=cache,target=/root/go/pkg \
 ARG TARGETOS
 ARG TARGETARCH
 
-ENV ASDF_VERSION=v0.16.0
+ENV ASDF_VERSION=v0.20.3
 
 RUN --mount=type=cache,target=/root/go/pkg \
     --mount=type=cache,target=/root/.cache/go-build \
