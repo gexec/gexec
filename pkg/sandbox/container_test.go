@@ -111,6 +111,12 @@ func dockerAvailable(t *testing.T) string {
 		t.Skip("docker daemon not reachable, skipping live container smoke test")
 	}
 
+	// The image is pulled up front, a pull during the run would mix its
+	// progress into the output the tests assert on.
+	if err := exec.Command(path, "pull", "--quiet", "alpine").Run(); err != nil {
+		t.Skip("image not pullable, skipping live container smoke test")
+	}
+
 	return path
 }
 
