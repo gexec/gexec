@@ -44,7 +44,8 @@ RUN --mount=type=cache,target=/root/go/pkg \
 
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
-RUN apk add --no-cache ca-certificates mailcap python3 python3-dev coreutils openssh-client-default bash git gnupg curl wget tar rsync sshpass tini tzdata zip unzip jq && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates mailcap python3 python3-dev coreutils openssh-client-default bash git gnupg curl wget tar rsync sshpass tini tzdata zip unzip jq && \
     addgroup -g 1337 gexec && \
     adduser -D -u 1337 -h /var/lib/gexec -G gexec gexec && \
     install -d -o gexec -g gexec /var/lib/asdf
