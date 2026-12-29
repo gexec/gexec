@@ -25,6 +25,8 @@ RUN --mount=type=cache,target=/root/go/pkg \
 
 ARG TARGETOS
 ARG TARGETARCH
+ARG VERSION
+ARG REVISION
 
 ENV ASDF_VERSION=v0.20.3
 
