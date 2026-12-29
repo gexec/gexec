@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Start or remove a throwaway test service in a container on a random loopback port"
 #USAGE arg "<command>" help="up or down"
-#USAGE arg "<service>" var=#true help="up: postgres, mariadb, redis, openfga, nats or rustfs; down: container names"
+#USAGE arg "<service>" var=#true help="up: postgres, mariadb, redis, nats, openfga or rustfs; down: container names"
 #
 # The mise daemons (`mise daemons start …`) belong to the developer's own work.
 # Agents and their test runs use this task instead: a container of its own with
@@ -53,7 +53,7 @@ waitfor() {
 run() {
   local name="$1"
   shift
-  docker run -d --rm --name "$name" --label "$label" "$@" >/dev/null || { log "docker run failed for $name"; exit 1; }
+  docker run -d --rm --name "$name" --label "$label" "$@" >/dev/null
 }
 
 up() {
@@ -80,25 +80,23 @@ up() {
     mariadb)
       run "$name" -p 127.0.0.1::3306 \
         -e MARIADB_USER=gexec -e MARIADB_PASSWORD=gexec -e MARIADB_ROOT_PASSWORD=gexec -e MARIADB_DATABASE=gexec \
+        --tmpfs /var/lib/mysql \
         "$MARIADB_IMAGE"
       port="$(hostport "$name" 3306)"
-      waitfor docker exec "$name" mariadb-admin ping -h 127.0.0.1 -u gexec -pgexec
-      # The second ready check: the first one passes during the init restart.
-      sleep 2
-      waitfor docker exec "$name" mariadb-admin ping -h 127.0.0.1 -u gexec -pgexec
+      waitfor docker exec "$name" healthcheck.sh --connect --innodb_initialized
       printf 'NAME=%s\nGEXEC_TEST_MARIADB_PORT=%s\n' "$name" "$port"
       printf 'GEXEC_DATABASE_DRIVER=mariadb\nGEXEC_DATABASE_ADDRESS=127.0.0.1\nGEXEC_DATABASE_PORT=%s\n' "$port"
       printf 'GEXEC_DATABASE_USERNAME=gexec\nGEXEC_DATABASE_PASSWORD=gexec\nGEXEC_DATABASE_NAME=gexec\n'
       ;;
     redis)
-      run "$name" -p 127.0.0.1::6379 "$REDIS_IMAGE" --save "" --appendonly no
+      run "$name" -p 127.0.0.1::6379 "$REDIS_IMAGE"
       port="$(hostport "$name" 6379)"
       waitfor docker exec "$name" redis-cli ping
       printf 'NAME=%s\nGEXEC_RATELIMIT_ENABLED=true\nGEXEC_RATELIMIT_DRIVER=redis\nGEXEC_RATELIMIT_ADDRESS=127.0.0.1:%s\n' "$name" "$port"
       ;;
     openfga)
-      # In-memory datastore (the image default): no database, gone with the container.
-      run "$name" -p 127.0.0.1::8080 "$OPENFGA_IMAGE" run
+      # In-memory datastore: the data is gone with the container, like the others.
+      run "$name" -p 127.0.0.1::8080 -e OPENFGA_DATASTORE_ENGINE=memory "$OPENFGA_IMAGE" run
       port="$(hostport "$name" 8080)"
       waitfor curl -fsS "http://127.0.0.1:$port/healthz"
       printf 'NAME=%s\nGEXEC_AUTHZ_MODE=external\nGEXEC_AUTHZ_API=http://127.0.0.1:%s\n' "$name" "$port"
@@ -126,7 +124,7 @@ up() {
       printf 'GEXEC_UPLOAD_ACCESS=WMHJQCKGKWUW1CRGPQ8Y\nGEXEC_UPLOAD_SECRET=CKchNYh6D1mn1Vs6XMfnDmuK76PZ3XE3vF56LDS0\n'
       ;;
     *)
-      log "unknown service: $service (postgres, mariadb, redis, openfga, nats, rustfs)"
+      log "unknown service: $service (postgres, mariadb, redis, nats, openfga, rustfs)"
       return 2
       ;;
   esac
