@@ -360,7 +360,7 @@ hack/
   chart/schema.py   Generates chart/values.schema.json from chart/values.yaml
   compose/          Docker Compose files for local development
   jsonschema/       Generates config/*.schema.json from the config structs
-mise-tasks/         File tasks of mise: schema:config, schema:values, schema:check, chart:lint, chart:valid (the Taskfile wraps them)
+mise-tasks/         File tasks of mise: schema:config, schema:values, schema:check, chart:lint, chart:valid, i18n:check, i18n:fix (the Taskfile wraps them)
 openapi/
   v1.yaml           OpenAPI v1 specification (source of truth for the API)
 pkg/
@@ -448,13 +448,20 @@ task chart:valid       # = mise run chart:valid: helm template + kubeconform, an
 # Linting
 task be:fmt            # gofmt -s -w
 task be:vet            # go vet
-task be:lint           # revive (revive.toml)
+task be:lint           # revive (revive.toml), then be:i18n:check
 task be:golangci       # golangci-lint
-task fe:lint           # eslint ./frontend
+task fe:lint           # eslint ./frontend, then fe:i18n:check
+task fe:i18n:check     # = mise run i18n:check: the translations in frontend/i18n/locales (I18N_REQUIRE=de,… must be complete)
+task fe:i18n:fix       # = mise run i18n:fix: sort and format the translation files
+task be:i18n:extract   # the messages of the server: locales/messages.pot, merged into locales/*.po (go run ./hack/i18n)
+task be:i18n:check     # the template matches the code, placeholders and plural forms, German complete (I18N_REQUIRE=de,…); part of be:lint
 task fe:fmt            # eslint --fix + prettier
 
 # Testing
 task be:test           # go test -coverprofile coverage.out ./...
+task be:test:race      # the same with the race detector (needs a C compiler; nightly in CI)
+task be:test:database  # all tests with the build tag database on PostgreSQL or MariaDB at 127.0.0.1 (DRIVER=postgres|mariadb, PORT=…)
+task be:test:authz     # the authorization tests with the build tag authz: the embedded engine on PostgreSQL or MariaDB (DRIVER=postgres|mariadb, PORT=…), a database per test
 task fe:test           # vitest run
 task check             # schema check, generate, fmt, vet, lint, golangci, tests, frontend build: the done signal
 
@@ -697,6 +704,11 @@ go test -coverprofile coverage.out ./...
 - Tests use `stretchr/testify`
 - Mocks are generated with `mockgen` and placed in files named `mock.go`
 - In-memory SQLite is used for store tests
+- A test that needs a database server carries the build tag `database`
+  (`//go:build database`) and runs with `task be:test:database`; the tests of
+  the authorization engine on a server carry `authz` and run with
+  `task be:test:authz`. Without the tags they are not compiled, so `be:test`
+  needs no service.
 
 ### Frontend
 
@@ -805,17 +817,20 @@ The OpenAPI spec (`openapi/v1.yaml`) is the **single source of truth**.
 All workflows use **[mise][mise]** via `jdx/mise-action@v5` for tool
 installation.
 
-| Workflow        | Trigger    | Purpose                           |
-| --------------- | ---------- | --------------------------------- |
-| `general.yml`   | push / PR  | lint, vet, test (Go + TS)         |
-| `binaries.yml`  | tag / push | goreleaser binary builds          |
-| `docker.yml`    | tag / push | container image publishing (GHCR) |
-| `chart.yml`     | tag / push | Helm chart publishing             |
-| `release.yml`   | schedule   | dependency update PRs             |
-| `openapi.yml`   | push       | OpenAPI spec validation           |
-| `schema.yml`    | push       | schema validation                 |
-| `cleanup.yml`   | schedule   | cleanup old artifacts/runs        |
-| `automerge.yml` | PR         | auto-merge Dependabot PRs         |
+| Workflow        | Trigger    | Purpose                                             |
+| --------------- | ---------- | --------------------------------------------------- |
+| `general.yml`   | push / PR  | lint, vet, test (Go + TS)                           |
+| `database.yml`  | push / PR  | networked and authz tests on PostgreSQL and MariaDB |
+| `race.yml`      | schedule   | tests with the race detector, nightly               |
+| `helmdocs.yml`  | push       | regenerate the chart README                         |
+| `binaries.yml`  | tag / push | goreleaser binary builds                            |
+| `docker.yml`    | tag / push | container image publishing (GHCR)                   |
+| `chart.yml`     | tag / push | Helm chart publishing                               |
+| `release.yml`   | schedule   | dependency update PRs                               |
+| `openapi.yml`   | push       | OpenAPI spec validation                             |
+| `schema.yml`    | push       | schema validation                                   |
+| `cleanup.yml`   | schedule   | cleanup old artifacts/runs                          |
+| `automerge.yml` | PR         | auto-merge Dependabot PRs                           |
 
 ---
 
@@ -949,6 +964,11 @@ did not run.
   `mock.go`) or generated files (`chart/README.md`: edit
   `chart/README.md.gotmpl` and the `# --` comments of `chart/values.yaml`, then
   run `task chart:docs`).
+- The embedded authorization engine on MySQL and MariaDB runs OpenFGA's own
+  migrations with the replacements of `mysqlPatches` (`pkg/authz/migrations.go`)
+  applied in memory. Never copy the SQL into the tree: change the list, and drop
+  an entry once upstream no longer needs it. After an update of OpenFGA run
+  `task be:test:authz DRIVER=mariadb`.
 - Do not delete or weaken a test to make it pass. If a test is wrong, say why in
   the issue and fix it deliberately.
 - Do not use `--no-verify`, `//nolint` without a reason comment, `any` or
@@ -1018,7 +1038,11 @@ did not run.
   `frontend/i18n/locales/{en,de}.json` through `useI18n()` (same keys, sorted,
   same placeholders in both files, dates through `Intl` in the active locale);
   the screens that predate it stay English until they are converted. Vitest runs
-  in English, `frontend/test/setup.ts` installs the plugin.
+  in English, `frontend/test/setup.ts` installs the plugin. `task fe:i18n:check`
+  enforces this, also that a view which uses `useI18n()` has no text left in its
+  template. Only `en.json` is edited by hand together with `de.json`; further
+  languages come from the translation service (`SPEC.md`, "Translating the web
+  interface") and may be incomplete.
 - Use the existing components; do not hand-roll duplicates.
 - Wrap `localStorage` and `sessionStorage` access in try/catch. Never render run
   output with `v-html`.
