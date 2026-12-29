@@ -30,12 +30,14 @@ RUN --mount=type=cache,target=/root/go/pkg \
     --mount=type=cache,target=/root/.cache/go-build \
     task be:generate build:client GOOS=${TARGETOS} GOARCH=${TARGETARCH}
 
-FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
-RUN apk upgrade --no-cache && \
-    apk add --no-cache ca-certificates mailcap && \
-    addgroup -g 1337 gexec && \
-    adduser -D -u 1337 -h /var/lib/gexec -G gexec gexec
+RUN apt-get update && \
+    apt-get -y upgrade && \
+    apt-get -y --no-install-recommends install ca-certificates media-types && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -g 1337 gexec && \
+    useradd -u 1337 -g gexec -d /var/lib/gexec -m gexec
 
 VOLUME ["/var/lib/gexec"]
 ENTRYPOINT ["/usr/bin/gexec-client"]
