@@ -1,0 +1,894 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: gexec\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to attach group to project"
+msgstr "Gruppe konnte nicht zum Projekt hinzugefügt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to attach group to user"
+msgstr "Gruppe konnte nicht zum Benutzer hinzugefügt werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to attach project to group"
+msgstr "Projekt konnte nicht zur Gruppe hinzugefügt werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to attach project to user"
+msgstr "Projekt konnte nicht zum Benutzer hinzugefügt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to attach user to group"
+msgstr "Benutzer konnte nicht zur Gruppe hinzugefügt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to attach user to project"
+msgstr "Benutzer konnte nicht zum Projekt hinzugefügt werden"
+
+#: pkg/api/v1/authorize.go
+msgctxt "api"
+msgid "Failed to check authorization"
+msgstr "Berechtigung konnte nicht geprüft werden"
+
+#: pkg/api/v1/credentials.go
+msgctxt "api"
+msgid "Failed to create credential"
+msgstr "Credential konnte nicht erstellt werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to create environment"
+msgstr "Umgebung konnte nicht erstellt werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to create environment secret"
+msgstr "Umgebungsgeheimnis konnte nicht erstellt werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to create environment value"
+msgstr "Umgebungswert konnte nicht erstellt werden"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Failed to create execution"
+msgstr "Ausführung konnte nicht erstellt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to create group"
+msgstr "Gruppe konnte nicht erstellt werden"
+
+#: pkg/api/v1/inventories.go
+msgctxt "api"
+msgid "Failed to create inventory"
+msgstr "Inventar konnte nicht erstellt werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to create project"
+msgstr "Projekt konnte nicht erstellt werden"
+
+#: pkg/api/v1/repositories.go
+msgctxt "api"
+msgid "Failed to create repository"
+msgstr "Repository konnte nicht erstellt werden"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Failed to create runner"
+msgstr "Runner konnte nicht erstellt werden"
+
+#: pkg/api/v1/schedules.go
+msgctxt "api"
+msgid "Failed to create schedule"
+msgstr "Zeitplan konnte nicht erstellt werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to create template"
+msgstr "Vorlage konnte nicht erstellt werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to create template survey"
+msgstr "Vorlagen-Umfrage konnte nicht erstellt werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to create template vault"
+msgstr "Vorlagen-Vault konnte nicht erstellt werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to create token"
+msgstr "Token konnte nicht erstellt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to create user"
+msgstr "Benutzer konnte nicht erstellt werden"
+
+#: pkg/api/v1/credentials.go
+#: pkg/api/v1/environments.go
+#: pkg/api/v1/executions.go
+#: pkg/api/v1/global.go
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/inventories.go
+#: pkg/api/v1/profile.go
+#: pkg/api/v1/projects.go
+#: pkg/api/v1/repositories.go
+#: pkg/api/v1/runners.go
+#: pkg/api/v1/schedules.go
+#: pkg/api/v1/service_accounts.go
+#: pkg/api/v1/templates.go
+#: pkg/api/v1/tokens.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to decode request"
+msgstr "Anfrage konnte nicht gelesen werden"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Failed to decrypt runners"
+msgstr "Runner konnten nicht entschlüsselt werden"
+
+#: pkg/api/v1/credentials.go
+#: pkg/api/v1/environments.go
+#: pkg/api/v1/executions.go
+#: pkg/api/v1/global.go
+#: pkg/api/v1/inventories.go
+#: pkg/api/v1/repositories.go
+#: pkg/api/v1/runners.go
+#: pkg/api/v1/schedules.go
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to decrypt secrets"
+msgstr "Geheimnisse konnten nicht entschlüsselt werden"
+
+#: pkg/api/v1/credentials.go
+msgctxt "api"
+msgid "Failed to delete credential"
+msgstr "Credential konnte nicht gelöscht werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to delete environment"
+msgstr "Umgebung konnte nicht gelöscht werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to delete environment secret"
+msgstr "Umgebungsgeheimnis konnte nicht gelöscht werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to delete environment value"
+msgstr "Umgebungswert konnte nicht gelöscht werden"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Failed to delete execution"
+msgstr "Ausführung konnte nicht gelöscht werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to delete group"
+msgstr "Gruppe konnte nicht gelöscht werden"
+
+#: pkg/api/v1/inventories.go
+msgctxt "api"
+msgid "Failed to delete inventory"
+msgstr "Inventar konnte nicht gelöscht werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to delete project"
+msgstr "Projekt konnte nicht gelöscht werden"
+
+#: pkg/api/v1/repositories.go
+msgctxt "api"
+msgid "Failed to delete repository"
+msgstr "Repository konnte nicht gelöscht werden"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Failed to delete runner"
+msgstr "Runner konnte nicht gelöscht werden"
+
+#: pkg/api/v1/schedules.go
+msgctxt "api"
+msgid "Failed to delete schedule"
+msgstr "Zeitplan konnte nicht gelöscht werden"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Failed to delete service account"
+msgstr "Servicekonto konnte nicht gelöscht werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to delete template"
+msgstr "Vorlage konnte nicht gelöscht werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to delete template survey"
+msgstr "Vorlagen-Umfrage konnte nicht gelöscht werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to delete template vault"
+msgstr "Vorlagen-Vault konnte nicht gelöscht werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to delete user"
+msgstr "Benutzer konnte nicht gelöscht werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to drop group from project"
+msgstr "Gruppe konnte nicht vom Projekt entfernt werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to drop group from user"
+msgstr "Gruppe konnte nicht vom Benutzer entfernt werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to drop project from group"
+msgstr "Projekt konnte nicht von der Gruppe entfernt werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to drop project from user"
+msgstr "Projekt konnte nicht vom Benutzer entfernt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to drop user from group"
+msgstr "Benutzer konnte nicht von der Gruppe entfernt werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to drop user from project"
+msgstr "Benutzer konnte nicht vom Projekt entfernt werden"
+
+#: pkg/api/v1/credentials.go
+#: pkg/api/v1/environments.go
+#: pkg/api/v1/executions.go
+#: pkg/api/v1/global.go
+#: pkg/api/v1/inventories.go
+#: pkg/api/v1/repositories.go
+#: pkg/api/v1/runners.go
+#: pkg/api/v1/schedules.go
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to encrypt secrets"
+msgstr "Geheimnisse konnten nicht verschlüsselt werden"
+
+#: pkg/api/v1/deadletters.go
+msgctxt "api"
+msgid "Failed to find dead letter"
+msgstr "Dead Letter konnte nicht gefunden werden"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/projects.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to find group"
+msgstr "Gruppe konnte nicht gefunden werden"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/projects.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to find project"
+msgstr "Projekt konnte nicht gefunden werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to find token"
+msgstr "Token konnte nicht gefunden werden"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/projects.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to find user"
+msgstr "Benutzer konnte nicht gefunden werden"
+
+#: pkg/api/v1/stream.go
+msgctxt "api"
+msgid "Failed to follow execution"
+msgstr "Ausführung konnte nicht verfolgt werden"
+
+#: pkg/api/v1/credentials.go
+msgctxt "api"
+msgid "Failed to load credentials"
+msgstr "Credentials konnten nicht geladen werden"
+
+#: pkg/api/v1/deadletters.go
+msgctxt "api"
+msgid "Failed to load dead letters"
+msgstr "Dead Letters konnten nicht geladen werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to load environments"
+msgstr "Umgebungen konnten nicht geladen werden"
+
+#: pkg/api/v1/events.go
+#: pkg/api/v1/global.go
+msgctxt "api"
+msgid "Failed to load events"
+msgstr "Ereignisse konnten nicht geladen werden"
+
+#: pkg/api/v1/stream.go
+msgctxt "api"
+msgid "Failed to load execution"
+msgstr "Ausführung konnte nicht geladen werden"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Failed to load executions"
+msgstr "Ausführungen konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load group projects"
+msgstr "Projekte der Gruppe konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load group users"
+msgstr "Benutzer der Gruppe konnten nicht geladen werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to load groups"
+msgstr "Gruppen konnten nicht geladen werden"
+
+#: pkg/api/v1/inventories.go
+msgctxt "api"
+msgid "Failed to load inventories"
+msgstr "Inventare konnten nicht geladen werden"
+
+#: pkg/api/v1/executions.go
+#: pkg/api/v1/stream.go
+msgctxt "api"
+msgid "Failed to load output"
+msgstr "Ausgabe konnte nicht geladen werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to load project groups"
+msgstr "Gruppen des Projekts konnten nicht geladen werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to load project users"
+msgstr "Benutzer des Projekts konnten nicht geladen werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to load projects"
+msgstr "Projekte konnten nicht geladen werden"
+
+#: pkg/api/v1/repositories.go
+msgctxt "api"
+msgid "Failed to load repositories"
+msgstr "Repositories konnten nicht geladen werden"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Failed to load runners"
+msgstr "Runner konnten nicht geladen werden"
+
+#: pkg/api/v1/schedules.go
+msgctxt "api"
+msgid "Failed to load schedules"
+msgstr "Zeitpläne konnten nicht geladen werden"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Failed to load service accounts"
+msgstr "Servicekonten konnten nicht geladen werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to load templates"
+msgstr "Vorlagen konnten nicht geladen werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to load tokens"
+msgstr "Tokens konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load user groups"
+msgstr "Gruppen des Benutzers konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load user projects"
+msgstr "Projekte des Benutzers konnten nicht geladen werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to load users"
+msgstr "Benutzer konnten nicht geladen werden"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Failed to purge execution"
+msgstr "Ausführung konnte nicht bereinigt werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to revoke token"
+msgstr "Token konnte nicht widerrufen werden"
+
+#: pkg/api/v1/credentials.go
+msgctxt "api"
+msgid "Failed to update credential"
+msgstr "Credential konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to update environment"
+msgstr "Umgebung konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to update environment secret"
+msgstr "Umgebungsgeheimnis konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to update environment value"
+msgstr "Umgebungswert konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group"
+msgstr "Gruppe konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group project perms"
+msgstr "Projekt-Berechtigungen der Gruppe konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to update group user perms"
+msgstr "Benutzer-Berechtigungen der Gruppe konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/inventories.go
+msgctxt "api"
+msgid "Failed to update inventory"
+msgstr "Inventar konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/profile.go
+msgctxt "api"
+msgid "Failed to update profile"
+msgstr "Profil konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to update project"
+msgstr "Projekt konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to update project user perms"
+msgstr "Benutzer-Berechtigungen des Projekts konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/repositories.go
+msgctxt "api"
+msgid "Failed to update repository"
+msgstr "Repository konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Failed to update runner"
+msgstr "Runner konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/schedules.go
+msgctxt "api"
+msgid "Failed to update schedule"
+msgstr "Zeitplan konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to update template"
+msgstr "Vorlage konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to update template survey"
+msgstr "Vorlagen-Umfrage konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to update template vault"
+msgstr "Vorlagen-Vault konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user"
+msgstr "Benutzer konnte nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user group perms"
+msgstr "Gruppe-Berechtigungen des Benutzers konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to update user project perms"
+msgstr "Projekt-Berechtigungen des Benutzers konnten nicht aktualisiert werden"
+
+#: pkg/api/v1/credentials.go
+msgctxt "api"
+msgid "Failed to validate credential"
+msgstr "Credential konnte nicht validiert werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to validate environment"
+msgstr "Umgebung konnte nicht validiert werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to validate environment secret"
+msgstr "Umgebungsgeheimnis konnte nicht validiert werden"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Failed to validate environment value"
+msgstr "Umgebungswert konnte nicht validiert werden"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Failed to validate execution"
+msgstr "Ausführung konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group"
+msgstr "Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group project"
+msgstr "Zuordnung von Gruppe und Projekt konnte nicht validiert werden"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Failed to validate group user"
+msgstr "Zuordnung von Gruppe und Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/inventories.go
+msgctxt "api"
+msgid "Failed to validate inventory"
+msgstr "Inventar konnte nicht validiert werden"
+
+#: pkg/api/v1/profile.go
+msgctxt "api"
+msgid "Failed to validate profile"
+msgstr "Profil konnte nicht validiert werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to validate project"
+msgstr "Projekt konnte nicht validiert werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to validate project group"
+msgstr "Zuordnung von Projekt und Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Failed to validate project user"
+msgstr "Zuordnung von Projekt und Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/repositories.go
+msgctxt "api"
+msgid "Failed to validate repository"
+msgstr "Repository konnte nicht validiert werden"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Failed to validate runner"
+msgstr "Runner konnte nicht validiert werden"
+
+#: pkg/api/v1/schedules.go
+msgctxt "api"
+msgid "Failed to validate schedule"
+msgstr "Zeitplan konnte nicht validiert werden"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Failed to validate service account"
+msgstr "Servicekonto konnte nicht validiert werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to validate template"
+msgstr "Vorlage konnte nicht validiert werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to validate template survey"
+msgstr "Vorlagen-Umfrage konnte nicht validiert werden"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Failed to validate template vault"
+msgstr "Vorlagen-Vault konnte nicht validiert werden"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Failed to validate token"
+msgstr "Token konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user"
+msgstr "Benutzer konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user group"
+msgstr "Zuordnung von Benutzer und Gruppe konnte nicht validiert werden"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Failed to validate user project"
+msgstr "Zuordnung von Benutzer und Projekt konnte nicht validiert werden"
+
+#: pkg/api/v1/projects.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Group is already attached"
+msgstr "Gruppe ist bereits zugeordnet"
+
+#: pkg/api/v1/projects.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Group is not attached"
+msgstr "Gruppe ist nicht zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Project is already attached"
+msgstr "Projekt ist bereits zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Project is not attached"
+msgstr "Projekt ist nicht zugeordnet"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully attached group to project"
+msgstr "Gruppe erfolgreich zum Projekt hinzugefügt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully attached group to user"
+msgstr "Gruppe erfolgreich zum Benutzer hinzugefügt"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully attached project to group"
+msgstr "Projekt erfolgreich zur Gruppe hinzugefügt"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully attached project to user"
+msgstr "Projekt erfolgreich zum Benutzer hinzugefügt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully attached user to group"
+msgstr "Benutzer erfolgreich zur Gruppe hinzugefügt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully attached user to project"
+msgstr "Benutzer erfolgreich zum Projekt hinzugefügt"
+
+#: pkg/api/v1/credentials.go
+msgctxt "api"
+msgid "Successfully deleted credential"
+msgstr "Credential erfolgreich gelöscht"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Successfully deleted environment"
+msgstr "Umgebung erfolgreich gelöscht"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Successfully deleted environment secret"
+msgstr "Umgebungsgeheimnis erfolgreich gelöscht"
+
+#: pkg/api/v1/environments.go
+msgctxt "api"
+msgid "Successfully deleted environment value"
+msgstr "Umgebungswert erfolgreich gelöscht"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Successfully deleted execution"
+msgstr "Ausführung erfolgreich gelöscht"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully deleted group"
+msgstr "Gruppe erfolgreich gelöscht"
+
+#: pkg/api/v1/inventories.go
+msgctxt "api"
+msgid "Successfully deleted inventory"
+msgstr "Inventar erfolgreich gelöscht"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully deleted project"
+msgstr "Projekt erfolgreich gelöscht"
+
+#: pkg/api/v1/repositories.go
+msgctxt "api"
+msgid "Successfully deleted repository"
+msgstr "Repository erfolgreich gelöscht"
+
+#: pkg/api/v1/global.go
+#: pkg/api/v1/runners.go
+msgctxt "api"
+msgid "Successfully deleted runner"
+msgstr "Runner erfolgreich gelöscht"
+
+#: pkg/api/v1/schedules.go
+msgctxt "api"
+msgid "Successfully deleted schedule"
+msgstr "Zeitplan erfolgreich gelöscht"
+
+#: pkg/api/v1/service_accounts.go
+msgctxt "api"
+msgid "Successfully deleted service account"
+msgstr "Servicekonto erfolgreich gelöscht"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Successfully deleted template"
+msgstr "Vorlage erfolgreich gelöscht"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Successfully deleted template survey"
+msgstr "Vorlagen-Umfrage erfolgreich gelöscht"
+
+#: pkg/api/v1/templates.go
+msgctxt "api"
+msgid "Successfully deleted template vault"
+msgstr "Vorlagen-Vault erfolgreich gelöscht"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully deleted user"
+msgstr "Benutzer erfolgreich gelöscht"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully dropped group from project"
+msgstr "Gruppe erfolgreich vom Projekt entfernt"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully dropped group from user"
+msgstr "Gruppe erfolgreich vom Benutzer entfernt"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully dropped project from group"
+msgstr "Projekt erfolgreich von der Gruppe entfernt"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully dropped project from user"
+msgstr "Projekt erfolgreich vom Benutzer entfernt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully dropped user from group"
+msgstr "Benutzer erfolgreich von der Gruppe entfernt"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully dropped user from project"
+msgstr "Benutzer erfolgreich vom Projekt entfernt"
+
+#: pkg/api/v1/executions.go
+msgctxt "api"
+msgid "Successfully purged execution"
+msgstr "Ausführung erfolgreich bereinigt"
+
+#: pkg/api/v1/tokens.go
+msgctxt "api"
+msgid "Successfully revoked token"
+msgstr "Token erfolgreich widerrufen"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully updated group project perms"
+msgstr "Projekt-Berechtigungen der Gruppe erfolgreich aktualisiert"
+
+#: pkg/api/v1/groups.go
+msgctxt "api"
+msgid "Successfully updated group user perms"
+msgstr "Benutzer-Berechtigungen der Gruppe erfolgreich aktualisiert"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully updated project group perms"
+msgstr "Gruppe-Berechtigungen des Projekts erfolgreich aktualisiert"
+
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "Successfully updated project user perms"
+msgstr "Benutzer-Berechtigungen des Projekts erfolgreich aktualisiert"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully updated user group perms"
+msgstr "Gruppe-Berechtigungen des Benutzers erfolgreich aktualisiert"
+
+#: pkg/api/v1/users.go
+msgctxt "api"
+msgid "Successfully updated user project perms"
+msgstr "Projekt-Berechtigungen des Benutzers erfolgreich aktualisiert"
+
+#: pkg/api/v1/deadletters.go
+msgctxt "api"
+msgid "Unknown sort column, use failed_at, queue or attempts"
+msgstr "Unbekannte Sortierspalte, erlaubt sind failed_at, queue oder attempts"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "User is already attached"
+msgstr "Benutzer ist bereits zugeordnet"
+
+#: pkg/api/v1/groups.go
+#: pkg/api/v1/projects.go
+msgctxt "api"
+msgid "User is not attached"
+msgstr "Benutzer ist nicht zugeordnet"
