@@ -830,7 +830,6 @@ installation.
 | `openapi.yml`   | push       | OpenAPI spec validation                             |
 | `schema.yml`    | push       | schema validation                                   |
 | `cleanup.yml`   | schedule   | cleanup old artifacts/runs                          |
-| `automerge.yml` | PR         | auto-merge Dependabot PRs                           |
 
 ---
 
