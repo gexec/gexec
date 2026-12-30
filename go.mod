@@ -34,7 +34,7 @@ require (
 	github.com/jeffry-luqman/zlog v0.0.4
 	github.com/joho/godotenv v1.5.1
 	github.com/lrstanley/go-queryparser/v3 v3.0.0
-	github.com/mattn/go-colorable v0.1.15
+	github.com/mattn/go-colorable v0.1.16
 	github.com/nats-io/nats-server/v2 v2.15.1
 	github.com/nats-io/nats.go v1.54.0
 	github.com/oapi-codegen/nethttp-middleware v1.3.1
