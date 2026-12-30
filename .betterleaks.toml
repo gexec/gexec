@@ -1,0 +1,51 @@
+title = "gexec"
+minVersion = "2.0.0"
+
+prefilter = '''
+matchesAny(attributes.path, [
+  `^Taskfile\.yml$`,
+  `^mise\.toml$`,
+  `^SPEC\.md$`,
+
+  `^config/`,
+
+  `^hack/.*\.env$`,
+  `^hack/compose/`,
+
+  `^chart/ci/.*\.yaml$`,
+  `^chart/values\.yaml$`,
+
+  `(^|/)[^/]+_test\.go$`,
+  `^pkg/store/storetest/`,
+  `^pkg/api/v1/gen\.go$`,
+  `^pkg/command/flags/[^/]+\.go$`,
+  `^hack/ha/`,
+
+  `^frontend/.*\.(test|spec)\.ts$`,
+  `^frontend/locales/[a-z]+/[^/]+\.json$`,
+  `^frontend/lib/schema-form\.ts$`,
+
+  `^mise-tasks/test/container$`,
+])
+|| attributes["git.sha"] in [
+  "c9afc7f912254d8ca4aa3c5a52d0ee0361f673ec",
+  "21d100249f88166cd60927900e27d1ad73f59869",
+  "fb37fef06c471f467f1de19651bb52ece6aa4a39",
+  "20873875a2e11c4999d994d983cf8356c369e345",
+  "f79c3e41bfcf7f8e427adeeaaf0230b7610c1457",
+  "dde3296d2d1fc36922a1a6e3e39177a1f656bbcc",
+  "af9120579b4332da461291120b98112751aee102",
+]
+'''
+
+filter = '''
+matchesAny(finding.secret, [`p455w0rd`])
+|| (attributes.path == "README.md" || matchesAny(finding.secret, [
+  `TBD`,
+]))
+|| (matchesAny(attributes.path, [`^\.github/workflows/[^/]+\.ya?ml$`])
+  && matchesAny(finding.line, [`^\s*(POSTGRES_|MARIADB_|AUTHZ_).*:\s*gexec\s*$`]))
+'''
+
+[extend]
+useDefault = true
