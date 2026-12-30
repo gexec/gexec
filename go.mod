@@ -12,7 +12,7 @@ require (
 	github.com/aws/smithy-go v1.33.1
 	github.com/cenkalti/backoff/v7 v7.1.3
 	github.com/chainguard-dev/git-urls v1.0.2
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dchest/uniuri v1.2.0
 	github.com/dexidp/dex v0.0.0-20261228082923-e5ff3be03974
