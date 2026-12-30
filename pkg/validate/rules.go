@@ -2,8 +2,8 @@ package validate
 
 import (
 	"github.com/adhocore/gronx"
+	giturls "github.com/chainguard-dev/git-urls"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	giturls "github.com/whilp/git-urls"
 )
 
 var (
