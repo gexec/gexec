@@ -10,7 +10,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.5
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.5
 	github.com/aws/smithy-go v1.33.1
-	github.com/cenkalti/backoff/v7 v7.1.3
+	github.com/cenkalti/backoff/v7 v7.1.5
 	github.com/chainguard-dev/git-urls v1.0.2
 	github.com/coder/websocket v1.8.15
 	github.com/coreos/go-oidc/v3 v3.22.0
