@@ -86,6 +86,7 @@ jobs:
           platforms: linux/amd64,linux/386,linux/arm64,linux/arm/v7
           load: true
           push: false
+          no-cache-filters: final
           tags: gexec-${{ matrix.component.ident }}:scan
           cache-from: type=gha,scope=${{ matrix.component.ident }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component.ident }}

@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/root/go/pkg \
     --mount=type=cache,target=/root/.cache/go-build \
     task be:generate build:client GOOS=${TARGETOS} GOARCH=${TARGETARCH}
 
-FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS final
 
 RUN apt-get update && \
     apt-get -y upgrade && \
