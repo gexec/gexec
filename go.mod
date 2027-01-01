@@ -33,7 +33,7 @@ require (
 	github.com/invopop/jsonschema v0.14.0
 	github.com/jeffry-luqman/zlog v0.0.4
 	github.com/joho/godotenv v1.5.1
-	github.com/lrstanley/go-queryparser/v3 v3.0.0
+	github.com/lrstanley/go-queryparser/v3 v3.1.0
 	github.com/mattn/go-colorable v0.1.16
 	github.com/nats-io/nats-server/v2 v2.15.4
 	github.com/nats-io/nats.go v1.56.0
