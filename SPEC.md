@@ -1445,7 +1445,7 @@ provider) with one message per problem.
 | Dex/OpenFGA/MariaDB  | job that runs the embedded Dex and OpenFGA against each database engine; fails when the OpenFGA patch set stops applying (§8.6)                                       |
 | Contract             | `oasdiff` against the last release; every operation has `x-authz`; SDK-relevant `operationId`s stay stable                                                            |
 | Queue                | one shared test suite run against embedded and external NATS implementations of `Broker`                                                                              |
-| Dispatch resilience  | runner outbox, reconnect, watchdog, multi-replica (`hack/ha`)                                                                                                         |
+| Dispatch resilience  | runner outbox, reconnect, watchdog, multi-replica                                                                                                                     |
 | Frontend             | Vitest with `happy-dom` and `@vue/test-utils`, co-located `.test.ts`, mocked API client; mandatory for new code                                                       |
 | End to end           | a few critical journeys through the real UI and a real runner with the fake sandbox: login via embedded Dex, create project, run a template, see output, read a state |
 | Chart                | `helm lint`, `kubeconform`, kind smoke test for the `standalone` and `ha` profiles                                                                                    |

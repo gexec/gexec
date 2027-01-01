@@ -19,7 +19,6 @@ matchesAny(attributes.path, [
   `^pkg/store/storetest/`,
   `^pkg/api/v1/gen\.go$`,
   `^pkg/command/flags/[^/]+\.go$`,
-  `^hack/ha/`,
 
   `^frontend/.*\.(test|spec)\.ts$`,
   `^frontend/locales/[a-z]+/[^/]+\.json$`,
@@ -35,6 +34,7 @@ matchesAny(attributes.path, [
   "f79c3e41bfcf7f8e427adeeaaf0230b7610c1457",
   "dde3296d2d1fc36922a1a6e3e39177a1f656bbcc",
   "af9120579b4332da461291120b98112751aee102",
+  "48182b2755d0df9a4c10a93c847b80413eaa161f",
 ]
 '''
 

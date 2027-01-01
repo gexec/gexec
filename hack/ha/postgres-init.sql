@@ -1,1 +1,0 @@
-CREATE DATABASE authz OWNER gexec;
