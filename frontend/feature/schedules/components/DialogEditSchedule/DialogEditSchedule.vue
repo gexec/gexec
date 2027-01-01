@@ -32,7 +32,7 @@ import { type Schedule, updateProjectSchedule } from '../../../../client'
 import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { useTemplates } from '@/feature/templates/providers/TemplatesProvider'
-import { Pencil } from 'lucide-vue-next'
+import { Pencil } from '@lucide/vue'
 
 const props = defineProps<{ schedule: Schedule }>()
 const emit = defineEmits<{ (e: 'updated', schedule: Schedule): void }>()

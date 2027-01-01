@@ -42,7 +42,7 @@ import { useInventories } from '@/feature/inventories/providers/InventoriesProvi
 import { useEnvironments } from '@/feature/environments/providers/EnvironmentsProvider'
 import { useCredentials } from '@/feature/credentials/providers/CredentialsProvider'
 import { useTemplates } from '../../providers/TemplatesProvider'
-import { Plus, Trash2 } from 'lucide-vue-next'
+import { Plus, Trash2 } from '@lucide/vue'
 
 const NONE = 'none'
 

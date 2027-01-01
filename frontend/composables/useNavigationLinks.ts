@@ -15,7 +15,7 @@ import {
   Server,
   OctagonAlert,
   KeyRound,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { computed, unref, type Component } from 'vue'
 
 // A link of the navigation. A link with a labelKey shows the translation of

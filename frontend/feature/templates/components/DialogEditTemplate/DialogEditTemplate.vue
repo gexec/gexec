@@ -49,7 +49,7 @@ import { useInventories } from '@/feature/inventories/providers/InventoriesProvi
 import { useEnvironments } from '@/feature/environments/providers/EnvironmentsProvider'
 import { useCredentials } from '@/feature/credentials/providers/CredentialsProvider'
 import { useTemplates } from '../../providers/TemplatesProvider'
-import { Pencil, Plus, Save, Trash2 } from 'lucide-vue-next'
+import { Pencil, Plus, Save, Trash2 } from '@lucide/vue'
 
 const NONE = 'none'
 

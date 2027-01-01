@@ -23,7 +23,7 @@ import { ref, watch } from 'vue'
 import { type Runner, updateProjectRunner } from '../../../../client'
 import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
-import { Pencil } from 'lucide-vue-next'
+import { Pencil } from '@lucide/vue'
 
 const props = defineProps<{ runner: Runner }>()
 const emit = defineEmits<{ (e: 'updated', runner: Runner): void }>()

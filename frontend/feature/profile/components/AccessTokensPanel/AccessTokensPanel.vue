@@ -20,7 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { toast } from '@/components/ui/toast'
-import { Copy, Plus, Trash2 } from 'lucide-vue-next'
+import { Copy, Plus, Trash2 } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref } from 'vue'
 import type { AccessToken } from '../../../../client'

@@ -38,7 +38,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useProjectsStore } from '@/feature/projects/store/projects'
-import { Pencil } from 'lucide-vue-next'
+import { Pencil } from '@lucide/vue'
 
 const props = defineProps<{ credential: Credential }>()
 const emit = defineEmits<{ (e: 'updated', credential: Credential): void }>()

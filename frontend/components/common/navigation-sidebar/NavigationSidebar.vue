@@ -20,7 +20,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar'
-import { BadgeCheck, ChevronsUpDown, LogOut, Plus } from 'lucide-vue-next'
+import { BadgeCheck, ChevronsUpDown, LogOut, Plus } from '@lucide/vue'
 import { computed, unref } from 'vue'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuthStore } from '@/feature/auth/store/auth'

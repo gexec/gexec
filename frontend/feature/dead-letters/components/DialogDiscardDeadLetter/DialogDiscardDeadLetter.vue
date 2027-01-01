@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { ref } from 'vue'
 import type { DeadLetter } from '../../../../client'
 import { toast } from '@/components/ui/toast'
-import { Ban } from 'lucide-vue-next'
+import { Ban } from '@lucide/vue'
 import { useDeadLettersStore } from '../../store/deadLetters'
 
 const { t } = useI18n()

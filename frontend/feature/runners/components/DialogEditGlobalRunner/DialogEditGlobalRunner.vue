@@ -30,7 +30,7 @@ import { ref, watch } from 'vue'
 import { type Runner, updateGlobalRunner } from '../../../../client'
 import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
-import { Pencil } from 'lucide-vue-next'
+import { Pencil } from '@lucide/vue'
 
 const UNASSIGNED = 'unassigned'
 

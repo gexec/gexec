@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Eye } from 'lucide-vue-next'
+import { Eye } from '@lucide/vue'
 import { computed, h, ref, unref } from 'vue'
 import { useRouter } from 'vue-router'
 import { valueUpdater } from '@/lib/utils'

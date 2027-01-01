@@ -20,7 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { toast } from '@/components/ui/toast'
-import { ArrowDown, ArrowUp, KeyRound, Plus, Trash2 } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, KeyRound, Plus, Trash2 } from '@lucide/vue'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import type { ServiceAccount } from '../../../client'

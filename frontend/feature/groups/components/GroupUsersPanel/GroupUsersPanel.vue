@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePermAttachments, type Perm } from '@/composables/usePermAttachments'
-import { Trash2 } from 'lucide-vue-next'
+import { Trash2 } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   attachGroupToUser,

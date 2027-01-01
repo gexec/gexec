@@ -16,7 +16,7 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
 } from '@tanstack/vue-table'
-import { Eye } from 'lucide-vue-next'
+import { Eye } from '@lucide/vue'
 import { h, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjectsStore } from '../../store/projects'

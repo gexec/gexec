@@ -35,7 +35,7 @@ import {
 import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { useEnvironments } from '../../providers/EnvironmentsProvider'
-import { Plus, Trash2 } from 'lucide-vue-next'
+import { Plus, Trash2 } from '@lucide/vue'
 
 const projectsStore = useProjectsStore()
 const { addEnvironment } = useEnvironments()

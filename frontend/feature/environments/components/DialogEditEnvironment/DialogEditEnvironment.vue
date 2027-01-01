@@ -42,7 +42,7 @@ import {
 import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { useEnvironments } from '../../providers/EnvironmentsProvider'
-import { Pencil, Plus, Save, Trash2 } from 'lucide-vue-next'
+import { Pencil, Plus, Save, Trash2 } from '@lucide/vue'
 
 type SecretRow = EnvironmentSecret & { id: string }
 type ValueRow = EnvironmentValue & { id: string }

@@ -34,7 +34,7 @@ import { toast } from '@/components/ui/toast'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 import { useRepositories } from '@/feature/repositories/providers/RepositoriesProvider'
 import { useCredentials } from '@/feature/credentials/providers/CredentialsProvider'
-import { Pencil } from 'lucide-vue-next'
+import { Pencil } from '@lucide/vue'
 
 const NONE = 'none'
 

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ref } from 'vue'
 import { type Repository, deleteProjectRepository } from '../../../../client'
 import { toast } from '@/components/ui/toast'
-import { Trash2 } from 'lucide-vue-next'
+import { Trash2 } from '@lucide/vue'
 import { useProjectsStore } from '@/feature/projects/store/projects'
 
 const props = defineProps<{ repository: Repository }>()
